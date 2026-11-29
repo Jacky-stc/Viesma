@@ -1,0 +1,94 @@
+{
+  "masterSha256": "51797d43d1ea6a65b179f99c6600eaf047032d1ddbf97c68ee593767701823f6",
+  "masterSizePx": [
+    1024,
+    1536
+  ],
+  "pngColorType": 6,
+  "rawAlphaBounds": [
+    49,
+    53,
+    824,
+    1478
+  ],
+  "coreBounds": [
+    299,
+    240,
+    722,
+    1270
+  ],
+  "cleanAlphaBounds": [
+    298,
+    239,
+    723,
+    1271
+  ],
+  "transparent": 1388736,
+  "partlyTransparent": 184128,
+  "opaque": 0,
+  "alphaBands": {
+    "1-3": 4892,
+    "4-15": 902,
+    "16-63": 931,
+    "64-127": 263,
+    "128-223": 1428,
+    "224-249": 2292,
+    "250-254": 173420
+  },
+  "removedByAlpha": {
+    "1": 2589,
+    "2": 665,
+    "3": 70,
+    "4": 9,
+    "5": 1
+  },
+  "removedVisible": 3334,
+  "isolatedAlpha4Pixels": 10,
+  "masterGripPx": {
+    "x": 513,
+    "y": 1093
+  },
+  "masterTipPx": {
+    "x": 511,
+    "y": 240.5
+  },
+  "masterGuardPx": {
+    "x": 513,
+    "y": 948
+  },
+  "masterPommelPx": {
+    "x": 513,
+    "y": 1230
+  },
+  "trimOffsetPx": {
+    "x": 298,
+    "y": 239
+  },
+  "uniformSourceScale": 0.149126213592233,
+  "textureSizePx": [
+    64,
+    154
+  ],
+  "atlasSizePx": [
+    68,
+    158
+  ],
+  "gripPx": {
+    "x": 32.062136,
+    "y": 127.353786
+  },
+  "bladeTipPx": {
+    "x": 31.763883,
+    "y": 0.223689
+  },
+  "nativeAxisDeg": -90.13441826270034,
+  "weaponType": "one-handed-sword",
+  "lengthWorldUnits": 48,
+  "nominalLengthPx": 153.6,
+  "defaultCalibration": {
+    "xPx": 8,
+    "yPx": 5,
+    "scale": 1,
+    "rotationDeg": -117
+  }
+}

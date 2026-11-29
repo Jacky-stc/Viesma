@@ -1,12 +1,32 @@
 import type { MapPoint, NormalizedMap } from '@viesma/game-data'
 import type { PublicMonster } from '@viesma/protocol'
 import { Container, Graphics, Sprite } from 'pixi.js'
-import { characterPreviewModes, type CharacterPreviewOptions } from '../character-preview'
+import {
+  attackFrameAt,
+  attackTimings,
+  characterPreviewModes,
+  paperDollDiagnostics,
+  type CharacterPreviewOptions,
+} from '../character-preview'
 import { facingScale, type PlayerVisualFrame } from '../player-view'
+import { bindStaffFrames, staffCandidateTiming, type StaffCastPreviewOptions } from '../staff-cast-preview'
 import { createBeginnerGraphics } from '../world-graphics'
 import type { AtlasScope } from './atlas-scope'
-import { visualIds, type BeginnerIdlePose } from './catalog'
-import { createPaperDollView, paperDollDiagnostics, type PaperDollLayers } from './paper-doll-view'
+import {
+  modularBodySlots,
+  visualIds,
+  type AppearanceCalibration,
+  type AtlasFrame,
+  type BeginnerAttackPose,
+  type BeginnerIdlePose,
+  type ModularBodyFrame,
+  type ModularIdlePose,
+  type PoseClothing,
+  type StaffCastClip,
+  type StaffWeaponAnchors,
+} from './catalog'
+import type { WeaponPart } from './character-appearance'
+import { createPaperDollView, type PaperDollLayers, type PaperDollPoseFrame } from './paper-doll-view'
 
 interface BodySize {
   readonly width: number
@@ -45,7 +65,9 @@ export function createBeginnerView(
   assets: AtlasScope,
   characterAssets?: AtlasScope,
   idlePose?: BeginnerIdlePose,
-  faceLayers?: PaperDollLayers
+  modularPose?: ModularIdlePose,
+  attackPreview?: readonly BeginnerAttackPose[],
+  staffPreview?: { readonly clip: StaffCastClip; readonly weapon: WeaponPart & { readonly staff: StaffWeaponAnchors } }
 ) {
   const root = new Container()
   const fallback = createBeginnerGraphics(body.width, body.height)
@@ -63,33 +85,109 @@ export function createBeginnerView(
   let collision: Graphics | undefined
   let footAnchor: Graphics | undefined
   let attachmentView: Graphics | undefined
-  let attachmentPose: BeginnerIdlePose['frames'][number] | undefined
+  let attachmentPose: PaperDollPoseFrame | undefined
+  let weaponGuide: Graphics | undefined
+  let shownWeapon: ReturnType<typeof createPaperDollView>['weapon']
+  let shownGrip = false
+  let shownAxis = false
   let idleTick: number | undefined
   let paperDoll: ReturnType<typeof createPaperDollView> | undefined
+  let preparedLayers: PaperDollLayers | undefined
   let neutralPose: BeginnerIdlePose['frames'][number] | undefined
+  let checkedModular: ModularBodyFrame | undefined
+  let modularRevision = -1
+  let modularReady = false
+  let preparedClothing: PoseClothing | undefined
+  let showingAttack: number | undefined
+  let previewPlayback: CharacterPreviewOptions['attack']['playback'] | undefined
+  let previewSerial = -1
+  let previewStarted = 0
+  let staffOptions: StaffCastPreviewOptions | undefined
+  let staffPoses: ReturnType<typeof bindStaffFrames> | undefined
+  let staffAppearance: PaperDollLayers | undefined
+  let staffStarted: number | undefined
+  let showingStaff: { index: number | 'idle'; name: string; label: string; boundsPx: AtlasFrame | undefined } | undefined
+  let staffGuide: Graphics | undefined
+  let guidedStaff: ReturnType<typeof createPaperDollView>['staff']
+  let guidedBounds: AtlasFrame | undefined
 
   return {
     root,
+    get staffDiagnostics() {
+      const doll = paperDoll
+      if (!doll?.root.visible || !showingStaff) return undefined
+      const { index, name, label } = showingStaff
+      const mainHand = doll.attachments?.mainHand
+      const staff = doll.staff
+      const foot = doll.toWorld({ x: 0, y: 0 })
+      const pose = { index, name, label, slot: 'weaponBack', mainHand, foot }
+      if (!staff) return { ...pose, castOrigin: undefined }
+      const grip = doll.toWorld(staff.grip)
+      const castOrigin = doll.toWorld(staff.castOrigin)
+      const bottom = doll.toWorld(staff.bottom)
+      const axisEnd = doll.toWorld(staff.axisEnd)
+      const groundPenetration = Math.max(0, doll.toWorld(staff.lowest).y - foot.y)
+      return {
+        ...pose,
+        grip,
+        castOrigin,
+        bottom,
+        axisEnd,
+        groundPenetration,
+        lengthWorldUnits: staff.lengthWorldUnits,
+        textureUid: staff.textureUid,
+      }
+    },
     get appearance() {
       const doll = paperDoll?.root.visible ? paperDoll : undefined
+      const visibleSlots = doll?.order.split(' → ') ?? []
       return {
         renderState: animation.id,
         facing: animation.facing,
-        pose: doll ? (animation.id === 'idle' ? 'idle' : 'neutral') : sprite.visible ? 'single-sprite' : 'vector',
-        frameIndex: doll ? animation.frameIndex : null,
-        faceVisible: doll?.order.split(' → ').includes('face') ?? false,
+        pose: doll
+          ? showingStaff
+            ? showingStaff.index === 'idle'
+              ? 'staff-idle'
+              : 'staff-cast'
+            : showingAttack !== undefined
+              ? 'attack'
+              : animation.id === 'idle'
+                ? 'idle'
+                : 'neutral'
+          : sprite.visible
+            ? 'single-sprite'
+            : 'vector',
+        frameIndex: doll ? (typeof showingStaff?.index === 'number' ? showingStaff.index : (showingAttack ?? animation.frameIndex)) : null,
+        backHairVisible: visibleSlots.includes('backHair'),
+        faceVisible: visibleSlots.includes('face'),
+        frontHairVisible: visibleSlots.includes('frontHair'),
         order: doll?.order ?? null,
         attachments: doll?.attachments ?? null,
+        ...(doll?.weapon && { weapon: doll.weapon }),
       }
     },
     get layerOrder() {
       if (paperDoll?.root.visible) {
-        const pose = animation.id === 'idle' ? `F${animation.frameIndex}` : 'Neutral'
+        const pose = showingStaff
+          ? `Staff ${showingStaff.label}`
+          : showingAttack !== undefined
+            ? `Attack F${showingAttack}`
+            : animation.id === 'idle'
+              ? `F${animation.frameIndex}`
+              : 'Neutral'
         return `${pose} · ${paperDoll.order}`
       }
       return undefined
     },
-    draw(frame: PlayerVisualFrame, preview?: CharacterPreviewOptions, facing = frame.facing) {
+    draw(
+      frame: PlayerVisualFrame,
+      preview?: CharacterPreviewOptions,
+      facing = frame.facing,
+      appearanceLayers?: PaperDollLayers,
+      clothing?: PoseClothing,
+      clothingCalibration?: AppearanceCalibration,
+      attackLayers?: readonly PaperDollLayers[]
+    ) {
       if (animation.id !== frame.state) {
         animation.id = frame.state
         startedAt = frame.visualTick
@@ -97,20 +195,83 @@ export function createBeginnerView(
       animation.facing = facing
       const mode = preview && characterPreviewModes[preview.mode]
       const usePaperDoll = import.meta.env.DEV && preview?.mode === 'paper-doll'
+      const playback = usePaperDoll && preview.pose === 'attack' && attackPreview ? preview.attack : undefined
+      if (previewPlayback !== playback?.playback || previewSerial !== playback?.serial) {
+        previewPlayback = playback?.playback
+        previewSerial = playback?.serial ?? -1
+        previewStarted = frame.visualTick
+      }
+      const attackIndex = !playback
+        ? undefined
+        : playback.playback === 'gameplay'
+          ? frame.state === 'attack'
+            ? attackFrameAt(frame.attackElapsedTicks ?? frame.visualTick - startedAt, attackTimings.B, false)
+            : undefined
+          : playback.playback === 'still'
+            ? playback.frame
+            : attackFrameAt((frame.visualTick - previewStarted) * playback.speed, playback.durations, playback.playback === 'loop')
+      const attack = attackIndex === undefined ? undefined : attackPreview?.[attackIndex]
+      const nextStaffOptions = usePaperDoll && preview.pose === 'staff-cast' && staffPreview ? preview.staffCast : undefined
+      const nextStaffAppearance = nextStaffOptions ? appearanceLayers : undefined
+      if (staffOptions !== nextStaffOptions || staffAppearance !== nextStaffAppearance) {
+        if (nextStaffOptions && idlePose && staffPreview) {
+          if (staffOptions?.playRequest !== nextStaffOptions.playRequest) staffStarted = undefined
+          staffPoses = bindStaffFrames(staffPreview.clip, staffPreview.weapon, idlePose, modularPose, nextStaffOptions, nextStaffAppearance)
+          characterAssets?.prepare(staffPreview.clip.frames[0].body.spriteId, true)
+          const idleBody = modularPose?.frames[0]?.layers.head.spriteId
+          if (idleBody) characterAssets?.prepare(idleBody, true)
+        } else staffPoses = undefined
+        staffOptions = nextStaffOptions
+        staffAppearance = nextStaffAppearance
+      }
+      let staffSelection = staffOptions?.frame
+      if (staffOptions?.playRequest && staffPreview) {
+        if (staffStarted === undefined && characterAssets?.textureAt(staffPreview.clip.frames[0].body.spriteId, 'idle', 0)) {
+          staffStarted = frame.visualTick
+        }
+        if (staffStarted !== undefined) {
+          const durations = staffOptions.playRequest.timing === 'source' ? staffPreview.clip.durationsTicks : staffCandidateTiming
+          const elapsed = frame.visualTick - staffStarted
+          staffSelection = elapsed + 1e-9 < durations[0] + durations[1] + durations[2] ? attackFrameAt(elapsed, durations, false) : 'idle'
+        }
+      }
+      const staffIdle = staffSelection === 'idle'
+      const staffPose = typeof staffSelection === 'number' ? staffPoses?.cast[staffSelection] : undefined
+      const staffReference = Boolean(staffPose && staffOptions?.body === 'png')
+      const showSource = attack && preview?.attackBody === 'source' && playback?.playback !== 'gameplay'
+      const selectedLayers = staffOptions
+        ? staffReference
+          ? undefined
+          : staffPoses?.layers
+        : attack && attackIndex !== undefined
+          ? attackLayers?.[attackIndex]
+          : appearanceLayers
+      if (usePaperDoll && (staffOptions || attack || !preview.showDiagnosticLayers) && selectedLayers !== preparedLayers) {
+        preparedLayers = selectedLayers
+        for (const layer of Object.values(selectedLayers ?? {})) {
+          if (layer) characterAssets?.prepare(layer.spriteId, true)
+        }
+      }
       const animated = usePaperDoll || preview?.mode === 'animated-base-body'
       let idleTexture: ReturnType<AtlasScope['textureAt']>
-      if (animated && idlePose && animation.id === 'idle') {
+      if (staffPose) {
+        idleTick = undefined
+      } else if (attack) {
+        idleTick = undefined
+        characterAssets?.prepare(attack.baseSpriteId, true)
+      } else if (animated && idlePose && (staffIdle || animation.id === 'idle')) {
         const { speed, playing, frame: selected } = preview.idle
         const delta = Math.max(0, frame.visualTick - (idleTick ?? frame.visualTick))
         const { ticksPerFrame, frames } = idlePose
         animation.playbackRate = speed
-        if (selected !== null) animation.elapsedTicks = selected * ticksPerFrame
-        else if (playing) {
+        if (staffIdle && idleTick === undefined) animation.elapsedTicks = 0
+        if (!staffIdle && selected !== null) animation.elapsedTicks = selected * ticksPerFrame
+        else if (staffIdle || playing) {
           animation.elapsedTicks = (animation.elapsedTicks + delta * animation.playbackRate) % (frames.length * ticksPerFrame)
         }
         idleTick = frame.visualTick
         animation.frameIndex = Math.floor(animation.elapsedTicks / ticksPerFrame)
-        idleTexture = characterAssets?.textureAt(visualIds.beginnerIdle, animation.id, animation.frameIndex)
+        idleTexture = characterAssets?.textureAt(visualIds.beginnerIdle, 'idle', animation.frameIndex)
       } else {
         idleTick = undefined
         animation.elapsedTicks = 0
@@ -121,10 +282,39 @@ export function createBeginnerView(
       const y = frame.position.y + body.height
       const idleIndex = animation.frameIndex
       const idleFrame = idlePose?.frames[idleIndex]
-      const idleScale = idlePose && preview ? idlePose.worldUnitsPerPixel * (preview.height / 80) : 1
+      const poseIndex = staffPose || attack ? 0 : idleIndex
+      const candidate = staffPose
+        ? staffReference
+          ? undefined
+          : staffPose.frame.modular
+        : attack
+          ? preview?.attackBody === 'modular' || playback?.playback === 'gameplay'
+            ? attack.modular
+            : undefined
+          : staffIdle || (usePaperDoll && preview.modularBody && !preview.showDiagnosticLayers)
+            ? modularPose?.frames[idleIndex]
+            : undefined
+      if (candidate && characterAssets) {
+        characterAssets.prepare(candidate.layers.head.spriteId, true)
+        if (checkedModular !== candidate || modularRevision !== characterAssets.revision) {
+          checkedModular = candidate
+          modularRevision = characterAssets.revision
+          modularReady = modularBodySlots.every((slot) => {
+            const layer = candidate.layers[slot]
+            return layer === null || characterAssets.textureAt(layer.spriteId, 'idle', poseIndex)
+          })
+        }
+      }
+      const modularFrame = modularReady ? candidate : undefined
+      const garment = staffPose ? undefined : clothing
+      if (modularFrame && garment && preparedClothing !== garment) {
+        preparedClothing = garment
+        const part = garment.frames.flatMap((parts) => Object.values(parts)).find((layer) => layer !== null)
+        if (part) characterAssets?.prepare(part.spriteId, true)
+      }
+      const idleScale = idlePose && preview ? idlePose.worldUnitsPerPixel * (staffOptions ? 1 : preview.height / 80) : 1
       const previewVisual = !idleTexture && staticId ? characterAssets?.resolve(staticId, 'idle', 0) : undefined
-      const mirror = facingScale[animation.facing] * facingScale[(idleTexture || previewVisual) && mode ? mode.sourceFacing : 'right']
-      const useNeutral = usePaperDoll && animation.id !== 'idle'
+      const useNeutral = usePaperDoll && !attack && !staffOptions && animation.id !== 'idle'
       const staticTexture = useNeutral ? previewVisual?.texture : undefined
       const neutralFrame = idlePose?.frames[0]
       if (staticTexture && idlePose && neutralFrame) {
@@ -136,29 +326,59 @@ export function createBeginnerView(
       }
       // 單格素體尚未可用時沿用同像素的 Idle 第零格，固定於中性畫姿。
       const neutralTexture = useNeutral ? (staticTexture ?? characterAssets?.textureAt(visualIds.beginnerIdle, 'idle', 0)) : undefined
-      const dollTexture = usePaperDoll ? (idleTexture ?? neutralTexture) : undefined
-      const dollPose = idleTexture ? idleFrame : useNeutral ? (staticTexture ? neutralPose : neutralFrame) : undefined
-      if (dollTexture && dollPose && idlePose && preview && characterAssets) {
+      const dollTexture = staffPose
+        ? characterAssets?.textureAt(staffPose.body.spriteId, 'idle', 0)
+        : attack
+          ? characterAssets?.textureAt(showSource ? attack.sourceSpriteId : attack.baseSpriteId, 'idle', 0)
+          : usePaperDoll
+            ? (idleTexture ?? neutralTexture)
+            : undefined
+      const dollPose =
+        staffPose?.pose ??
+        (staffIdle ? staffPoses?.idle[idleIndex] : undefined) ??
+        (showSource ? attack.source : attack?.full) ??
+        (idleTexture || modularFrame ? idleFrame : useNeutral ? (staticTexture ? neutralPose : neutralFrame) : undefined)
+      showingAttack = attack && (dollTexture || modularFrame) ? attackIndex : undefined
+      showingStaff = undefined
+      if (dollTexture || modularFrame) {
+        if (staffPose) {
+          const { index, name, bodyBoundsPx } = staffPose.frame
+          showingStaff = {
+            index,
+            name,
+            label: `F${index} ${name}${staffReference ? ' · PNG 原始對照' : ''}`,
+            boundsPx: bodyBoundsPx,
+          }
+        } else if (staffIdle) {
+          showingStaff = { index: 'idle', name: 'Idle', label: 'Idle 持杖', boundsPx: modularPose?.boundsPx }
+        }
+      }
+      const mirror =
+        facingScale[animation.facing] *
+        facingScale[(modularFrame || dollTexture || idleTexture || previewVisual) && mode ? mode.sourceFacing : 'right']
+      if ((dollTexture || modularFrame) && dollPose && idlePose && preview && characterAssets) {
         fallback.root.visible = false
         sprite.visible = false
         if (!paperDoll) {
-          paperDoll = createPaperDollView(characterAssets, idlePose.pivotPx)
+          paperDoll = createPaperDollView(characterAssets, idlePose.pivotPx, modularPose?.boundsPx)
           root.addChildAt(paperDoll.root, 2)
         }
-        const diagnostic = preview.showDiagnosticLayers ? paperDollDiagnostics[idleIndex] : undefined
-        const showFace = !preview.showDiagnosticLayers && preview.showFace
+        const diagnostic = !attack && !staffOptions && preview.showDiagnosticLayers ? paperDollDiagnostics[idleIndex] : undefined
         paperDoll.draw(
           dollPose,
-          frame.state,
-          idleIndex,
-          dollTexture,
-          (idleTexture && diagnostic?.order) || dollPose.drawOrder,
-          diagnostic?.layers ?? (showFace ? faceLayers : undefined),
+          modularFrame || attack || staffOptions ? 'idle' : frame.state,
+          poseIndex,
+          modularFrame ? undefined : dollTexture,
+          modularFrame?.drawOrder ?? ((idleTexture && diagnostic?.order) || dollPose.drawOrder),
+          !attack && !staffOptions && preview.showDiagnosticLayers ? diagnostic?.layers : selectedLayers,
           x,
           y,
           idleScale,
           mirror,
-          showFace && faceLayers ? preview.faceCalibration : undefined
+          modularFrame,
+          modularFrame && garment?.frames[idleIndex],
+          modularFrame && garment?.fitting,
+          modularFrame ? clothingCalibration : undefined
         )
       } else if (idleTexture && idlePose && idleFrame) {
         if (paperDoll) paperDoll.root.visible = false
@@ -203,7 +423,7 @@ export function createBeginnerView(
         footAnchor.visible = preview?.showFootAnchor === true
         footAnchor.position.set(x, y)
       }
-      const overlayPose = preview?.idle.showAttachments ? (dollPose ?? (idleTexture ? idleFrame : undefined)) : undefined
+      const overlayPose = !staffOptions && preview?.idle.showAttachments ? (dollPose ?? (idleTexture ? idleFrame : undefined)) : undefined
       const attachments = overlayPose?.attachments
       if (attachments && idlePose) {
         if (!attachmentView) {
@@ -230,6 +450,71 @@ export function createBeginnerView(
         attachmentView.visible = true
       } else if (attachmentView) {
         attachmentView.visible = false
+      }
+      const weapon = paperDoll?.root.visible ? paperDoll.weapon : undefined
+      const showGrip = preview?.weapon?.showGrip === true
+      const showAxis = preview?.weapon?.showBladeAxis === true
+      if (weapon && (showGrip || showAxis)) {
+        if (!weaponGuide) {
+          weaponGuide = new Graphics()
+          root.addChild(weaponGuide)
+        }
+        if (shownWeapon !== weapon || shownGrip !== showGrip || shownAxis !== showAxis) {
+          const { grip, tip } = weapon
+          weaponGuide.clear()
+          if (showAxis) weaponGuide.moveTo(grip.x, grip.y).lineTo(tip.x, tip.y).stroke({ color: 0x63f8ce, width: 2 })
+          if (showGrip) weaponGuide.circle(grip.x, grip.y, 4).stroke({ color: 0xffe174, width: 2 })
+          shownWeapon = weapon
+          shownGrip = showGrip
+          shownAxis = showAxis
+        }
+        weaponGuide.position.set(x, y)
+        weaponGuide.scale.set(idleScale * mirror, idleScale)
+        weaponGuide.visible = true
+      } else if (weaponGuide) {
+        weaponGuide.visible = false
+      }
+      const staff = showingStaff ? paperDoll?.staff : undefined
+      if (showingStaff?.boundsPx && staffOptions?.showAnchors && idlePose) {
+        if (!staffGuide) {
+          staffGuide = new Graphics()
+          root.addChild(staffGuide)
+        }
+        if (guidedBounds !== showingStaff.boundsPx || guidedStaff !== staff) {
+          const { x, y, width, height } = showingStaff.boundsPx
+          const left = x - idlePose.pivotPx.x
+          const top = y - idlePose.pivotPx.y
+          const span = [left - 24, left + width + 24, staff?.bottom.x ?? 0, staff?.axisEnd.x ?? 0, staff?.lowest.x ?? 0]
+          staffGuide
+            .clear()
+            .rect(left, top, width, height)
+            .stroke({ color: 0x78c4eb, width: 2, alpha: 0.85 })
+            .moveTo(Math.min(...span), 0)
+            .lineTo(Math.max(...span), 0)
+            .stroke({ color: 0xcde3f3, width: 2 })
+            .circle(0, 0, 4)
+            .stroke({ color: 0xcde3f3, width: 1.5 })
+          if (staff) {
+            staffGuide
+              .moveTo(staff.bottom.x, staff.bottom.y)
+              .lineTo(staff.axisEnd.x, staff.axisEnd.y)
+              .stroke({ color: 0x63f8ce, width: 2.5 })
+              .circle(staff.grip.x, staff.grip.y, 6)
+              .stroke({ color: 0xffe174, width: 3 })
+              .circle(staff.castOrigin.x, staff.castOrigin.y, 7)
+              .fill(0xff9347)
+            if (staff.lowest.y > 0) {
+              staffGuide.moveTo(staff.lowest.x, 0).lineTo(staff.lowest.x, staff.lowest.y).stroke({ color: 0xff6969, width: 2 })
+            }
+          }
+          guidedBounds = showingStaff.boundsPx
+          guidedStaff = staff
+        }
+        staffGuide.position.set(x, y)
+        staffGuide.scale.set(idleScale * mirror, idleScale)
+        staffGuide.visible = true
+      } else if (staffGuide) {
+        staffGuide.visible = false
       }
     },
   }

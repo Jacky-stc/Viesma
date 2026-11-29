@@ -581,7 +581,11 @@
               "loop": false
             }
           },
-          "attachedFace": {
+          "attachedAppearance": {
+            "appearanceId": "face-01",
+            "label": "Face 01",
+            "slot": "face",
+            "attachment": "face",
             "poseSetId": "beginner",
             "poseVersion": 1,
             "defaultCalibration": {
@@ -596,6 +600,128 @@
             "originPx": {
               "x": 23.99,
               "y": 38.29
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "beginner-back-hair-red-01-atlas",
+      "type": "atlas",
+      "source": "images/beginner-back-hair-red-01.png",
+      "output": "game-assets/beginner-back-hair-red-01-atlas.png",
+      "sha256": "fd47fe85d648bc5696446271a5614de7b6686720e07547419df4d7520c62b138",
+      "width": 182,
+      "height": 179,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma · Beginner Hair 01 red-01 · Back Hair",
+        "evidence": "provenance/beginner-character.md",
+        "generator": "derive-beginner-character.py"
+      },
+      "sprites": [
+        {
+          "id": "beginner-back-hair-red-01",
+          "type": "player",
+          "renderWidth": 54,
+          "renderHeight": 53,
+          "clips": {
+            "idle": {
+              "frames": [
+                {
+                  "x": 4,
+                  "y": 4,
+                  "width": 174,
+                  "height": 171
+                }
+              ],
+              "ticksPerFrame": 1,
+              "loop": false
+            }
+          },
+          "attachedAppearance": {
+            "appearanceId": "red-01",
+            "label": "Red 01",
+            "slot": "backHair",
+            "attachment": "head",
+            "poseSetId": "beginner",
+            "poseVersion": 1,
+            "defaultCalibration": {
+              "xPx": -37.5,
+              "yPx": 6.5,
+              "scale": 1.18
+            },
+            "offsetPx": {
+              "x": 143,
+              "y": 60
+            },
+            "originPx": {
+              "x": 53.2,
+              "y": 66.78
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "beginner-front-hair-red-01-atlas",
+      "type": "atlas",
+      "source": "images/beginner-front-hair-red-01.png",
+      "output": "game-assets/beginner-front-hair-red-01-atlas.png",
+      "sha256": "b9ce2b278f0b51306184ae6602201e23354e1f201903cc4331c3ff578c9dbee9",
+      "width": 210,
+      "height": 211,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma · Beginner Hair 01 red-01 · Front Hair",
+        "evidence": "provenance/beginner-character.md",
+        "generator": "derive-beginner-character.py"
+      },
+      "sprites": [
+        {
+          "id": "beginner-front-hair-red-01",
+          "type": "player",
+          "renderWidth": 63,
+          "renderHeight": 63,
+          "clips": {
+            "idle": {
+              "frames": [
+                {
+                  "x": 4,
+                  "y": 4,
+                  "width": 202,
+                  "height": 203
+                }
+              ],
+              "ticksPerFrame": 1,
+              "loop": false
+            }
+          },
+          "attachedAppearance": {
+            "appearanceId": "red-01",
+            "label": "Red 01",
+            "slot": "frontHair",
+            "attachment": "head",
+            "poseSetId": "beginner",
+            "poseVersion": 1,
+            "defaultCalibration": {
+              "xPx": 1.5,
+              "yPx": 0.5,
+              "scale": 1.1
+            },
+            "offsetPx": {
+              "x": 89,
+              "y": 22
+            },
+            "originPx": {
+              "x": 107.2,
+              "y": 104.78
             }
           }
         }

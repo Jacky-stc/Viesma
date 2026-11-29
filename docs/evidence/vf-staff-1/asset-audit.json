@@ -1,0 +1,393 @@
+{
+  "sources": {
+    "art/production/beginner/attack/staff-cast-01/swing.pxo": "a392871daa4f95227868372ddaf46ea39e690364071326e1caca9b49b7626e1d",
+    "art/production/beginner/attack/staff-cast-01/swing.png": "5b40e306a8a7154446e4790fa094a4abad5e73d604db9d1a22d111577e7bebbf",
+    "art/production/beginner/weapon/thorn-staff-01/master.png": "6fdd2d08072c84af321367881a0a57e38b7619e1dc7c8b2cd97c5d85c00efa1e"
+  },
+  "sourceFps": 3.0,
+  "frames": [
+    {
+      "index": 0,
+      "name": "Windup",
+      "sourceCels": {
+        "head": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "d0cc74e3df032ab07c9199bdbd8a887ea655869cb38ef3c5e58d58ae9ae904a4"
+        },
+        "farArm": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "e8f9c22a5ffed1370bbee10c0b4bc359732770259836c0eb48d37f6ddf845339"
+        },
+        "farLeg": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "0b5161a73585c80117cc8cfd43597de65cb1cc9ff7ac608c5eb8a7ac57f210b6"
+        },
+        "nearLeg": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "b2869dcbd9a988fae29c39e988e200eaba629ae89b619b291f644104d2388359"
+        },
+        "torso": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "139be92af188f0faf7a1c528967c940ba1d8654ca519c3ba1df24481d01cb5fb"
+        },
+        "nearArm": {
+          "offsetPx": {
+            "x": 208,
+            "y": 176
+          },
+          "sizePx": [
+            93,
+            99
+          ],
+          "rgbaSha256": "c7f4cc94582b0ae1136c6e1aeb35fd5008d5408ad0634a4de21df148711a2f88"
+        }
+      },
+      "duration": 1.0,
+      "comparison": {
+        "differentRgbaPixels": 219,
+        "differentAlphaPixels": 75,
+        "pixelsWithChannelDeltaOver2": 40,
+        "boundsWithChannelDeltaOver2": [
+          220,
+          176,
+          279,
+          209
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "name": "Release",
+      "sourceCels": {
+        "head": {
+          "offsetPx": {
+            "x": 111,
+            "y": 64
+          },
+          "sizePx": [
+            168,
+            150
+          ],
+          "rgbaSha256": "c2b4f9fecc13ca38d330c1fd81e025b0c5a0ca8d708af11fd45eea158e263ce1"
+        },
+        "farArm": {
+          "offsetPx": {
+            "x": 148,
+            "y": 210
+          },
+          "sizePx": [
+            68,
+            64
+          ],
+          "rgbaSha256": "43db6488bf8292b31e99ecb563ab7874e2be5da9b2fd55da3fbe286ac90d6da4"
+        },
+        "farLeg": {
+          "offsetPx": {
+            "x": 147,
+            "y": 266
+          },
+          "sizePx": [
+            47,
+            54
+          ],
+          "rgbaSha256": "c99e272f3f11fa70056b46a47c1d9a99f31aceae340538ee50d2c109d37c060b"
+        },
+        "nearLeg": {
+          "offsetPx": {
+            "x": 191,
+            "y": 268
+          },
+          "sizePx": [
+            46,
+            52
+          ],
+          "rgbaSha256": "44c1117c9c23c6b862c154bfdd7d0c62935e3aa370b4aaf44f645746153d5171"
+        },
+        "torso": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "699ad4b733426e3ea933e6943cb278b850102c587107b92030639a5dc559a653"
+        },
+        "nearArm": {
+          "offsetPx": {
+            "x": 119,
+            "y": 207
+          },
+          "sizePx": [
+            103,
+            68
+          ],
+          "rgbaSha256": "14dca25de57e7e14ebbd6f24ef1445fe0cbe185fcd12bcad2781dc2f1bcca999"
+        }
+      },
+      "duration": 1.0,
+      "comparison": {
+        "differentRgbaPixels": 537,
+        "differentAlphaPixels": 225,
+        "pixelsWithChannelDeltaOver2": 282,
+        "boundsWithChannelDeltaOver2": [
+          160,
+          209,
+          223,
+          274
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "name": "Recovery",
+      "sourceCels": {
+        "head": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "d0cc74e3df032ab07c9199bdbd8a887ea655869cb38ef3c5e58d58ae9ae904a4"
+        },
+        "farArm": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "e8f9c22a5ffed1370bbee10c0b4bc359732770259836c0eb48d37f6ddf845339"
+        },
+        "farLeg": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "0b5161a73585c80117cc8cfd43597de65cb1cc9ff7ac608c5eb8a7ac57f210b6"
+        },
+        "nearLeg": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "b2869dcbd9a988fae29c39e988e200eaba629ae89b619b291f644104d2388359"
+        },
+        "torso": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "139be92af188f0faf7a1c528967c940ba1d8654ca519c3ba1df24481d01cb5fb"
+        },
+        "nearArm": {
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "sizePx": [
+            384,
+            384
+          ],
+          "rgbaSha256": "bbc1abb22e4f2c7d92234120fdcc8a9cee4527aad3a3d555055ea5e6580ce0ff"
+        }
+      },
+      "duration": 1.0,
+      "comparison": {
+        "differentRgbaPixels": 174,
+        "differentAlphaPixels": 0,
+        "pixelsWithChannelDeltaOver2": 0,
+        "boundsWithChannelDeltaOver2": null
+      }
+    }
+  ],
+  "masterSizePx": [
+    2172,
+    724
+  ],
+  "rawAlphaBounds": [
+    27,
+    9,
+    2154,
+    684
+  ],
+  "effectiveBounds": [
+    59,
+    116,
+    2111,
+    570
+  ],
+  "sourceCrop": [
+    56,
+    114,
+    2114,
+    573
+  ],
+  "removedByAlpha": {
+    "1": 15709,
+    "2": 732,
+    "3": 5
+  },
+  "uniformScale": 0.15594541910331383,
+  "textureSizePx": [
+    321,
+    72
+  ],
+  "filter": "BICUBIC",
+  "masterAnchors": {
+    "bottomPx": [
+      59,
+      380
+    ],
+    "gripPx": [
+      1273,
+      380
+    ],
+    "castOriginPx": [
+      1835,
+      369
+    ]
+  },
+  "measuredGripPx": {
+    "x": 189.785575,
+    "y": 41.481481
+  },
+  "measuredCastOriginPx": {
+    "x": 277.426901,
+    "y": 39.766082
+  },
+  "staff": {
+    "nativeAxis": "+X",
+    "gripPx": {
+      "x": 234.785575,
+      "y": 41.481481
+    },
+    "bottomPx": {
+      "x": 0.467836,
+      "y": 41.481481
+    },
+    "castOriginPx": {
+      "x": 277.426901,
+      "y": 39.766082
+    },
+    "silhouettePx": [
+      {
+        "x": 0,
+        "y": 40
+      },
+      {
+        "x": 6,
+        "y": 35
+      },
+      {
+        "x": 22,
+        "y": 32
+      },
+      {
+        "x": 300,
+        "y": 0
+      },
+      {
+        "x": 301,
+        "y": 0
+      },
+      {
+        "x": 302,
+        "y": 1
+      },
+      {
+        "x": 318,
+        "y": 19
+      },
+      {
+        "x": 321,
+        "y": 32
+      },
+      {
+        "x": 321,
+        "y": 42
+      },
+      {
+        "x": 320,
+        "y": 43
+      },
+      {
+        "x": 285,
+        "y": 70
+      },
+      {
+        "x": 283,
+        "y": 71
+      },
+      {
+        "x": 279,
+        "y": 71
+      },
+      {
+        "x": 22,
+        "y": 51
+      },
+      {
+        "x": 6,
+        "y": 48
+      },
+      {
+        "x": 0,
+        "y": 43
+      }
+    ]
+  }
+}

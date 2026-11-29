@@ -26,6 +26,18 @@ FACE_SOURCE_PER_PIXEL = 1 / 0.108
 # 鼻尖附近的原圖定位點。試貼以整片向右 5、向上 3 邏輯 px 做為初始構圖。
 FACE_SOURCE_ORIGIN = (692, 680)
 FACE_PLACEMENT = (5, -3)
+BACK_HAIR_SHA256 = "57cf579d27a62a1385eef17ad92aa03ee805de27995ca4c277db256536a12574"
+BACK_HAIR_SOURCE_SCALE = 0.198
+# 頭頂和髮尾試貼使用原稿內對應於中性頭部錨點的位置。
+BACK_HAIR_SOURCE_ORIGIN = (603, 425)
+BACK_HAIR_SUPPORT_ALPHA = 48
+BACK_HAIR_SUPPORT_RADIUS = 3
+FRONT_HAIR_SHA256 = "3bf1084e45e57beb69b798ce6afa49acb15c12bb89adc74848b22766bb204300"
+# 以已校正的後髮和五官試貼，保留翹髮與耳側末端。
+FRONT_HAIR_SOURCE_SCALE = 0.262
+FRONT_HAIR_SOURCE_ORIGIN = (607, 544)
+FRONT_HAIR_SUPPORT_ALPHA = 64
+FRONT_HAIR_SUPPORT_RADIUS = 4
 
 # VF.3.2b 實圖量測點，已換算至邏輯畫布。rotationDeg 是原生朝左的軸向。
 NEUTRAL_ATTACHMENTS = {
@@ -268,6 +280,24 @@ def build_atlas(texture, sprite_id, render_height, pose=None):
     return atlas
 
 
+def build_attached_atlas(texture, sprite_id, attribution):
+    # 2 px 擠邊及 2 px 外側透明，圖框與邏輯 offset 各自記錄。
+    padded = Image.new("RGBA", (texture.width + 4, texture.height + 4))
+    padded.paste(texture, (2, 2))
+    for x, y, width, height, left, top in (
+        (0, 0, 1, texture.height, 0, 2), (texture.width - 1, 0, 1, texture.height, texture.width + 2, 2),
+        (0, 0, texture.width, 1, 2, 0), (0, texture.height - 1, texture.width, 1, 2, texture.height + 2),
+    ):
+        edge = texture.crop((x, y, x + width, y + height))
+        padded.paste(edge.resize((2 if width == 1 else width, 2 if height == 1 else height), Image.Resampling.NEAREST), (left, top))
+    atlas = build_atlas(ImageOps.expand(padded, border=2), sprite_id, round(texture.height * 80 / 256))
+    atlas["rights"]["attribution"] = attribution
+    entry = atlas["sprites"][0]
+    entry["renderWidth"] = round(texture.width * 80 / 256)
+    entry["clips"]["idle"]["frames"] = [{"x": 4, "y": 4, "width": texture.width, "height": texture.height}]
+    return atlas
+
+
 def derive_face(evidence_dir):
     source = SOURCE_ROOT / "appearance/face/face-01/face-source.png"
     data = source.read_bytes()
@@ -316,21 +346,13 @@ def derive_face(evidence_dir):
         overhang.append(CANVAS ** 2 - outside.histogram()[0])
     if any(overhang):
         raise ValueError("The initial face overhangs the character silhouette")
-    # 2 px 擠邊及 2 px 外側透明，圖框與邏輯 offset 各自記錄。
-    padded = Image.new("RGBA", (face.width + 4, face.height + 4))
-    padded.paste(face, (2, 2))
-    for x, y, width, height, left, top in (
-        (0, 0, 1, face.height, 0, 2), (face.width - 1, 0, 1, face.height, face.width + 2, 2),
-        (0, 0, face.width, 1, 2, 0), (0, face.height - 1, face.width, 1, 2, face.height + 2),
-    ):
-        edge = face.crop((x, y, x + width, y + height))
-        padded.paste(edge.resize((2 if width == 1 else width, 2 if height == 1 else height), Image.Resampling.NEAREST), (left, top))
-    atlas = build_atlas(ImageOps.expand(padded, border=2), FACE_ID, round(face.height * 80 / 256))
-    atlas["rights"]["attribution"] = "Viesma · Beginner Face 01"
+    atlas = build_attached_atlas(face, FACE_ID, "Viesma · Beginner Face 01")
     entry = atlas["sprites"][0]
-    entry["renderWidth"] = round(face.width * 80 / 256)
-    entry["clips"]["idle"]["frames"] = [{"x": 4, "y": 4, "width": face.width, "height": face.height}]
-    entry["attachedFace"] = {
+    entry["attachedAppearance"] = {
+        "appearanceId": "face-01",
+        "label": "Face 01",
+        "slot": "face",
+        "attachment": "face",
         "poseSetId": "beginner",
         "poseVersion": 1,
         "defaultCalibration": {"xPx": 0, "yPx": 0, "scale": 1},
@@ -391,16 +413,140 @@ def draw_face_evidence(folder, original, cleaned, logical, body, digest, offset,
     (folder / "source-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
+def derive_hair(part, source_sha256, source_size, source_scale, source_origin, support_alpha, support_radius, evidence_dir):
+    label = f"{part.title()} Hair 01"
+    source = SOURCE_ROOT / f"appearance/hair/red-01/{part}-hair-source.png"
+    data = source.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != source_sha256:
+        raise ValueError(f"{label} source differs from the audited PNG")
+    with Image.open(source) as image:
+        original = image.copy()
+    if original.mode != "RGBA" or original.size != source_size or data[24:26] != bytes((8, 6)):
+        raise ValueError(f"Expected the audited {source_size} RGBA {label}")
+
+    alpha = original.getchannel("A")
+    coverage = alpha.point(lambda value: 255 if value >= support_alpha else 0)
+    coverage = coverage.filter(ImageFilter.MaxFilter(2 * support_radius + 1))
+    clean_alpha = ImageChops.multiply(alpha, coverage)
+    cleaned = Image.composite(original, Image.new("RGBA", original.size), clean_alpha.point(lambda value: 255 if value else 0))
+    support = clean_alpha.getbbox()
+    if support is None:
+        raise ValueError(f"{label} has no supported artwork")
+    anchor = NEUTRAL_ATTACHMENTS["head"][:2]
+    sample = tuple(
+        (math.floor if i < 2 else math.ceil)(
+            anchor[i % 2] + (value - source_origin[i % 2]) * source_scale
+        ) + (-1 if i < 2 else 1)
+        for i, value in enumerate(support)
+    )
+    box = tuple(
+        source_origin[i % 2] + (value - anchor[i % 2]) / source_scale
+        for i, value in enumerate(sample)
+    )
+    logical = Image.new("RGBA", (CANVAS, CANVAS))
+    normalized = cleaned.resize((sample[2] - sample[0], sample[3] - sample[1]), Image.Resampling.BOX, box=box)
+    logical.paste(normalized, sample[:2])
+    offset = logical.getchannel("A").getbbox()
+    if offset is None or min(offset[0], offset[1], CANVAS - offset[2], CANVAS - offset[3]) < ATLAS_MARGIN:
+        raise ValueError(f"{label} violates the logical canvas margin")
+
+    atlas = build_attached_atlas(logical.crop(offset), f"beginner-{part}-hair-red-01", f"Viesma · Beginner Hair 01 red-01 · {part.title()} Hair")
+    atlas["sprites"][0]["attachedAppearance"] = {
+        "appearanceId": "red-01",
+        "label": "Red 01",
+        "slot": f"{part}Hair",
+        "attachment": "head",
+        "poseSetId": "beginner",
+        "poseVersion": 1,
+        "defaultCalibration": {"xPx": 0, "yPx": 0, "scale": 1},
+        "offsetPx": {"x": offset[0], "y": offset[1]},
+        "originPx": {"x": round(anchor[0] - offset[0], 2), "y": round(anchor[1] - offset[1], 2)},
+    }
+    if evidence_dir:
+        draw_hair_evidence(
+            evidence_dir, part, original, cleaned, logical, digest, len(data),
+            support_alpha, support_radius, source_scale, source_origin,
+        )
+    return atlas
+
+
+def draw_hair_evidence(folder, part, original, cleaned, logical, digest, source_bytes, support_alpha, support_radius, source_scale, source_origin):
+    folder.mkdir(parents=True, exist_ok=True)
+    alpha, clean_alpha = original.getchannel("A"), cleaned.getchannel("A")
+    histogram = alpha.histogram()
+    report = {
+        "sourceSha256": digest,
+        "sourceBytes": source_bytes,
+        "sourceSize": original.size,
+        "mode": original.mode,
+        "bitsPerChannel": 8,
+        "alphaHistogram": {
+            f"{low}-{high}": sum(histogram[low:high + 1])
+            for low, high in ((0, 0), (1, 15), (16, 63), (64, 127), (128, 254), (255, 255))
+        },
+        "maxAlpha": alpha.getextrema()[1],
+        "allNonzeroBounds": alpha.getbbox(),
+        "boundsAtAlpha16": alpha.point(lambda value: 255 if value >= 16 else 0).getbbox(),
+        "supportAlpha": support_alpha,
+        "supportRadiusPx": support_radius,
+        "supportedBounds": clean_alpha.getbbox(),
+        "removedNonzeroPixels": clean_alpha.histogram()[0] - histogram[0],
+        "maxRemovedAlpha": ImageChops.subtract(alpha, clean_alpha).getextrema()[1],
+        "normalizedBounds": logical.getchannel("A").getbbox(),
+        "sourceScale": source_scale,
+        "sourceOriginPx": source_origin,
+    }
+    font = ImageFont.load_default(size=16)
+    is_back = part == "back"
+    art_crop = (310, 65, 1232, 965) if is_back else (182, 130, 983, 931)
+    preview_size = (384, 375) if is_back else (375, 375)
+    alpha_size = (360, 240) if is_back else (207, 244)
+    compare = Image.new("RGB", (792, 680), "#263446")
+    draw = ImageDraw.Draw(compare)
+    for x, image, label in ((8, original, "Original"), (400, cleaned, "Supported alpha")):
+        draw.text((x, 6), label + " / artwork", font=font, fill="white")
+        crop = image.crop(art_crop)
+        art = Image.new("RGBA", crop.size, "#263446")
+        art.alpha_composite(crop)
+        compare.paste(art.resize(preview_size, Image.Resampling.BOX), (x, 28))
+        draw.text((x, 409), "Full source / Alpha x32 (clamped)", font=font, fill="white")
+        amplified = image.getchannel("A").point(lambda value: min(255, value * 32))
+        compare.paste(amplified.resize(alpha_size, Image.Resampling.BOX), (x, 432))
+    compare.save(folder / "source-alpha.png", optimize=True)
+
+    with Image.open(ASSET_ROOT / "images/beginner-base-body-idle.png") as sheet:
+        body = sheet.crop((0, 0, CANVAS, CANVAS))
+    view_box = (94, 42, 328, 324) if is_back else (68, 12, 320, 328)
+    panel_width = 2 * (view_box[2] - view_box[0]) + 6
+    panel_height = 2 * (view_box[3] - view_box[1])
+    composite = Image.new("RGB", (2 * panel_width + 6, panel_height + 36), "#263446")
+    for x, title, layers in (
+        (6, "Base Body / frame 0", (body,)),
+        (panel_width + 6, "Back Hair 01 + Base Body", (logical, body)) if is_back
+        else (panel_width + 6, "Base Body + Front Hair 01", (body, logical)),
+    ):
+        panel = Image.new("RGBA", body.size, "#263446")
+        for layer in layers:
+            panel.alpha_composite(layer)
+        view = panel.crop(view_box)
+        composite.paste(view.resize((panel_width - 6, panel_height), Image.Resampling.NEAREST), (x, 28))
+        ImageDraw.Draw(composite).text((x, 5), title, font=font, fill="white")
+    composite.save(folder / "base-composite.png", optimize=True)
+    (folder / "source-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
 def update_character_manifest(atlases, enable_face_slot=False):
     path = ASSET_ROOT / "experimental-character.json"
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"schemaVersion": 1, "atlases": []}
     by_id = {entry["id"]: entry for entry in manifest["atlases"]}
     for entry in atlases:
         previous = by_id.get(entry["id"])
-        if previous and entry["id"] == f"{FACE_ID}-atlas":
-            saved = previous["sprites"][0]["attachedFace"].get("defaultCalibration")
-            if saved is not None:
-                entry["sprites"][0]["attachedFace"]["defaultCalibration"] = saved
+        if previous:
+            part = entry["sprites"][0].get("attachedAppearance")
+            saved = previous["sprites"][0].get("attachedAppearance", {}).get("defaultCalibration")
+            if part is not None and saved is not None:
+                part["defaultCalibration"] = saved
         by_id[entry["id"]] = entry
     if enable_face_slot:
         idle = by_id[IDLE_ATLAS_ID]["sprites"][0]["idlePose"]["clips"]["idle"]
@@ -413,10 +559,25 @@ def update_character_manifest(atlases, enable_face_slot=False):
 
 def main():
     parser = argparse.ArgumentParser(description="Derive the development atlases for Character Master and Base Body")
-    parser.add_argument("--face-only", action="store_true", help="Derive Face 01 without regenerating body PNGs")
+    targets = parser.add_mutually_exclusive_group()
+    targets.add_argument("--front-hair-only", action="store_true", help="Derive Front Hair 01 without regenerating other PNGs")
+    targets.add_argument("--back-hair-only", action="store_true", help="Derive Back Hair 01 without regenerating other PNGs")
+    targets.add_argument("--face-only", action="store_true", help="Derive Face 01 without regenerating body PNGs")
     parser.add_argument("--foot-x", type=float, help="Override the Character Master foot anchor X in source pixels")
     parser.add_argument("--evidence-dir", type=Path, help="Write audit comparison images to this directory")
     args = parser.parse_args()
+    if args.front_hair_only:
+        update_character_manifest([derive_hair(
+            "front", FRONT_HAIR_SHA256, (1154, 1363), FRONT_HAIR_SOURCE_SCALE, FRONT_HAIR_SOURCE_ORIGIN,
+            FRONT_HAIR_SUPPORT_ALPHA, FRONT_HAIR_SUPPORT_RADIUS, args.evidence_dir,
+        )])
+        return
+    if args.back_hair_only:
+        update_character_manifest([derive_hair(
+            "back", BACK_HAIR_SHA256, (1536, 1024), BACK_HAIR_SOURCE_SCALE, BACK_HAIR_SOURCE_ORIGIN,
+            BACK_HAIR_SUPPORT_ALPHA, BACK_HAIR_SUPPORT_RADIUS, args.evidence_dir,
+        )])
+        return
     if args.face_only:
         update_character_manifest([derive_face(args.evidence_dir)], enable_face_slot=True)
         return

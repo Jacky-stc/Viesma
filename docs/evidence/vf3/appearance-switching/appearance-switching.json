@@ -1,0 +1,50 @@
+{
+  "iterations": 100,
+  "before": {
+    "bitmaps": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "village"
+    ],
+    "textures": [
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "village"
+    ]
+  },
+  "after": {
+    "bitmaps": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "village"
+    ],
+    "textures": [
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "village"
+    ]
+  },
+  "requests": [
+    "/game-assets/beginner-back-hair-red-01-atlas.fd47fe85d648bc56.png",
+    "/game-assets/beginner-front-hair-red-01-atlas.b9ce2b278f0b5130.png",
+    "/game-assets/beginner-face-01-atlas.59f3c68991b846af.png"
+  ],
+  "afterUnload": {
+    "bitmaps": [],
+    "textures": []
+  }
+}

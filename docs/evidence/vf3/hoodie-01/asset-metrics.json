@@ -1,0 +1,82 @@
+{
+  "masterSize": [
+    1536,
+    1024
+  ],
+  "masterMode": "RGBA",
+  "masterSha256": "3f07980c2e75d0899d21e690b339ce466b0c6bd4c9160afc087a066cf00c5e00",
+  "alphaBounds": [
+    249,
+    117,
+    1466,
+    1002
+  ],
+  "alpha4Bounds": [
+    565,
+    328,
+    967,
+    683
+  ],
+  "retainedBounds": [
+    564,
+    327,
+    968,
+    684
+  ],
+  "discardedByAlpha": {
+    "1": 1884,
+    "2": 514,
+    "3": 89
+  },
+  "sourceToLogicalScale": 0.31,
+  "sourceOrigin": [
+    757,
+    565
+  ],
+  "logicalOrigin": [
+    191,
+    229
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "rgbaDifferences": 0,
+      "bounds": [
+        131,
+        155,
+        256,
+        265
+      ]
+    },
+    {
+      "index": 1,
+      "rgbaDifferences": 0,
+      "bounds": [
+        131,
+        154,
+        256,
+        265
+      ]
+    },
+    {
+      "index": 2,
+      "rgbaDifferences": 0,
+      "bounds": [
+        131,
+        152,
+        256,
+        265
+      ]
+    },
+    {
+      "index": 3,
+      "rgbaDifferences": 0,
+      "bounds": [
+        131,
+        154,
+        256,
+        265
+      ]
+    }
+  ]
+}

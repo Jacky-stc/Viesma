@@ -9,6 +9,9 @@ import {
   mapRoomJoinedMessage,
   mapRoomName,
   movementCheckpointMessage,
+  ownerGroundLootMessage,
+  ownerInventoryMessage,
+  ownerProgressionMessage,
   parseInputFrame,
   parsePortalRequest,
   PROTOCOL_VERSION,
@@ -68,6 +71,7 @@ export async function joinSmokePeer(baseURL) {
 
 export async function startBrowserFixtureServer({
   combatScenario = false,
+  extraAttackTarget = false,
   movementScenario = false,
   progressionScenario = false,
   inventoryScenario = false,
@@ -106,9 +110,13 @@ export async function startBrowserFixtureServer({
               ...map,
               // 保留相同地形。角色出生在 Slime 射程外及玩家 hitbox 內，走近才會受傷。
               spawns: map.spawns.map((spawn) => (spawn.id === 'spawn_from_village' ? { ...spawn, position: { x: 411, y: 848 } } : spawn)),
-              monsterSpawns: map.monsterSpawns.map((spawn) =>
-                spawn.id === 'spawn_slime_1' ? { ...spawn, patrolMinX: 464, patrolMaxX: 466 } : spawn
-              ),
+              monsterSpawns: map.monsterSpawns.map((spawn) => {
+                if (spawn.id === 'spawn_slime_1') return { ...spawn, patrolMinX: 464, patrolMaxX: 466 }
+                if (extraAttackTarget && spawn.id === 'spawn_mushroom_1') {
+                  return { ...spawn, position: { x: 470, y: 896 }, floorId: 'forest_entrance_ground', patrolMinX: 469, patrolMaxX: 471 }
+                }
+                return spawn
+              }),
             }
       )
     : movementScenario
@@ -122,6 +130,7 @@ export async function startBrowserFixtureServer({
   let movementTrace
   let lootUtc = 1_795_000_000_000
   const stagedBodies = new Map()
+  const attackPreviewDamage = []
   const clock = { nowMilliseconds: () => stagedNow ?? performance.now() + clockOffset }
   const monsters = soloLoopScenario
     ? data.monsters.map((monster) => (monster.id === 'slime' ? { ...monster, baseAttack: 42, attackReach: 36 } : monster))
@@ -266,6 +275,9 @@ export async function startBrowserFixtureServer({
           }
         }
         advance(frame, now)
+        if (extraAttackTarget && runtime === room) {
+          attackPreviewDamage.push(...(runtime.combatDamageSince(frame.tick - 1)?.events ?? []))
+        }
         latestTick = frame.tick
       }
       const checkpoint = runtime.checkpoint
@@ -301,6 +313,18 @@ export async function startBrowserFixtureServer({
       const seat = await matchMaker.joinOrCreate(mapRoomName, options)
       return { ...seat, publicAddress: address }
     },
+    async joinPreviewPeer(options) {
+      const seat = { ...(await matchMaker.joinOrCreate(mapRoomName, options)), publicAddress: address }
+      const peer = await new Client(`http://${address}`).consumeSeatReservation(seat, MapRoomSchema)
+      peer.reconnection.enabled = false
+      peer.onMessage(mapRoomJoinedMessage, () => {})
+      peer.onMessage(movementCheckpointMessage, () => {})
+      peer.onMessage(combatDamageMessage, () => {})
+      peer.onMessage(ownerGroundLootMessage, () => {})
+      peer.onMessage(ownerInventoryMessage, () => {})
+      peer.onMessage(ownerProgressionMessage, () => {})
+      return peer
+    },
     drop({ roomId, sessionId }) {
       const connection = matchMaker.getLocalRoomById(roomId)?.clients.getById(sessionId)
       if (!connection) return false
@@ -312,6 +336,9 @@ export async function startBrowserFixtureServer({
     },
     monsterHp({ roomId }, monsterId) {
       return matchMaker.getLocalRoomById(roomId)?.state.monsters.get(monsterId)?.hp
+    },
+    attackPreviewEvents() {
+      return [...attackPreviewDamage]
     },
     movementAt({ roomId, sessionId }) {
       return movementAt(tracedRooms.get(roomId), matchMaker.getLocalRoomById(roomId)?.clients.getById(sessionId))
@@ -388,7 +415,12 @@ export async function startBrowserFixtureServer({
               append({ ...event, before: movementState(event.before), after: movementState(event.after), jumpLaunched })
           } else if (event.kind === 'tick') {
             const { before, after, ...tick } = event
-            append({ ...tick, ...(event.jumpPressed && { before: movementState(before) }), after: movementState(after) })
+            append({
+              ...tick,
+              ...(event.jumpPressed && { before: movementState(before) }),
+              after: movementState(after),
+              ...(extraAttackTarget && after.action.kind === 'attack' && { attackAcceptedTick: after.action.swing?.acceptedTick }),
+            })
           } else if (event.kind === 'damage') {
             const { tick, monsterId, effectiveDamage, attackStartedTick } = event.event
             append({ kind: 'damage', serverTick: tick, monsterId, effectiveDamage, attackStartedTick })

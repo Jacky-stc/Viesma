@@ -18,6 +18,30 @@ const hit = (id, tick, extra = {}) => ({
 const monster = (monsterId = 'old-monster', generation = 1, state = 'patrol') => ({ monsterId, generation, state })
 const player = (mapEpoch = 0, lifeStartedTick = 0) => ({ characterId: 'hero', mapEpoch, lifeStartedTick })
 
+test('releases confirmed multi-hit feedback on the presentation tick and clears buffered hits on transfer', () => {
+  const view = createCombatPresentation()
+  const targets = [monster(), monster('second')]
+  view.snapshot('room', 10, [], targets)
+  view.snapshot('room', 16, [], targets)
+  const damage = batch(16, [hit(1, 15), hit(2, 15, { targetId: 'second' })])
+  view.receive(damage, 200, true)
+  view.receive(damage, 201, true)
+  expect(view.receivedCount()).toBe(2)
+  expect(view.sample(220, 14.99)).toEqual([])
+  expect(view.sample(240, 15)).toMatchObject([
+    { id: 1, progress: 0 },
+    { id: 2, progress: 0 },
+  ])
+  expect(view.sample(250, 16)).toMatchObject([
+    { id: 1, progress: 0.0125 },
+    { id: 2, progress: 0.0125 },
+  ])
+  view.snapshot('room', 19, [], targets)
+  view.receive(batch(19, [hit(3, 18)]), 260, true)
+  view.clear()
+  expect(view.sample(330, 20)).toEqual([])
+})
+
 test('plays an authoritative damage number once, expires it and skips history on a new connection', () => {
   const view = createCombatPresentation()
   view.snapshot('room', 10, [], [monster()])

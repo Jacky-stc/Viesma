@@ -1,0 +1,170 @@
+{
+  "observer": {
+    "mode": "paper-doll",
+    "frontHairTextureAvailable": true,
+    "backHairTextureAvailable": true,
+    "faceTextureAvailable": true,
+    "local": {
+      "renderState": "idle",
+      "facing": "right",
+      "pose": "idle",
+      "frameIndex": 1,
+      "backHairVisible": true,
+      "faceVisible": true,
+      "frontHairVisible": true,
+      "order": "backHair → weaponBack → farArm → farLeg → nearLeg → torso → nearArm → head → face → frontHair",
+      "attachments": {
+        "head": {
+          "x": 196.2,
+          "y": 125.78,
+          "rotationDeg": 0
+        },
+        "face": {
+          "x": 151.99,
+          "y": 156.29,
+          "rotationDeg": 0
+        },
+        "torso": {
+          "x": 190.89,
+          "y": 232.78,
+          "rotationDeg": 0
+        },
+        "mainHand": {
+          "x": 226.71,
+          "y": 256.22,
+          "rotationDeg": 61
+        },
+        "offHand": {
+          "x": 159.5,
+          "y": 256.22,
+          "rotationDeg": 129
+        },
+        "foot": {
+          "x": 192,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "nearSole": {
+          "x": 213.44,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "farSole": {
+          "x": 168.79,
+          "y": 320,
+          "rotationDeg": 0
+        }
+      },
+      "weapon": {
+        "grip": {
+          "x": 42.71000000000001,
+          "y": -58.77999999999997
+        },
+        "tip": {
+          "x": 113.80044369754533,
+          "y": -164.1759170602332
+        }
+      }
+    },
+    "remote": [
+      {
+        "renderState": "idle",
+        "facing": "right",
+        "pose": "idle",
+        "frameIndex": 0,
+        "backHairVisible": true,
+        "faceVisible": true,
+        "frontHairVisible": true,
+        "order": "backHair → weaponBack → farArm → farLeg → nearLeg → torso → nearArm → head → face → frontHair",
+        "attachments": {
+          "head": {
+            "x": 196.2,
+            "y": 126.78,
+            "rotationDeg": 0
+          },
+          "face": {
+            "x": 151.99,
+            "y": 157.29,
+            "rotationDeg": 0
+          },
+          "torso": {
+            "x": 190.89,
+            "y": 233.78,
+            "rotationDeg": 0
+          },
+          "mainHand": {
+            "x": 226.71,
+            "y": 257.22,
+            "rotationDeg": 61
+          },
+          "offHand": {
+            "x": 159.5,
+            "y": 257.22,
+            "rotationDeg": 129
+          },
+          "foot": {
+            "x": 192,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "nearSole": {
+            "x": 213.44,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "farSole": {
+            "x": 168.79,
+            "y": 320,
+            "rotationDeg": 0
+          }
+        },
+        "weapon": {
+          "grip": {
+            "x": 42.71000000000001,
+            "y": -57.77999999999997
+          },
+          "tip": {
+            "x": 113.80044369754533,
+            "y": -163.1759170602332
+          }
+        }
+      }
+    ]
+  },
+  "resources": {
+    "bitmaps": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "field",
+      "modular",
+      "parallax",
+      "parallax",
+      "parallax",
+      "parallax",
+      "terrain",
+      "training-sword"
+    ],
+    "textures": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "field",
+      "modular",
+      "parallax",
+      "parallax",
+      "parallax",
+      "parallax",
+      "terrain",
+      "training-sword"
+    ]
+  },
+  "requests": [
+    "http://127.0.0.1:4187/game-assets/training-sword-01-atlas.d5bc75af2f7d0e60.png"
+  ]
+}

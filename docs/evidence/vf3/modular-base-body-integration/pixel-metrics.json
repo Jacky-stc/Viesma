@@ -1,0 +1,46 @@
+[
+  {
+    "frame": 0,
+    "rgba": 190,
+    "alpha": 0,
+    "visible": 0,
+    "transparentRgb": 190,
+    "black": 0,
+    "white": 0,
+    "footDeltaPx": 0,
+    "footBandDelta": 0
+  },
+  {
+    "frame": 1,
+    "rgba": 191,
+    "alpha": 0,
+    "visible": 0,
+    "transparentRgb": 191,
+    "black": 0,
+    "white": 0,
+    "footDeltaPx": 0,
+    "footBandDelta": 0
+  },
+  {
+    "frame": 2,
+    "rgba": 220,
+    "alpha": 0,
+    "visible": 0,
+    "transparentRgb": 220,
+    "black": 0,
+    "white": 0,
+    "footDeltaPx": 0,
+    "footBandDelta": 0
+  },
+  {
+    "frame": 3,
+    "rgba": 191,
+    "alpha": 0,
+    "visible": 0,
+    "transparentRgb": 191,
+    "black": 0,
+    "white": 0,
+    "footDeltaPx": 0,
+    "footBandDelta": 0
+  }
+]

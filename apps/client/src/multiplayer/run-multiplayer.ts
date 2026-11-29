@@ -206,6 +206,10 @@ export async function runMultiplayer(
   if (signal.aborted) return
   const document = host.ownerDocument
   const diagnostics = new URLSearchParams(document.location.search).get('multiplayerDiagnostics') === '1'
+  function usesAttackTimeline() {
+    const options = import.meta.env.DEV ? characterPreview?.current : undefined
+    return options?.mode === 'paper-doll' && options.pose === 'attack' && options.attack.playback === 'gameplay'
+  }
   // 僅由瀏覽器測試夾具在頁面初始化前安裝，資料留在頁內。
   const smokeTrace = diagnostics
     ? (document.defaultView as (Window & { __viesmaMovementSmoke?: SmokeMovementObserver }) | null)?.__viesmaMovementSmoke
@@ -488,7 +492,7 @@ export async function runMultiplayer(
       location,
       map,
       correction: createCorrectionPresentation(map),
-      remote: createRemotePresentation(),
+      remote: createRemotePresentation(import.meta.env.DEV && Boolean(characterPreview)),
       combat: createCombatPresentation(),
       groundLoot: createOwnerLootView(),
       requestId: 0,
@@ -536,7 +540,8 @@ export async function runMultiplayer(
         serverTick,
         performance.now(),
         peers,
-        monsters
+        monsters,
+        import.meta.env.DEV && characterPreview ? self : undefined
       )
       if (smokeTrace?.targetCharacterId)
         smokeTrace.record({
@@ -564,7 +569,7 @@ export async function runMultiplayer(
       receiveState(room.state)
     })
     const unbindCombatDamage = room.onMessage(combatDamageMessage, (payload: unknown) => {
-      if (isCurrent() && active === scene && !recovery) scene.combat.receive(payload, performance.now())
+      if (isCurrent() && active === scene && !recovery) scene.combat.receive(payload, performance.now(), usesAttackTimeline())
     })
     const unbindProgression = room.onMessage(ownerProgressionMessage, (payload: unknown) => {
       const { binding } = scene
@@ -869,16 +874,24 @@ export async function runMultiplayer(
     const state = authoritativeState === 'death' ? 'death' : getPlayerPresentationState(controller)
     const facing = controller.action.kind === 'attack' ? controller.action.facing : controller.facing
     const position = scene.correction.positionAt(controller.position, now)
-    const { peers, monsters } = scene.remote.sample(now)
+    const {
+      peers,
+      monsters,
+      tick: remoteTick = scene.latest.serverTick,
+      localAttackStartedTick,
+    } = scene.remote.sample(now, scene.latest.self.characterId)
+    const damage = scene.combat.sample(now, usesAttackTimeline() ? remoteTick : undefined)
     renderer.render({
       position,
       state,
       facing,
       visualTick: state === 'death' ? scene.latest.serverTick : tick,
+      ...(state === 'attack' &&
+        localAttackStartedTick !== undefined && { attackElapsedTicks: Math.max(0, remoteTick - localAttackStartedTick) }),
       map: scene.map,
       peers,
       monsters,
-      damage: scene.combat.sample(now),
+      damage,
       groundLoot: !travel && !recovery ? scene.groundLoot.loot() : undefined,
     })
     if (smokeTrace?.targetCharacterId) {
@@ -900,6 +913,18 @@ export async function runMultiplayer(
       if (host.dataset.localPredictedX !== predictedX) host.dataset.localPredictedX = predictedX
       const damageSeen = String(scene.combat.receivedCount())
       if (host.dataset.combatDamageSeen !== damageSeen) host.dataset.combatDamageSeen = damageSeen
+      if (import.meta.env.DEV) {
+        if (usesAttackTimeline()) {
+          host.dataset.attackTimeline = JSON.stringify({
+            snapshot: scene.latest.serverTick,
+            presentation: remoteTick,
+            localAttackStartedTick,
+            feedback: damage.map(({ id, kind, tick, targetId, progress }) => ({ id, kind, tick, targetId, progress })),
+          })
+        } else if (host.dataset.attackTimeline !== undefined) {
+          delete host.dataset.attackTimeline
+        }
+      }
     }
     const players = peers.size + 1
     const { apStatus, equipmentStatus, pickupStatus, consumeStatus } = scene

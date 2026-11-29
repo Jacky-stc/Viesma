@@ -3,20 +3,37 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { crc32, inflateSync } from 'node:zlib'
 import {
+  appearanceSlots,
   beginnerStates,
-  face01SpriteId,
+  beginnerWorldUnitsPerPixel,
+  clothingOffsetLimit,
+  clothingScaleRange,
   idleAttachmentIds,
+  modularBodySlots,
+  modularGroupSlots,
   paperDollSlots,
+  poseClothingSlots,
   visualIds,
+  weaponOffsetLimit,
+  weaponScaleRange,
+  weaponSlots,
   type AssetAtlas,
   type AssetCatalog,
   type AtlasFrame,
-  type AttachedFaceAsset,
+  type AttachedAppearanceAsset,
+  type BeginnerAttackPose,
   type BeginnerIdlePose,
   type IdleAttachment,
+  type ModularDrawSlot,
+  type ModularIdlePose,
+  type PoseClothing,
+  type PoseSpriteLayer,
   type SpriteAsset,
   type SpriteClip,
+  type StaffCastClip,
+  type StaffCastFrame,
   type TextureImageAsset,
+  type WeaponAppearanceAsset,
 } from '../src/rendering/assets/catalog.ts'
 
 export const attributionPath = 'game-assets/attribution.txt'
@@ -231,8 +248,9 @@ function readIdlePose(input: unknown, path: string, clip: SpriteClip | undefined
   if (idle.loop !== true || !clip?.loop || clip.ticksPerFrame !== 6 || frames.length !== 4 || clip.frames.length !== frames.length) {
     fail('INVALID_MANIFEST', path, 'Expected four looping Idle frames at six ticks each')
   }
+  const pivotPx = { x: pivot.x, y: pivot.y }
   return {
-    pivotPx: { x: pivot.x, y: pivot.y },
+    pivotPx,
     worldUnitsPerPixel: data.worldUnitsPerPixel,
     ticksPerFrame: clip.ticksPerFrame,
     frames: frames.map((input, index) => {
@@ -272,53 +290,70 @@ function readIdlePose(input: unknown, path: string, clip: SpriteClip | undefined
       ) {
         fail('INVALID_REFERENCE', framePath, 'Idle pose rect must match its inset atlas frame')
       }
-      const points = record(frame.attachments, framePath)
-      function point(id: (typeof idleAttachmentIds)[number]): IdleAttachment {
-        const { x, y, rotationDeg } = record(points[id], `${framePath}.attachments.${id}`)
-        if (
-          typeof x !== 'number' ||
-          !Number.isFinite(x) ||
-          x < 0 ||
-          x > 384 ||
-          typeof y !== 'number' ||
-          !Number.isFinite(y) ||
-          y < 0 ||
-          y > 384 ||
-          typeof rotationDeg !== 'number' ||
-          !Number.isFinite(rotationDeg) ||
-          rotationDeg < 0 ||
-          rotationDeg >= 360
-        ) {
-          fail('INVALID_MANIFEST', framePath, `Invalid attachment ${id}`)
-        }
-        return { x, y, rotationDeg }
-      }
-      const foot = point('foot')
-      const nearSole = point('nearSole')
-      const farSole = point('farSole')
-      if (foot.x !== pivot.x || [foot, nearSole, farSole].some(({ y }) => y !== pivot.y)) {
-        fail('INVALID_MANIFEST', framePath, 'Invalid foot attachments')
-      }
       return {
         offsetPx: { x: offset.x, y: offset.y },
         drawOrder,
-        attachments: {
-          head: point('head'),
-          face: point('face'),
-          torso: point('torso'),
-          mainHand: point('mainHand'),
-          offHand: point('offHand'),
-          foot,
-          nearSole,
-          farSole,
-        },
+        attachments: readPoseAttachments(frame.attachments, framePath, pivotPx),
       }
     }),
   }
 }
 
-function readAttachedFace(input: unknown, path: string, clips: Readonly<Record<string, SpriteClip>>): AttachedFaceAsset {
+function readPoseAttachments(input: unknown, path: string, pivot: { readonly x: number; readonly y: number }, soleTolerance = 0) {
+  const points = record(input, path)
+  function point(id: (typeof idleAttachmentIds)[number]): IdleAttachment {
+    const { x, y, rotationDeg } = record(points[id], `${path}.attachments.${id}`)
+    if (
+      typeof x !== 'number' ||
+      !Number.isFinite(x) ||
+      x < 0 ||
+      x > 384 ||
+      typeof y !== 'number' ||
+      !Number.isFinite(y) ||
+      y < 0 ||
+      y > 384 ||
+      typeof rotationDeg !== 'number' ||
+      !Number.isFinite(rotationDeg) ||
+      rotationDeg < 0 ||
+      rotationDeg >= 360
+    ) {
+      fail('INVALID_MANIFEST', path, `Invalid attachment ${id}`)
+    }
+    return { x, y, rotationDeg }
+  }
+  const foot = point('foot')
+  const nearSole = point('nearSole')
+  const farSole = point('farSole')
+  if (
+    foot.x !== pivot.x ||
+    foot.y !== pivot.y ||
+    Math.max(nearSole.y, farSole.y) !== pivot.y ||
+    Math.min(nearSole.y, farSole.y) < pivot.y - soleTolerance
+  ) {
+    fail('INVALID_MANIFEST', path, 'Invalid foot attachments')
+  }
+  return {
+    head: point('head'),
+    face: point('face'),
+    torso: point('torso'),
+    mainHand: point('mainHand'),
+    offHand: point('offHand'),
+    foot,
+    nearSole,
+    farSole,
+  }
+}
+
+function readAttachedAppearance(input: unknown, path: string, clips: Readonly<Record<string, SpriteClip>>): AttachedAppearanceAsset {
   const fields = record(input, path)
+  const slot = appearanceSlots.find((slot) => slot === fields.slot)
+  const attachment = idleAttachmentIds.find((id) => id === fields.attachment)
+  const { label } = fields
+  if (!slot || !attachment || typeof label !== 'string' || !label.trim()) {
+    fail('INVALID_MANIFEST', path, 'Expected an appearance slot, attachment and label')
+  }
+  const appearanceId = assetId(fields.appearanceId, path)
+  const offsetLimit = slot === 'face' ? 32 : 64
   const clip = clips.idle
   const frame = clip?.frames[0]
   if (
@@ -345,10 +380,10 @@ function readAttachedFace(input: unknown, path: string, clips: Readonly<Record<s
   const { xPx, yPx, scale } = record(fields.defaultCalibration, calibrationPath)
   if (
     typeof xPx !== 'number' ||
-    Math.abs(xPx) > 32 ||
+    Math.abs(xPx) > offsetLimit ||
     !Number.isInteger(xPx * 2) ||
     typeof yPx !== 'number' ||
-    Math.abs(yPx) > 32 ||
+    Math.abs(yPx) > offsetLimit ||
     !Number.isInteger(yPx * 2) ||
     typeof scale !== 'number' ||
     !Number.isFinite(scale) ||
@@ -357,7 +392,533 @@ function readAttachedFace(input: unknown, path: string, clips: Readonly<Record<s
   ) {
     fail('INVALID_MANIFEST', calibrationPath, 'Expected offsets in half logical pixels and a supported uniform scale')
   }
-  return { offsetPx, originPx: { x: origin.x, y: origin.y }, defaultCalibration: { xPx, yPx, scale } }
+  return {
+    appearanceId,
+    label,
+    slot,
+    attachment,
+    offsetPx,
+    originPx: { x: origin.x, y: origin.y },
+    defaultCalibration: { xPx, yPx, scale },
+  }
+}
+
+function readWeaponAppearance(input: unknown, path: string, clips: Readonly<Record<string, SpriteClip>>): WeaponAppearanceAsset {
+  const fields = record(input, path)
+  const label = nonempty(fields.label, `${path}.label`)
+  const slot = weaponSlots.find((entry) => entry === fields.defaultSlot)
+  const clip = clips.idle
+  const frame = clip?.frames[0]
+  if (
+    !slot ||
+    fields.attachment !== 'mainHand' ||
+    fields.poseSetId !== 'beginner' ||
+    fields.poseVersion !== 1 ||
+    !frame ||
+    clip.frames.length !== 1 ||
+    clip.loop ||
+    clip.ticksPerFrame !== 1 ||
+    Object.keys(clips).length !== 1
+  ) {
+    fail('INVALID_MANIFEST', path, 'Expected a static Beginner weapon attached to mainHand')
+  }
+  const { width, height } = frame
+  function readTrimmedPoint(value: unknown, key: string, pixelEdge = false) {
+    const { x, y } = record(value, `${path}.${key}`)
+    if (
+      typeof x !== 'number' ||
+      !Number.isFinite(x) ||
+      x < 0 ||
+      x > width ||
+      (!pixelEdge && x === width) ||
+      typeof y !== 'number' ||
+      !Number.isFinite(y) ||
+      y < 0 ||
+      y > height ||
+      (!pixelEdge && y === height)
+    ) {
+      fail('INVALID_MANIFEST', `${path}.${key}`, 'Expected a point within the trimmed weapon frame')
+    }
+    return { x, y }
+  }
+  const lengthWorldUnits = integer(fields.lengthWorldUnits, path, 1, maxDimension)
+  const common = {
+    appearanceId: assetId(fields.appearanceId, path),
+    label,
+    attachment: 'mainHand' as const,
+    defaultSlot: slot,
+    lengthWorldUnits,
+    defaultLengthWorldUnits: integer(
+      fields.defaultLengthWorldUnits ?? lengthWorldUnits,
+      `${path}.defaultLengthWorldUnits`,
+      1,
+      maxDimension
+    ),
+  }
+  if (fields.staff !== undefined) {
+    const staff = record(fields.staff, `${path}.staff`)
+    if (
+      staff.nativeAxis !== '+X' ||
+      slot !== 'weaponBack' ||
+      fields.originPx !== undefined ||
+      fields.bladeTipPx !== undefined ||
+      fields.defaultCalibration !== undefined
+    ) {
+      fail('INVALID_MANIFEST', path, 'Expected +X staff geometry and shared weapon length')
+    }
+    const bottomPx = readTrimmedPoint(staff.bottomPx, 'staff.bottomPx')
+    const gripPx = readTrimmedPoint(staff.gripPx, 'staff.gripPx')
+    const castOriginPx = readTrimmedPoint(staff.castOriginPx, 'staff.castOriginPx')
+    const silhouettePx = list(staff.silhouettePx, `${path}.staff.silhouettePx`).map((point, index) =>
+      readTrimmedPoint(point, `staff.silhouettePx[${index}]`, true)
+    )
+    if (silhouettePx.length < 3 || silhouettePx.length > 128 || bottomPx.x >= gripPx.x || gripPx.x >= castOriginPx.x) {
+      fail('INVALID_MANIFEST', path, 'Expected a staff outline and anchors in native bottom, grip and orb order')
+    }
+    return {
+      ...common,
+      staff: { nativeAxis: '+X', bottomPx, gripPx, castOriginPx, silhouettePx },
+      nativeAxisDeg: 0,
+      defaultCalibration: { xPx: 0, yPx: 0, scale: 1, rotationDeg: 0 },
+    }
+  }
+  const originPx = readTrimmedPoint(fields.originPx, 'originPx')
+  const bladeTipPx = readTrimmedPoint(fields.bladeTipPx, 'bladeTipPx')
+  const deltaX = bladeTipPx.x - originPx.x
+  const deltaY = bladeTipPx.y - originPx.y
+  if (deltaX === 0 && deltaY === 0) fail('INVALID_MANIFEST', path, 'Expected distinct weapon grip and blade tip')
+  return {
+    ...common,
+    originPx,
+    bladeTipPx,
+    nativeAxisDeg: (Math.atan2(deltaY, deltaX) * 180) / Math.PI,
+    defaultCalibration: readWeaponCalibration(fields.defaultCalibration, `${path}.defaultCalibration`),
+  }
+}
+
+function readWeaponCalibration(input: unknown, path: string) {
+  const { xPx, yPx, scale, rotationDeg } = record(input, path)
+  if (
+    typeof xPx !== 'number' ||
+    !Number.isInteger(xPx * 2) ||
+    Math.abs(xPx) > weaponOffsetLimit ||
+    typeof yPx !== 'number' ||
+    !Number.isInteger(yPx * 2) ||
+    Math.abs(yPx) > weaponOffsetLimit ||
+    typeof scale !== 'number' ||
+    !Number.isFinite(scale) ||
+    scale < weaponScaleRange[0] ||
+    scale > weaponScaleRange[1] ||
+    typeof rotationDeg !== 'number' ||
+    !Number.isFinite(rotationDeg) ||
+    Math.abs(rotationDeg) > 180
+  ) {
+    fail('INVALID_MANIFEST', path, 'Expected supported weapon offsets, uniform scale and rotation')
+  }
+  return { xPx, yPx, scale, rotationDeg }
+}
+
+function idleFrames(input: unknown, path: string) {
+  const clips = record(input, path)
+  const frames = list(record(clips.idle, path).frames, path)
+  if (Object.keys(clips).length !== 1 || frames.length !== 4) fail('INVALID_MANIFEST', path, 'Expected exactly four Idle frames')
+  return frames
+}
+
+function createPoseLayerReader(sprites: readonly SpriteAsset[], width: number, height: number, staticPreview = false) {
+  const byId = new Map(sprites.map((sprite) => [sprite.id, sprite]))
+  const bounds = { left: 384, top: 384, right: 0, bottom: 0 }
+
+  function readLayer(input: unknown, path: string, index: number): PoseSpriteLayer {
+    const fields = record(input, path)
+    const spriteId = assetId(fields.spriteId, path)
+    const sprite = byId.get(spriteId)
+    const clip = sprite?.clips.idle
+    const frame = clip?.frames[index]
+    if (
+      sprite?.type !== 'player' ||
+      !frame ||
+      clip.frames.length !== (staticPreview ? 1 : 4) ||
+      clip.loop === staticPreview ||
+      clip.ticksPerFrame !== (staticPreview ? 1 : 6) ||
+      fields.frameIndex !== undefined ||
+      fields.textureFrameIndex !== undefined ||
+      frame.x < 2 ||
+      frame.y < 2 ||
+      frame.x + frame.width + 2 > width ||
+      frame.y + frame.height + 2 > height
+    ) {
+      fail(
+        'INVALID_REFERENCE',
+        path,
+        staticPreview
+          ? 'Expected a static Windup frame with two-pixel padding'
+          : 'Expected the same Idle frame in the modular development atlas with two-pixel padding'
+      )
+    }
+    const offset = record(fields.offsetPx, path)
+    const x = integer(offset.x, path, 8, 376 - frame.width)
+    const y = integer(offset.y, path, 8, 376 - frame.height)
+    bounds.left = Math.min(bounds.left, x)
+    bounds.top = Math.min(bounds.top, y)
+    bounds.right = Math.max(bounds.right, x + frame.width)
+    bounds.bottom = Math.max(bounds.bottom, y + frame.height)
+    return { kind: 'pose', spriteId, offsetPx: { x, y } }
+  }
+
+  function paddedBounds(): AtlasFrame {
+    const { left, top, right, bottom } = bounds
+    return { x: left - 2, y: top - 2, width: right - left + 4, height: bottom - top + 4 }
+  }
+  return { readLayer, paddedBounds }
+}
+
+function readBeginnerCanvas(fields: Record<string, unknown>, path: string) {
+  const size = record(fields.originalSizePx, path)
+  const pivot = record(fields.pivotPx, path)
+  if (
+    size.width !== 384 ||
+    size.height !== 384 ||
+    pivot.x !== 192 ||
+    pivot.y !== 320 ||
+    fields.sourceFacing !== 'left' ||
+    fields.worldUnitsPerPixel !== beginnerWorldUnitsPerPixel
+  ) {
+    fail('INVALID_MANIFEST', path, 'Expected the Beginner canvas, scale, facing and pivot')
+  }
+  return { x: pivot.x, y: pivot.y }
+}
+
+function readBeginnerAttackFrame(
+  input: unknown,
+  path: string,
+  sprites: readonly SpriteAsset[],
+  width: number,
+  height: number
+): Omit<BeginnerAttackPose, 'index' | 'durationTicks'> {
+  const fields = record(input, path)
+  const pivot = readBeginnerCanvas(fields, path)
+  const attachments = readPoseAttachments(fields.attachments, path, pivot, 3)
+  const { readLayer, paddedBounds } = createPoseLayerReader(sprites, width, height, true)
+  const layers = record(fields.layers, path)
+  function layer(slot: string) {
+    return readLayer(layers[slot], `${path}.layers.${slot}`, 0)
+  }
+  const parts = {
+    head: layer('head'),
+    torso: layer('torso'),
+    farArm: layers.farArm === null ? null : layer('farArm'),
+    nearArm: layer('nearArm'),
+    farLeg: layer('farLeg'),
+    nearLeg: layer('nearLeg'),
+  }
+  const boundsPx = paddedBounds()
+  const base = layer('baseBody')
+  const source = layer('sourceBody')
+  const visibleParts = [base, source, ...Object.values(parts)].filter((part) => part !== null)
+  if (
+    sprites.length !== visibleParts.length ||
+    Object.keys(layers).length !== 8 ||
+    new Set(visibleParts.map(({ spriteId }) => spriteId)).size !== sprites.length
+  ) {
+    fail('INVALID_REFERENCE', path, 'Expected distinct full, source and visible modular attack sprites')
+  }
+  const fullOrder = ['backHair', 'weaponBack', 'baseBody', 'face', 'frontHair', 'weaponFront'] as const
+  const modularOrder = [
+    'backHair',
+    'farArm',
+    'farLeg',
+    'nearLeg',
+    'torso',
+    'weaponBack',
+    'nearArm',
+    'head',
+    'face',
+    'frontHair',
+    'weaponFront',
+  ] as const
+  const visibleOrder = modularOrder.filter((slot) => slot !== 'farArm' || parts.farArm !== null)
+  for (const [raw, expected] of [
+    [fields.fullDrawOrder, fullOrder],
+    [fields.drawOrder, visibleOrder],
+  ] as const) {
+    const order = list(raw, path)
+    if (order.length !== expected.length || expected.some((slot, index) => slot !== order[index])) {
+      fail('INVALID_MANIFEST', path, 'Unexpected attack frame draw order')
+    }
+  }
+  const calibration = record(fields.weaponCalibration, path)
+  const slot = weaponSlots.find((value) => value === calibration.slot)
+  if (!slot) fail('INVALID_MANIFEST', path, 'Expected a weapon slot')
+  return {
+    baseSpriteId: base.spriteId,
+    sourceSpriteId: source.spriteId,
+    full: { offsetPx: base.offsetPx, drawOrder: fullOrder, attachments },
+    source: { offsetPx: source.offsetPx, drawOrder: fullOrder, attachments },
+    modular: { boundsPx, drawOrder: visibleOrder, layers: parts },
+    weaponCalibration: {
+      ...readWeaponCalibration(calibration, `${path}.weaponCalibration`),
+      lengthWorldUnits: integer(calibration.lengthWorldUnits, path, 1, maxDimension),
+      slot,
+    },
+  }
+}
+
+function readBeginnerAttack(input: unknown, path: string, sprites: readonly SpriteAsset[], width: number, height: number) {
+  const fields = record(input, path)
+  const frames = list(fields.frames, path)
+  if (frames.length !== 3) fail('INVALID_MANIFEST', path, 'Expected Windup, Strike and Recovery')
+  let used = 0
+  const result = frames.map((raw, index) => {
+    const framePath = `${path}.frames[${index}]`
+    const frame = record(raw, framePath)
+    if (frame.index !== index) fail('INVALID_MANIFEST', framePath, 'Expected consecutive attack frames')
+    const frameSprites = sprites.filter(({ id }) => id.startsWith(`beginner-one-hand-slash-02-f${index}-`))
+    used += frameSprites.length
+    const durationTicks = integer(frame.durationTicks, framePath, 1, 14)
+    const parsed = readBeginnerAttackFrame({ ...fields, ...frame }, framePath, frameSprites, width, height)
+    return { ...parsed, index, durationTicks } satisfies BeginnerAttackPose
+  })
+  if (
+    used !== sprites.length ||
+    result.reduce((ticks, frame) => ticks + frame.durationTicks, 0) !== 14 ||
+    result[0]?.durationTicks !== 4 ||
+    result[1]?.durationTicks !== 3
+  ) {
+    fail('INVALID_MANIFEST', path, 'Expected registered frames on the 4/3/7 visual timeline')
+  }
+  return result
+}
+
+function readStaffCast(input: unknown, path: string, sprites: readonly SpriteAsset[], width: number, height: number): StaffCastClip {
+  const fields = record(input, path)
+  readBeginnerCanvas(fields, path)
+  const sourceFps = integer(fields.sourceFps, `${path}.sourceFps`, 1, 120)
+  const frames = list(fields.frames, `${path}.frames`)
+  if (frames.length !== 3) fail('INVALID_MANIFEST', path, 'Expected Windup, Release and Recovery')
+  const drawOrder = [
+    'backHair',
+    'head',
+    'farArm',
+    'farLeg',
+    'nearLeg',
+    'torso',
+    'face',
+    'frontHair',
+    'weaponFront',
+    'weaponBack',
+    'nearArm',
+  ] as const
+  const sharedReader = createPoseLayerReader(sprites, width, height, true)
+  const used = new Set<string>()
+  function readFrame(index: number, name: string) {
+    const framePath = `${path}.frames[${index}]`
+    const frame = record(frames[index], framePath)
+    const order = list(frame.drawOrder, framePath)
+    const slot = frame.slot
+    const { x, y, rotationDeg } = record(frame.mainHand, `${framePath}.mainHand`)
+    if (
+      frame.index !== index ||
+      frame.name !== name ||
+      frame.scale !== undefined ||
+      frame.lengthWorldUnits !== undefined ||
+      slot !== 'weaponBack' ||
+      drawOrder.length !== order.length ||
+      drawOrder.some((value, i) => value !== order[i]) ||
+      typeof x !== 'number' ||
+      x < 0 ||
+      x > 384 ||
+      !Number.isFinite(x) ||
+      typeof y !== 'number' ||
+      y < 0 ||
+      y > 384 ||
+      !Number.isFinite(y) ||
+      typeof rotationDeg !== 'number' ||
+      Math.abs(rotationDeg) > 180 ||
+      !Number.isFinite(rotationDeg)
+    ) {
+      fail('INVALID_MANIFEST', framePath, 'Expected a PXO frame, one hand transform and its weapon slot')
+    }
+    const duration = frame.duration
+    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0 || duration > 120) {
+      fail('INVALID_MANIFEST', framePath, 'Expected a positive PXO frame duration multiplier')
+    }
+    const layers = record(frame.layers, `${framePath}.layers`)
+    const frameReader = createPoseLayerReader(sprites, width, height, true)
+    function readLayer(key: string, body: boolean) {
+      const layerPath = `${framePath}.layers.${key}`
+      const layer = frameReader.readLayer(layers[key], layerPath, 0)
+      unique(used, layer.spriteId, layerPath)
+      if (body) sharedReader.readLayer(layers[key], layerPath, 0)
+      return layer
+    }
+    const bodyLayers = {
+      head: readLayer('head', true),
+      torso: readLayer('torso', true),
+      nearArm: readLayer('nearArm', true),
+      farArm: readLayer('farArm', true),
+      nearLeg: readLayer('nearLeg', true),
+      farLeg: readLayer('farLeg', true),
+    }
+    const bounds = frameReader.paddedBounds()
+    const bodyBoundsPx = { x: bounds.x + 2, y: bounds.y + 2, width: bounds.width - 4, height: bounds.height - 4 }
+    const body = readLayer('baseBody', false)
+    const reference = readLayer('sourceBody', false)
+    if (Object.keys(layers).length !== 8) fail('INVALID_MANIFEST', framePath, 'Expected six PXO layers and two comparison frames')
+    // PXO 的 duration 乘上來源每格時間，再換算為預覽 ticks。
+    return {
+      pose: { index, name, body, reference, bodyBoundsPx, mainHand: { x, y, rotationDeg }, slot } satisfies Omit<StaffCastFrame, 'modular'>,
+      bodyLayers,
+      ticks: (duration * 30) / sourceFps,
+    }
+  }
+  const windup = readFrame(0, 'Windup')
+  const release = readFrame(1, 'Release')
+  const recovery = readFrame(2, 'Recovery')
+  if (used.size !== sprites.length) fail('INVALID_REFERENCE', path, 'Expected every atlas sprite to belong to one staff frame layer')
+  const boundsPx = sharedReader.paddedBounds()
+  function toPose({ bodyLayers, pose }: typeof windup): StaffCastFrame {
+    return { ...pose, modular: { boundsPx, drawOrder, layers: bodyLayers } }
+  }
+  return {
+    weaponAppearanceId: assetId(fields.weaponAppearanceId, path),
+    sourceFps,
+    durationsTicks: [windup.ticks, release.ticks, recovery.ticks],
+    frames: [toPose(windup), toPose(release), toPose(recovery)],
+  }
+}
+
+function readClothingFrames(
+  input: unknown,
+  path: string,
+  readLayer: ReturnType<typeof createPoseLayerReader>['readLayer'],
+  forbiddenBodyIds?: ReadonlySet<string>
+): PoseClothing {
+  const clothing = record(input, path)
+  const clothingFrames = idleFrames(clothing.clips, path).map((raw, index) => {
+    const framePath = `${path}.clips.idle.frames[${index}]`
+    const frame = record(raw, framePath)
+    const layers = record(frame.layers, framePath)
+    if (frame.index !== index || Object.keys(layers).length !== poseClothingSlots.length) {
+      fail('INVALID_MANIFEST', framePath, 'Expected all diagnostic slots with a sprite or an explicit null')
+    }
+    function part(slot: (typeof poseClothingSlots)[number]) {
+      if (layers[slot] === null && forbiddenBodyIds) return null
+      const layer = readLayer(layers[slot], `${framePath}.layers.${slot}`, index)
+      if (forbiddenBodyIds?.has(layer.spriteId)) fail('INVALID_REFERENCE', framePath, 'Expected a diagnostic clothing sprite')
+      return layer
+    }
+    return { upperClothing: part('upperClothing'), farSleeve: part('farSleeve'), nearSleeve: part('nearSleeve') }
+  })
+  return {
+    appearanceId: assetId(clothing.appearanceId, path),
+    label: nonempty(clothing.label, path),
+    frames: clothingFrames,
+  }
+}
+
+function readPoseClothing(input: unknown, path: string, sprites: readonly SpriteAsset[], width: number, height: number, torsoId: string) {
+  const fields = record(input, path)
+  if (fields.poseSetId !== 'beginner' || fields.poseVersion !== 2) fail('INVALID_MANIFEST', path, 'Expected Beginner pose version 2')
+  const { readLayer, paddedBounds } = createPoseLayerReader(sprites, width, height)
+  const clothing = readClothingFrames(input, path, readLayer)
+  const first = clothing.frames[0]
+  if (
+    first?.upperClothing?.spriteId !== torsoId ||
+    new Set(poseClothingSlots.map((slot) => first[slot]?.spriteId)).size !== poseClothingSlots.length ||
+    !clothing.frames.every((frame) => poseClothingSlots.every((slot) => frame[slot]?.spriteId === first[slot]?.spriteId))
+  ) {
+    fail('INVALID_REFERENCE', path, 'Expected three distinct, stable clothing sprites with the torso as owner')
+  }
+  const origin = record(fields.originPx, path)
+  const { xPx, yPx, scale } = record(fields.defaultCalibration, path)
+  if (
+    typeof xPx !== 'number' ||
+    !Number.isInteger(xPx * 2) ||
+    Math.abs(xPx) > clothingOffsetLimit ||
+    typeof yPx !== 'number' ||
+    !Number.isInteger(yPx * 2) ||
+    Math.abs(yPx) > clothingOffsetLimit ||
+    typeof scale !== 'number' ||
+    !Number.isFinite(scale) ||
+    scale < clothingScaleRange[0] ||
+    scale > clothingScaleRange[1]
+  ) {
+    fail('INVALID_MANIFEST', path, 'Invalid whole-garment calibration')
+  }
+  return {
+    ...clothing,
+    fitting: {
+      boundsPx: paddedBounds(),
+      originPx: { x: integer(origin.x, path, 8, 376), y: integer(origin.y, path, 8, 376) },
+      defaultCalibration: { xPx, yPx, scale },
+    },
+  }
+}
+
+function readModularIdlePose(
+  input: unknown,
+  path: string,
+  sprites: readonly SpriteAsset[],
+  width: number,
+  height: number
+): ModularIdlePose {
+  const pose = record(input, path)
+  const { readLayer, paddedBounds } = createPoseLayerReader(sprites, width, height)
+  if (pose.schemaVersion !== 2 || pose.poseVersion !== 2 || pose.poseSetId !== 'beginner') {
+    fail('INVALID_MANIFEST', path, 'Expected the Beginner modular Idle pose')
+  }
+
+  const bodyIds = new Map<string, string>()
+  const frames = idleFrames(pose.clips, path).map((raw, index) => {
+    const framePath = `${path}.clips.idle.frames[${index}]`
+    const frame = record(raw, framePath)
+    const layers = record(frame.layers, framePath)
+    const drawOrder = list(frame.drawOrder, framePath).map((value) => {
+      const slot = [...paperDollSlots, ...modularBodySlots, ...poseClothingSlots].find((slot) => slot === value)
+      if (!slot || slot === 'baseBody') fail('INVALID_MANIFEST', framePath, 'Unknown modular draw slot')
+      return slot
+    })
+    const groups = drawOrder.map((slot) => modularGroupSlots.has(slot))
+    const first = groups.indexOf(true)
+    const last = groups.lastIndexOf(true)
+    if (
+      frame.index !== index ||
+      Object.keys(layers).length !== modularBodySlots.length ||
+      new Set(drawOrder).size !== drawOrder.length ||
+      ![...modularBodySlots, ...poseClothingSlots].every((slot) => drawOrder.some((drawSlot) => drawSlot === slot)) ||
+      groups.slice(first, last + 1).includes(false) ||
+      drawOrder.indexOf('backHair') < 0 ||
+      drawOrder.indexOf('backHair') >= first ||
+      drawOrder.indexOf('face') <= last ||
+      drawOrder.indexOf('frontHair') <= drawOrder.indexOf('face')
+    ) {
+      fail('INVALID_MANIFEST', framePath, 'Expected six body parts and the contiguous clothing order between back hair and face')
+    }
+    function part(slot: (typeof modularBodySlots)[number]) {
+      const layer = readLayer(layers[slot], `${framePath}.layers.${slot}`, index)
+      if (index === 0) bodyIds.set(slot, layer.spriteId)
+      else if (bodyIds.get(slot) !== layer.spriteId) fail('INVALID_REFERENCE', framePath, 'Body slot changes sprite across Idle frames')
+      return layer
+    }
+    return {
+      drawOrder: drawOrder satisfies readonly ModularDrawSlot[],
+      layers: {
+        head: part('head'),
+        torso: part('torso'),
+        farArm: part('farArm'),
+        nearArm: part('nearArm'),
+        farLeg: part('farLeg'),
+        nearLeg: part('nearLeg'),
+      },
+    }
+  })
+  const distinctBody = new Set(bodyIds.values())
+  if (distinctBody.size !== modularBodySlots.length || bodyIds.get('head') !== visualIds.beginnerModular) {
+    fail('INVALID_REFERENCE', path, 'Expected six distinct modular body sprites')
+  }
+  const clothing = pose.clothing === undefined ? undefined : readClothingFrames(pose.clothing, `${path}.clothing`, readLayer, distinctBody)
+  return { boundsPx: paddedBounds(), frames, ...(clothing && { clothing }) }
 }
 
 function readSprite(input: unknown, path: string, width: number, height: number, atlasId: string): SpriteAsset {
@@ -382,7 +943,13 @@ function readSprite(input: unknown, path: string, width: number, height: number,
   )
   if (Object.keys(clips).length === 0) fail('INVALID_MANIFEST', path, 'Expected at least one clip')
   const idlePose = id === visualIds.beginnerIdle ? readIdlePose(fields.idlePose, `${path}.idlePose`, clips.idle, atlasId) : undefined
-  const attachedFace = id === face01SpriteId ? readAttachedFace(fields.attachedFace, `${path}.attachedFace`, clips) : undefined
+  const attachedAppearance =
+    fields.attachedAppearance !== undefined
+      ? readAttachedAppearance(fields.attachedAppearance, `${path}.attachedAppearance`, clips)
+      : undefined
+  const weaponAppearance =
+    fields.weaponAppearance !== undefined ? readWeaponAppearance(fields.weaponAppearance, `${path}.weaponAppearance`, clips) : undefined
+  if (attachedAppearance && weaponAppearance) fail('INVALID_MANIFEST', path, 'Expected a single appearance category per sprite')
   return {
     id,
     type,
@@ -390,7 +957,8 @@ function readSprite(input: unknown, path: string, width: number, height: number,
     renderHeight: integer(fields.renderHeight, `${path}.renderHeight`, 1, maxDimension),
     clips,
     ...(idlePose && { idlePose }),
-    ...(attachedFace && { attachedFace }),
+    ...(attachedAppearance && { attachedAppearance }),
+    ...(weaponAppearance && { weaponAppearance }),
   }
 }
 
@@ -403,20 +971,58 @@ function unique(keys: Set<string>, value: string, path: string) {
   keys.add(value)
 }
 
-function validateCoverage(atlases: readonly AssetAtlas[]) {
+function validateCoverage(atlases: readonly AssetAtlas[], staffCast?: StaffCastClip) {
   const sprites = new Map(atlases.flatMap(({ sprites }) => sprites.map((sprite) => [sprite.id, sprite] as const)))
-  const face = sprites.get(face01SpriteId)?.attachedFace
-  if (face) {
-    const pose = sprites.get(visualIds.beginnerIdle)?.idlePose
-    const anchor = pose?.frames[0]?.attachments.face
+  const pose = sprites.get(visualIds.beginnerIdle)?.idlePose
+  const modular = sprites.get(visualIds.beginnerModular)?.modularIdlePose
+  if (modular && !pose) {
+    fail('INVALID_REFERENCE', visualIds.beginnerModular, 'Expected the shared Beginner Idle timing and attachments')
+  }
+  const appearanceParts = new Set<string>()
+  const appearanceLabels = new Map<string, string>()
+  const clothingIds = new Set(modular?.clothing ? [modular.clothing.appearanceId] : [])
+  const weaponIds = new Set<string>()
+  for (const { id, attachedAppearance: part, poseClothing, weaponAppearance } of sprites.values()) {
+    if (weaponAppearance) {
+      unique(weaponIds, weaponAppearance.appearanceId, id)
+      if (
+        !weaponAppearance.staff &&
+        (!pose?.frames.every(({ drawOrder }) => weaponSlots.every((slot) => drawOrder.includes(slot))) ||
+          !modular?.frames.every(({ drawOrder }) => weaponSlots.every((slot) => drawOrder.includes(slot))))
+      ) {
+        fail('INVALID_REFERENCE', id, 'Weapon fitting requires both weapon slots in the shared Idle poses')
+      }
+    }
+    if (poseClothing) {
+      if (!modular) fail('INVALID_REFERENCE', id, 'Clothing requires the Beginner modular pose')
+      unique(clothingIds, poseClothing.appearanceId, id)
+    }
+    if (!part) continue
+    const { appearanceId, slot, attachment, label } = part
+    unique(appearanceParts, `${slot}/${appearanceId}`, id)
+    const key = `${slot === 'face' ? 'face' : 'hair'}/${appearanceId}`
+    if (appearanceLabels.has(key) && appearanceLabels.get(key) !== label) {
+      fail('INVALID_REFERENCE', id, 'Expected matching labels for the same appearance')
+    }
+    appearanceLabels.set(key, label)
+    const anchor = pose?.frames[0]?.attachments[attachment]
     if (
       !anchor ||
-      !pose?.frames.every(({ drawOrder }) => drawOrder.includes('face')) ||
-      Math.abs(face.offsetPx.x + face.originPx.x - anchor.x) > 0.001 ||
-      Math.abs(face.offsetPx.y + face.originPx.y - anchor.y) > 0.001
+      !pose?.frames.every(({ drawOrder }) => drawOrder.includes(slot)) ||
+      Math.abs(part.offsetPx.x + part.originPx.x - anchor.x) > 0.001 ||
+      Math.abs(part.offsetPx.y + part.originPx.y - anchor.y) > 0.001
     ) {
-      fail('INVALID_REFERENCE', face01SpriteId, 'Expected the face origin and slot to match the Beginner Idle pose')
+      fail('INVALID_REFERENCE', id, 'Expected the attached origin and slot to match the Beginner Idle pose')
     }
+  }
+  if (
+    staffCast &&
+    (!pose ||
+      ![...sprites.values()].some(
+        ({ weaponAppearance }) => weaponAppearance?.staff && weaponAppearance.appearanceId === staffCast.weaponAppearanceId
+      ))
+  ) {
+    fail('INVALID_REFERENCE', staffCast.weaponAppearanceId, 'Staff Cast requires the shared Beginner pivot and a registered staff weapon')
   }
   const required = [
     { id: visualIds.beginner, type: 'player', clips: beginnerStates },
@@ -447,6 +1053,8 @@ export function buildAssetCatalog(input: unknown, root: string, development = fa
   const ids = new Set<string>()
   const sources = new Set<string>()
   const files = new Map<string, Buffer>()
+  let beginnerAttack: readonly BeginnerAttackPose[] | undefined
+  let staffCast: StaffCastClip | undefined
   const entries = definitions
     .map((input, i) => {
       const path = `atlases[${i}]`
@@ -465,20 +1073,60 @@ export function buildAssetCatalog(input: unknown, root: string, development = fa
       const width = integer(value.width, `${path}.width`, 1, maxDimension)
       const height = integer(value.height, `${path}.height`, 1, maxDimension)
       const credit = readRights(value.rights, root, `${path}.rights`)
-      const sprites = list(value.sprites, `${path}.sprites`)
+      const spriteDefinitions = list(value.sprites, `${path}.sprites`)
+      const sprites = spriteDefinitions
         .map((sprite, index) => {
           const entry = readSprite(sprite, `${path}.sprites[${index}]`, width, height, id)
           if (entry.idlePose && (i < productionAtlasCount || value.optionalInDevelopment !== true || width !== 1536 || height !== 384)) {
             fail('INVALID_MANIFEST', path, 'The Beginner Idle sheet must be a 1536 × 384 optional development atlas')
           }
-          if (entry.attachedFace && (i < productionAtlasCount || value.optionalInDevelopment !== true || entry.type !== 'player')) {
-            fail('INVALID_MANIFEST', path, 'Face 01 must be an optional development player atlas')
+          if (
+            (entry.attachedAppearance || entry.weaponAppearance) &&
+            (i < productionAtlasCount || value.optionalInDevelopment !== true || entry.type !== 'player')
+          ) {
+            fail('INVALID_MANIFEST', path, 'Static appearance must use an optional development player atlas')
           }
           unique(ids, entry.id, path)
           return entry
         })
         .sort((a, b) => compare(a.id, b.id))
+      for (const raw of spriteDefinitions) {
+        const sprite = record(raw, path)
+        if (sprite.poseClothing !== undefined) {
+          const index = sprites.findIndex(({ id }) => id === sprite.id)
+          const torso = sprites[index]
+          if (i < productionAtlasCount || value.optionalInDevelopment !== true || torso?.type !== 'player') {
+            fail('INVALID_MANIFEST', path, 'Pose clothing requires an optional development player atlas')
+          }
+          sprites[index] = {
+            ...torso,
+            poseClothing: readPoseClothing(sprite.poseClothing, `${path}.poseClothing`, sprites, width, height, torso.id),
+          }
+        }
+        if (sprite.modularIdlePose === undefined) continue
+        const index = sprites.findIndex(({ id }) => id === visualIds.beginnerModular)
+        const head = sprites[index]
+        if (i < productionAtlasCount || value.optionalInDevelopment !== true || sprite.id !== visualIds.beginnerModular || !head) {
+          fail('INVALID_MANIFEST', path, 'The modular pose requires its optional development atlas')
+        }
+        sprites[index] = {
+          ...head,
+          modularIdlePose: readModularIdlePose(sprite.modularIdlePose, `${path}.modularIdlePose`, sprites, width, height),
+        }
+      }
       const output = `game-assets/${id}.${value.sha256.slice(0, 16)}.png`
+      if (value.attackPose !== undefined) {
+        if (i < productionAtlasCount || value.optionalInDevelopment !== true || id !== 'beginner-one-hand-slash-02-atlas') {
+          fail('INVALID_MANIFEST', path, 'Beginner Attack requires its optional development atlas')
+        }
+        beginnerAttack = readBeginnerAttack(value.attackPose, `${path}.attackPose`, sprites, width, height)
+      }
+      if (value.staffCastPose !== undefined) {
+        if (i < productionAtlasCount || value.optionalInDevelopment !== true || id !== 'beginner-staff-cast-01-atlas') {
+          fail('INVALID_MANIFEST', path, 'Staff Cast requires its optional development atlas')
+        }
+        staffCast = readStaffCast(value.staffCastPose, `${path}.staffCastPose`, sprites, width, height)
+      }
       const bytes = readLocalFile(root, source)
       if (bytes) {
         validatePng(bytes, width, height, source)
@@ -489,8 +1137,13 @@ export function buildAssetCatalog(input: unknown, root: string, development = fa
       return { atlas: { id, width, height, output, sprites }, bytes, credit }
     })
     .sort((a, b) => compare(a.atlas.id, b.atlas.id))
-  const catalog: AssetCatalog = { schemaVersion: 1, atlases: entries.map(({ atlas }) => atlas) }
-  validateCoverage(catalog.atlases)
+  const catalog: AssetCatalog = {
+    schemaVersion: 1,
+    atlases: entries.map(({ atlas }) => atlas),
+    ...(beginnerAttack && { beginnerAttack }),
+    ...(staffCast && { staffCast }),
+  }
+  validateCoverage(catalog.atlases, staffCast)
   for (const { atlas, bytes } of entries) {
     if (bytes) files.set(atlas.output, bytes)
   }

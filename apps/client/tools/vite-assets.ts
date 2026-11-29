@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { normalizePath, type Plugin } from 'vite'
-import { characterManifestPath, loadProjectAssets } from './asset-project.ts'
+import { characterManifestPaths, loadProjectAssets } from './asset-project.ts'
 
 const virtualId = 'virtual:viesma-assets'
 const resolvedId = '\0' + virtualId
@@ -28,10 +28,10 @@ export function viesmaAssets(): Plugin {
       if (id === resolvedId) return `export default ${JSON.stringify(assets.catalog)}`
     },
     configureServer(server) {
-      const characterManifest = normalizePath(characterManifestPath)
-      server.watcher.add(characterManifestPath)
+      const characterManifests = new Set(characterManifestPaths.map(normalizePath))
+      server.watcher.add(characterManifestPaths)
       server.watcher.on('change', (file) => {
-        if (normalizePath(file) === characterManifest) void server.restart()
+        if (characterManifests.has(normalizePath(file))) void server.restart()
       })
       server.middlewares.use((request, response, next) => {
         const path = request.url?.split('?')[0]?.slice(server.config.base.length)

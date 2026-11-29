@@ -1,0 +1,273 @@
+import { expect, test } from '@playwright/test'
+import { writeFile } from 'node:fs/promises'
+import { followCamera } from '../../apps/client/src/rendering/camera.ts'
+import staffManifest from '../../content/assets/experimental-staff-cast-01.json' with { type: 'json' }
+import calibration from '../../content/assets/staff-cast-01-calibration.json' with { type: 'json' }
+import { bodySize, mapById } from '../../packages/simulation/test/graybox-walkthrough.mjs'
+import { installAtlasAudit, readAtlasAudit } from '../smoke/atlas-audit.mjs'
+import { installFrameClock } from '../smoke/frame-clock.mjs'
+
+test('Staff Cast renders and calibrates three poses with the same texture in both facings', async ({ page, context }, testInfo) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const draw = await installFrameClock(page)
+  await installAtlasAudit(page, Object.fromEntries(staffManifest.atlases.map(({ width, height, id }) => [`${width}x${height}`, id])))
+  const canvas = page.getByRole('img', { name: 'Beginner 平台場景' })
+  const host = page.locator('.playground-canvas')
+  const readout = page.getByText('角色預覽', { exact: true })
+  const pose = page.getByRole('combobox', { name: '姿勢', exact: true })
+  const frame = page.getByLabel('Staff Frame')
+  const facing = page.getByLabel('本機角色朝向')
+  const showStaff = page.getByLabel('Show staff')
+  const showAnchors = page.getByLabel('Show anchors')
+  const body = page.getByLabel('Staff Body')
+  const clothedIdle = 'frontHair → weaponBack → nearArm'
+  const castOrder = 'backHair → head → farArm → farLeg → nearLeg → torso → face → frontHair → weaponBack → nearArm'
+  const atlasRequests = []
+  const errors = []
+  page.on('request', (request) => {
+    if (/(?:beginner-staff-cast-01|thorn-staff-01)-atlas/.test(request.url())) atlasRequests.push(request.url())
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/?character=1&appearanceDiagnostics=1')
+  await expect(canvas).toBeVisible({ timeout: 15000 })
+  await draw(20)
+  await readout.click()
+  await page.getByLabel('角色素材').selectOption('paper-doll')
+  await pose.selectOption('staff-cast')
+  const current = async () => {
+    await draw(0)
+    const sample = await host.evaluate((element) => JSON.parse(element.dataset.appearance ?? 'null'))
+    return { ...sample.staff, order: sample.local.order, frameIndex: sample.local.frameIndex }
+  }
+  const edit = async (label, value) => {
+    const input = page.getByLabel(label, { exact: true })
+    await input.fill(String(value))
+    await input.press('Enter')
+  }
+  await expect.poll(async () => (await current()).order).toContain(clothedIdle)
+  await page.getByLabel('Clothing', { exact: true }).selectOption('hoodie-01')
+  await expect.poll(async () => (await current()).order).toContain('nearSleeve')
+  const bounds = await canvas.boundingBox()
+  const setup = await current()
+  expect(setup.index).toBe('idle')
+  expect(setup.order.endsWith(clothedIdle)).toBe(true)
+  const camera = followCamera({ x: setup.foot.x, y: setup.foot.y - bodySize.height / 2 }, mapById.get('village').bounds, bounds)
+  const screen = (point) => ({
+    x: (point.x - camera.origin.x) * camera.scale,
+    y: (point.y - camera.origin.y) * camera.scale,
+  })
+  const footScreen = screen(setup.foot)
+  const crop = {
+    x: Math.max(0, Math.floor(bounds.x + footScreen.x - 115)),
+    y: Math.max(0, Math.floor(bounds.y + footScreen.y - 110)),
+    width: 230,
+    height: 165,
+  }
+  const diagnostics = {}
+  const idle = {}
+  for (const direction of ['left', 'right']) {
+    await facing.selectOption(direction)
+    await frame.selectOption('idle')
+    idle[direction] = await current()
+    expect(idle[direction]).toMatchObject({ index: 'idle', textureUid: setup.textureUid, mainHand: calibration.frames[2].mainHand })
+    expect(idle[direction].order.endsWith(clothedIdle)).toBe(true)
+    await readout.click()
+    await page.screenshot({ clip: crop, scale: 'css', path: testInfo.outputPath(`staff-${direction}-idle.png`) })
+    await readout.click()
+    diagnostics[direction] = []
+    for (let index = 0; index < 3; index++) {
+      await frame.selectOption(String(index))
+      const model = await current()
+      diagnostics[direction].push(model)
+      expect(model).toMatchObject(calibration.frames[index])
+      expect(model.lengthWorldUnits).toBe(100)
+      expect(model.textureUid).toBe(setup.textureUid)
+      expect(Math.hypot(model.axisEnd.x - model.bottom.x, model.axisEnd.y - model.bottom.y)).toBeCloseTo(100, 8)
+      expect(model.order).toBe(castOrder)
+      const mirror = direction === 'left' ? 1 : -1
+      const { x, y, rotationDeg } = model.mainHand
+      expect(model.grip.x).toBeCloseTo(model.foot.x + mirror * (x - 192) * 0.3125, 8)
+      expect(model.grip.y).toBeCloseTo(model.foot.y + (y - 320) * 0.3125, 8)
+      const angle = (rotationDeg * Math.PI) / 180
+      const dx = (calibration.castOriginPx.x - calibration.gripPx.x) * 0.3125
+      const dy = (calibration.castOriginPx.y - calibration.gripPx.y) * 0.3125
+      expect(model.castOrigin.x).toBeCloseTo(model.grip.x + mirror * (dx * Math.cos(angle) - dy * Math.sin(angle)), 8)
+      expect(model.castOrigin.y).toBeCloseTo(model.grip.y + dx * Math.sin(angle) + dy * Math.cos(angle), 8)
+      await expect(host).toHaveAttribute('data-staff-diagnostics', new RegExp(`F${index} .*100 WU`))
+      await readout.click()
+      await page.screenshot({ clip: crop, scale: 'css', path: testInfo.outputPath(`staff-${direction}-f${index}.png`) })
+      await readout.click()
+    }
+    const { grip, castOrigin, bottom, axisEnd, groundPenetration } = diagnostics[direction][2]
+    expect(idle[direction]).toMatchObject({ grip, castOrigin, bottom, axisEnd, groundPenetration })
+  }
+  for (const [index, left] of diagnostics.left.entries()) {
+    const right = diagnostics.right[index]
+    for (const anchor of ['grip', 'castOrigin', 'bottom', 'axisEnd']) {
+      expect(left[anchor].x + right[anchor].x).toBeCloseTo(2 * setup.foot.x, 8)
+      expect(left[anchor].y).toBeCloseTo(right[anchor].y, 8)
+    }
+  }
+
+  await facing.selectOption('left')
+  await frame.selectOption('1')
+  await edit('Staff Length WU', 150)
+  await showAnchors.uncheck()
+  await current()
+  await expect(host).not.toHaveAttribute('data-staff-diagnostics')
+  await readout.click()
+  const staffVisible = await canvas.screenshot()
+  await readout.click()
+  await showStaff.uncheck()
+  expect((await current()).order).not.toContain('weaponBack')
+  await readout.click()
+  const staffHidden = await canvas.screenshot()
+  const boundaryX = screen({ x: setup.foot.x - 192 * 0.3125, y: setup.foot.y }).x
+  const beyondBodyCanvas = await page.evaluate(
+    async ({ visible, hidden, boundaryX }) => {
+      async function data(encoded) {
+        const bitmap = await globalThis.createImageBitmap(await (await globalThis.fetch('data:image/png;base64,' + encoded)).blob())
+        const ctx = new globalThis.OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+        ctx.drawImage(bitmap, 0, 0)
+        const image = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+        bitmap.close()
+        return image
+      }
+      const [a, b] = await Promise.all([data(visible), data(hidden)])
+      let changed = 0
+      for (let y = 0; y < a.height; y++) {
+        for (let x = 0; x < Math.floor(boundaryX) - 1; x++) {
+          const i = (y * a.width + x) * 4
+          if (Math.max(...[0, 1, 2].map((channel) => Math.abs(a.data[i + channel] - b.data[i + channel]))) > 3) changed++
+        }
+      }
+      return changed
+    },
+    { visible: staffVisible.toString('base64'), hidden: staffHidden.toString('base64'), boundaryX }
+  )
+  expect(beyondBodyCanvas).toBeGreaterThan(5)
+
+  await readout.click()
+  await showStaff.check()
+  await showAnchors.check()
+  await frame.selectOption('0')
+  await edit('Staff Length WU', 125)
+  await edit('Grip X', 190)
+  await edit('Cast Origin Y', 37)
+  await edit('Hand X', 270)
+  await edit('Hand Y', 300)
+  await edit('Rotation °', -90)
+  const changed = await current()
+  expect(changed).toMatchObject({ lengthWorldUnits: 125, mainHand: { x: 270, y: 300, rotationDeg: -90 }, slot: 'weaponBack' })
+  expect(changed.groundPenetration).toBeGreaterThan(0)
+  await expect(host).toHaveAttribute('data-staff-diagnostics', /長杖低於腳底基準/)
+  for (const index of [1, 2]) {
+    await frame.selectOption(String(index))
+    const model = await current()
+    expect(model.mainHand).toEqual(calibration.frames[index].mainHand)
+    expect(Math.hypot(model.bottom.x - model.axisEnd.x, model.bottom.y - model.axisEnd.y)).toBeCloseTo(125, 8)
+  }
+  await page.getByRole('button', { name: '複製 Staff 校正 JSON' }).click()
+  const exported = await page.evaluate(async () => JSON.parse(await globalThis.navigator.clipboard.readText()))
+  expect(exported).toEqual({
+    ...calibration,
+    lengthWorldUnits: 125,
+    gripPx: { ...calibration.gripPx, x: 190 },
+    castOriginPx: { ...calibration.castOriginPx, y: 37 },
+    frames: [{ index: 0, mainHand: { x: 270, y: 300, rotationDeg: -90 }, slot: 'weaponBack' }, ...calibration.frames.slice(1)],
+  })
+  await edit('Hand X', 160)
+  const editedRecovery = await current()
+  expect(editedRecovery.mainHand.x).toBe(160)
+  await frame.selectOption('idle')
+  expect(await current()).toMatchObject({
+    index: 'idle',
+    mainHand: editedRecovery.mainHand,
+    grip: editedRecovery.grip,
+    castOrigin: editedRecovery.castOrigin,
+  })
+  await page.getByRole('button', { name: '重置校正' }).click()
+  await frame.selectOption('1')
+  await body.selectOption('png')
+  expect((await current()).order).toBe('baseBody')
+  await body.selectOption('pxo')
+
+  const playing = page.getByRole('button', { name: 'Play Staff Cast', exact: true })
+  await playing.click()
+  expect((await current()).index).toBe(0)
+  await draw(11)
+  expect((await current()).index).toBe(1)
+  await draw(10)
+  expect((await current()).index).toBe(2)
+  await draw(10)
+  const afterCast = await current()
+  expect(afterCast).toMatchObject({ index: 'idle', textureUid: setup.textureUid, mainHand: setup.mainHand })
+  expect(afterCast.order).toBe(setup.order)
+  await page.getByLabel('Staff Timing').selectOption('candidate')
+  await playing.click()
+  expect((await current()).index).toBe(0)
+  await draw(5)
+  expect((await current()).index).toBe(1)
+  await draw(3)
+  expect((await current()).index).toBe(2)
+  await draw(7)
+  expect((await current()).index).toBe('idle')
+  await draw(45)
+  const breathing = await current()
+  expect(breathing.index).toBe('idle')
+  expect(breathing.frameIndex).not.toBe(afterCast.frameIndex)
+  expect(breathing.mainHand).toEqual(afterCast.mainHand)
+  expect(breathing.grip).toEqual(afterCast.grip)
+  for (let i = 0; i < 15; i++) {
+    await playing.click()
+    expect((await current()).index).toBe(0)
+    await draw(16)
+    expect((await current()).index).toBe('idle')
+  }
+  expect((await current()).textureUid).toBe(setup.textureUid)
+  expect(atlasRequests).toHaveLength(2)
+  const assets = await readAtlasAudit(page)
+  for (const { id } of staffManifest.atlases) {
+    expect(assets.bitmaps.filter((atlas) => atlas === id)).toHaveLength(1)
+    expect(assets.textures.filter((atlas) => atlas === id)).toHaveLength(1)
+  }
+
+  await pose.selectOption('idle')
+  await page.getByLabel('動畫幀').selectOption('0')
+  await page.getByLabel('Weapon', { exact: true }).selectOption('training-sword-01')
+  await expect.poll(async () => (await current()).order).toContain('upperClothing → weaponBack → nearArm → nearSleeve')
+  await expect(host).not.toHaveAttribute('data-staff-diagnostics')
+  await readout.click()
+  await page.getByRole('button', { name: '卸載場景' }).click()
+  await expect(canvas).toHaveCount(0)
+  await expect.poll(() => readAtlasAudit(page)).toEqual({ bitmaps: [], textures: [] })
+  expect(errors).toEqual([])
+  await writeFile(
+    testInfo.outputPath('staff-diagnostics.json'),
+    JSON.stringify({ diagnostics, idle, beyondBodyCanvas, atlasRequests, assets }, null, 2)
+  )
+})
+
+test('Staff Cast controls respond to touch in landscape', async ({ browser, baseURL }) => {
+  const mobile = await browser.newPage({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  try {
+    await mobile.goto('/?character=1')
+    await expect(mobile.getByRole('img', { name: 'Beginner 平台場景' })).toBeVisible({ timeout: 15000 })
+    await mobile.getByText('角色預覽', { exact: true }).tap()
+    await mobile.getByLabel('角色素材').selectOption('paper-doll')
+    await mobile.getByRole('combobox', { name: '姿勢', exact: true }).selectOption('staff-cast')
+    const host = mobile.locator('.playground-canvas')
+    await expect(host).toHaveAttribute('data-staff-diagnostics', /^Idle 持杖 · 100 WU/, { timeout: 15000 })
+    await mobile.getByLabel('本機角色朝向').selectOption('right')
+    await mobile.getByLabel('Staff Frame').selectOption('2')
+    await expect(host).toHaveAttribute('data-staff-diagnostics', /^F2 Recovery · 100 WU/, { timeout: 15000 })
+    await mobile.getByLabel('Show anchors').tap()
+    await expect(host).not.toHaveAttribute('data-staff-diagnostics')
+    await mobile.getByLabel('Show anchors').tap()
+    await expect(host).toHaveAttribute('data-staff-diagnostics', /^F2 Recovery/)
+    await mobile.getByRole('button', { name: 'Play Staff Cast', exact: true }).tap()
+    await expect(host).toHaveAttribute('data-staff-diagnostics', /^Idle 持杖/)
+  } finally {
+    await mobile.close()
+  }
+})

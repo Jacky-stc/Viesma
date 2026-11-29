@@ -118,6 +118,21 @@ body {
   pointer-events: none;
 }
 
+.playground-canvas[data-staff-diagnostics]::before {
+  position: absolute;
+  inset: 3rem auto auto 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.25rem;
+  color: #ffbc67;
+  background: #192432;
+  content: attr(data-staff-diagnostics);
+  font:
+    0.75rem / 1.5 ui-monospace,
+    monospace;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
 .character-preview {
   position: absolute;
   inset: 0.5rem 0.5rem auto auto;
@@ -148,6 +163,30 @@ body {
   min-height: 1.625rem;
   align-items: center;
   gap: 0.5rem;
+}
+
+.staff-calibration {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.staff-calibration fieldset {
+  display: grid;
+  gap: 0.1875rem;
+  margin: 0;
+  padding: 0.375rem;
+  border: 0.0625rem solid #527889;
+  border-radius: 0.25rem;
+}
+
+.staff-calibration fieldset label {
+  justify-content: space-between;
+}
+
+.staff-calibration input[type='number'] {
+  box-sizing: border-box;
+  width: 5.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .character-preview-options .face-calibration summary {

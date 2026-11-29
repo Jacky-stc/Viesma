@@ -1,0 +1,102 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "positionOnly": {
+    "frames": 60,
+    "invalidations": 0,
+    "offscreenDraws": 0
+  },
+  "changes": {
+    "frame": {
+      "invalidations": 1,
+      "offscreenDraws": 1
+    },
+    "calibration": {
+      "invalidations": 1,
+      "offscreenDraws": 1
+    },
+    "hide": {
+      "invalidations": 1,
+      "offscreenDraws": 1
+    },
+    "show": {
+      "invalidations": 1,
+      "offscreenDraws": 1
+    }
+  },
+  "textureTree": [
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "container",
+      "visible": true,
+      "target": [
+        256,
+        420
+      ]
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    }
+  ],
+  "mirror": {
+    "changed": 0,
+    "max": 0,
+    "aboveOne": 0
+  },
+  "calibratedMirror": {
+    "changed": 0,
+    "max": 0,
+    "aboveOne": 0
+  }
+}

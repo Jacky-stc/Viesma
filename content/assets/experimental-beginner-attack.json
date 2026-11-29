@@ -1,0 +1,864 @@
+{
+  "schemaVersion": 1,
+  "atlases": [
+    {
+      "id": "beginner-one-hand-slash-02-atlas",
+      "type": "atlas",
+      "source": "images/beginner-one-hand-slash-02.png",
+      "output": "game-assets/beginner-one-hand-slash-02-atlas.png",
+      "sha256": "397b3fd2c917b8d087979c4006016817232b99aaf1f87ea8d310a0d87e208aa3",
+      "width": 1042,
+      "height": 841,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma \u00b7 Beginner one-hand slash 02",
+        "evidence": "provenance/beginner-one-hand-slash-02.md",
+        "generator": "derive-beginner-attack.py"
+      },
+      "sprites": [
+        {
+          "id": "beginner-one-hand-slash-02-f0-base-body",
+          "type": "player",
+          "renderWidth": 67,
+          "renderHeight": 91,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 2,
+                  "width": 213,
+                  "height": 291
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f0-source-body",
+          "type": "player",
+          "renderWidth": 64,
+          "renderHeight": 89,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 221,
+                  "y": 2,
+                  "width": 205,
+                  "height": 285
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f0-far-arm",
+          "type": "player",
+          "renderWidth": 7,
+          "renderHeight": 11,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 432,
+                  "y": 2,
+                  "width": 21,
+                  "height": 34
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f0-far-leg",
+          "type": "player",
+          "renderWidth": 23,
+          "renderHeight": 25,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 459,
+                  "y": 2,
+                  "width": 75,
+                  "height": 80
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f0-near-leg",
+          "type": "player",
+          "renderWidth": 27,
+          "renderHeight": 25,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 540,
+                  "y": 2,
+                  "width": 87,
+                  "height": 79
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f0-torso",
+          "type": "player",
+          "renderWidth": 29,
+          "renderHeight": 31,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 633,
+                  "y": 2,
+                  "width": 93,
+                  "height": 98
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f0-near-arm",
+          "type": "player",
+          "renderWidth": 30,
+          "renderHeight": 35,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 732,
+                  "y": 2,
+                  "width": 97,
+                  "height": 113
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f0-head",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 47,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 835,
+                  "y": 2,
+                  "width": 168,
+                  "height": 150
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f1-base-body",
+          "type": "player",
+          "renderWidth": 69,
+          "renderHeight": 78,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 299,
+                  "width": 222,
+                  "height": 248
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f1-source-body",
+          "type": "player",
+          "renderWidth": 65,
+          "renderHeight": 77,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 230,
+                  "y": 299,
+                  "width": 208,
+                  "height": 245
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f1-far-leg",
+          "type": "player",
+          "renderWidth": 15,
+          "renderHeight": 18,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 444,
+                  "y": 299,
+                  "width": 49,
+                  "height": 57
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f1-near-leg",
+          "type": "player",
+          "renderWidth": 28,
+          "renderHeight": 19,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 499,
+                  "y": 299,
+                  "width": 89,
+                  "height": 61
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f1-torso",
+          "type": "player",
+          "renderWidth": 48,
+          "renderHeight": 26,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 594,
+                  "y": 299,
+                  "width": 153,
+                  "height": 84
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f1-near-arm",
+          "type": "player",
+          "renderWidth": 35,
+          "renderHeight": 15,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 753,
+                  "y": 299,
+                  "width": 111,
+                  "height": 49
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f1-head",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 47,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 870,
+                  "y": 299,
+                  "width": 168,
+                  "height": 150
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f2-base-body",
+          "type": "player",
+          "renderWidth": 54,
+          "renderHeight": 89,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 553,
+                  "width": 172,
+                  "height": 286
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f2-source-body",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 88,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 180,
+                  "y": 553,
+                  "width": 165,
+                  "height": 280
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f2-far-leg",
+          "type": "player",
+          "renderWidth": 22,
+          "renderHeight": 22,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 351,
+                  "y": 553,
+                  "width": 72,
+                  "height": 70
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f2-near-leg",
+          "type": "player",
+          "renderWidth": 21,
+          "renderHeight": 22,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 429,
+                  "y": 553,
+                  "width": 68,
+                  "height": 72
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f2-torso",
+          "type": "player",
+          "renderWidth": 29,
+          "renderHeight": 30,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 503,
+                  "y": 553,
+                  "width": 93,
+                  "height": 96
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f2-near-arm",
+          "type": "player",
+          "renderWidth": 22,
+          "renderHeight": 18,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 602,
+                  "y": 553,
+                  "width": 71,
+                  "height": 59
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-one-hand-slash-02-f2-head",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 47,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 679,
+                  "y": 553,
+                  "width": 168,
+                  "height": 150
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "attackPose": {
+        "originalSizePx": {
+          "width": 384,
+          "height": 384
+        },
+        "pivotPx": {
+          "x": 192,
+          "y": 320
+        },
+        "sourceFacing": "left",
+        "worldUnitsPerPixel": 0.3125,
+        "frames": [
+          {
+            "index": 0,
+            "durationTicks": 4,
+            "attachments": {
+              "head": {
+                "x": 172.2,
+                "y": 95.78,
+                "rotationDeg": 0
+              },
+              "face": {
+                "x": 127.99,
+                "y": 126.29,
+                "rotationDeg": 0
+              },
+              "torso": {
+                "x": 184.215402,
+                "y": 218.883929,
+                "rotationDeg": 5
+              },
+              "mainHand": {
+                "x": 282.987723,
+                "y": 119.441964,
+                "rotationDeg": 278
+              },
+              "offHand": {
+                "x": 149.059152,
+                "y": 225.580357,
+                "rotationDeg": 157
+              },
+              "foot": {
+                "x": 192,
+                "y": 320,
+                "rotationDeg": 0
+              },
+              "nearSole": {
+                "x": 248.5,
+                "y": 320,
+                "rotationDeg": 0
+              },
+              "farSole": {
+                "x": 135.5,
+                "y": 318,
+                "rotationDeg": 0
+              }
+            },
+            "layers": {
+              "baseBody": {
+                "spriteId": "beginner-one-hand-slash-02-f0-base-body",
+                "offsetPx": {
+                  "x": 88,
+                  "y": 31
+                }
+              },
+              "sourceBody": {
+                "spriteId": "beginner-one-hand-slash-02-f0-source-body",
+                "offsetPx": {
+                  "x": 96,
+                  "y": 37
+                }
+              },
+              "farArm": {
+                "spriteId": "beginner-one-hand-slash-02-f0-far-arm",
+                "offsetPx": {
+                  "x": 139,
+                  "y": 209
+                }
+              },
+              "farLeg": {
+                "spriteId": "beginner-one-hand-slash-02-f0-far-leg",
+                "offsetPx": {
+                  "x": 111,
+                  "y": 239
+                }
+              },
+              "nearLeg": {
+                "spriteId": "beginner-one-hand-slash-02-f0-near-leg",
+                "offsetPx": {
+                  "x": 185,
+                  "y": 241
+                }
+              },
+              "torso": {
+                "spriteId": "beginner-one-hand-slash-02-f0-torso",
+                "offsetPx": {
+                  "x": 155,
+                  "y": 156
+                }
+              },
+              "nearArm": {
+                "spriteId": "beginner-one-hand-slash-02-f0-near-arm",
+                "offsetPx": {
+                  "x": 202,
+                  "y": 98
+                }
+              },
+              "head": {
+                "spriteId": "beginner-one-hand-slash-02-f0-head",
+                "offsetPx": {
+                  "x": 90,
+                  "y": 33
+                }
+              }
+            },
+            "drawOrder": [
+              "backHair",
+              "farArm",
+              "farLeg",
+              "nearLeg",
+              "torso",
+              "weaponBack",
+              "nearArm",
+              "head",
+              "face",
+              "frontHair",
+              "weaponFront"
+            ],
+            "fullDrawOrder": [
+              "backHair",
+              "weaponBack",
+              "baseBody",
+              "face",
+              "frontHair",
+              "weaponFront"
+            ],
+            "weaponCalibration": {
+              "xPx": 3,
+              "yPx": -1,
+              "scale": 1.03,
+              "rotationDeg": 13,
+              "lengthWorldUnits": 64,
+              "slot": "weaponBack"
+            }
+          },
+          {
+            "index": 1,
+            "durationTicks": 3,
+            "attachments": {
+              "head": {
+                "x": 127.2,
+                "y": 138.78,
+                "rotationDeg": 0
+              },
+              "face": {
+                "x": 82.99,
+                "y": 169.29,
+                "rotationDeg": 0
+              },
+              "torso": {
+                "x": 190.004435,
+                "y": 246.16408,
+                "rotationDeg": 345
+              },
+              "mainHand": {
+                "x": 83.241685,
+                "y": 248.824834,
+                "rotationDeg": 162
+              },
+              "offHand": {
+                "x": 217.277162,
+                "y": 237.849224,
+                "rotationDeg": 342
+              },
+              "foot": {
+                "x": 192,
+                "y": 320,
+                "rotationDeg": 0
+              },
+              "nearSole": {
+                "x": 239.0,
+                "y": 320,
+                "rotationDeg": 0
+              },
+              "farSole": {
+                "x": 145.0,
+                "y": 319,
+                "rotationDeg": 0
+              }
+            },
+            "layers": {
+              "baseBody": {
+                "spriteId": "beginner-one-hand-slash-02-f1-base-body",
+                "offsetPx": {
+                  "x": 43,
+                  "y": 74
+                }
+              },
+              "sourceBody": {
+                "spriteId": "beginner-one-hand-slash-02-f1-source-body",
+                "offsetPx": {
+                  "x": 57,
+                  "y": 77
+                }
+              },
+              "farArm": null,
+              "farLeg": {
+                "spriteId": "beginner-one-hand-slash-02-f1-far-leg",
+                "offsetPx": {
+                  "x": 123,
+                  "y": 262
+                }
+              },
+              "nearLeg": {
+                "spriteId": "beginner-one-hand-slash-02-f1-near-leg",
+                "offsetPx": {
+                  "x": 174,
+                  "y": 259
+                }
+              },
+              "torso": {
+                "spriteId": "beginner-one-hand-slash-02-f1-torso",
+                "offsetPx": {
+                  "x": 76,
+                  "y": 199
+                }
+              },
+              "nearArm": {
+                "spriteId": "beginner-one-hand-slash-02-f1-near-arm",
+                "offsetPx": {
+                  "x": 69,
+                  "y": 215
+                }
+              },
+              "head": {
+                "spriteId": "beginner-one-hand-slash-02-f1-head",
+                "offsetPx": {
+                  "x": 45,
+                  "y": 76
+                }
+              }
+            },
+            "drawOrder": [
+              "backHair",
+              "farLeg",
+              "nearLeg",
+              "torso",
+              "weaponBack",
+              "nearArm",
+              "head",
+              "face",
+              "frontHair",
+              "weaponFront"
+            ],
+            "fullDrawOrder": [
+              "backHair",
+              "weaponBack",
+              "baseBody",
+              "face",
+              "frontHair",
+              "weaponFront"
+            ],
+            "weaponCalibration": {
+              "xPx": -3,
+              "yPx": 1,
+              "scale": 1.03,
+              "rotationDeg": 24,
+              "lengthWorldUnits": 64,
+              "slot": "weaponBack"
+            }
+          },
+          {
+            "index": 2,
+            "durationTicks": 7,
+            "attachments": {
+              "head": {
+                "x": 176.2,
+                "y": 100.78,
+                "rotationDeg": 0
+              },
+              "face": {
+                "x": 131.99,
+                "y": 131.29,
+                "rotationDeg": 0
+              },
+              "torso": {
+                "x": 201.501121,
+                "y": 217.421525,
+                "rotationDeg": 355
+              },
+              "mainHand": {
+                "x": 151.052691,
+                "y": 236.255605,
+                "rotationDeg": 169
+              },
+              "offHand": {
+                "x": 219.326233,
+                "y": 213.721973,
+                "rotationDeg": 82
+              },
+              "foot": {
+                "x": 192,
+                "y": 320,
+                "rotationDeg": 0
+              },
+              "nearSole": {
+                "x": 238.0,
+                "y": 320,
+                "rotationDeg": 0
+              },
+              "farSole": {
+                "x": 146.0,
+                "y": 319,
+                "rotationDeg": 0
+              }
+            },
+            "layers": {
+              "baseBody": {
+                "spriteId": "beginner-one-hand-slash-02-f2-base-body",
+                "offsetPx": {
+                  "x": 92,
+                  "y": 36
+                }
+              },
+              "sourceBody": {
+                "spriteId": "beginner-one-hand-slash-02-f2-source-body",
+                "offsetPx": {
+                  "x": 98,
+                  "y": 42
+                }
+              },
+              "farArm": null,
+              "farLeg": {
+                "spriteId": "beginner-one-hand-slash-02-f2-far-leg",
+                "offsetPx": {
+                  "x": 122,
+                  "y": 250
+                }
+              },
+              "nearLeg": {
+                "spriteId": "beginner-one-hand-slash-02-f2-near-leg",
+                "offsetPx": {
+                  "x": 193,
+                  "y": 248
+                }
+              },
+              "torso": {
+                "spriteId": "beginner-one-hand-slash-02-f2-torso",
+                "offsetPx": {
+                  "x": 148,
+                  "y": 167
+                }
+              },
+              "nearArm": {
+                "spriteId": "beginner-one-hand-slash-02-f2-near-arm",
+                "offsetPx": {
+                  "x": 138,
+                  "y": 192
+                }
+              },
+              "head": {
+                "spriteId": "beginner-one-hand-slash-02-f2-head",
+                "offsetPx": {
+                  "x": 94,
+                  "y": 38
+                }
+              }
+            },
+            "drawOrder": [
+              "backHair",
+              "farLeg",
+              "nearLeg",
+              "torso",
+              "weaponBack",
+              "nearArm",
+              "head",
+              "face",
+              "frontHair",
+              "weaponFront"
+            ],
+            "fullDrawOrder": [
+              "backHair",
+              "weaponBack",
+              "baseBody",
+              "face",
+              "frontHair",
+              "weaponFront"
+            ],
+            "weaponCalibration": {
+              "xPx": -1,
+              "yPx": 2,
+              "scale": 1.03,
+              "rotationDeg": -13,
+              "lengthWorldUnits": 64,
+              "slot": "weaponBack"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

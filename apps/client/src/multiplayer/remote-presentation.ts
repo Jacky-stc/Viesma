@@ -20,6 +20,7 @@ interface RemoteIdentity {
 interface TimedSample<T> {
   readonly tick: number
   readonly value: T
+  readonly attackStartedTick?: number
 }
 
 type Track<T> = [TimedSample<T>, ...TimedSample<T>[]]
@@ -29,7 +30,8 @@ function updateTracks<T>(
   values: readonly T[],
   tick: number,
   idOf: (value: T) => string,
-  continuous: (before: T, after: T, deltaTicks: number) => boolean
+  continuous: (before: T, after: T, deltaTicks: number) => boolean,
+  attackStarted?: (value: T, tick: number, previous: TimedSample<T> | undefined) => number | undefined
 ) {
   const present = new Set<string>()
   for (const value of values) {
@@ -37,8 +39,10 @@ function updateTracks<T>(
     present.add(id)
     const track = tracks.get(id)
     const before = track?.at(-1)
-    const sample = { tick, value }
-    if (!track || !before || tick - before.tick > maximumSampleGapTicks || !continuous(before.value, value, tick - before.tick)) {
+    const connects = before && tick - before.tick <= maximumSampleGapTicks && continuous(before.value, value, tick - before.tick)
+    const attackStartedTick = attackStarted?.(value, tick, connects ? before : undefined)
+    const sample = { tick, value, ...(attackStartedTick !== undefined && { attackStartedTick }) }
+    if (!track || !connects) {
       tracks.set(id, [sample])
     } else {
       track.push(sample)
@@ -71,16 +75,16 @@ function sampleTrack<T extends WorldPoint>(track: Track<T>, tick: number, extrap
       before = after
     } else {
       if (tick <= before.tick) break
-      return blend(before, after, tick, 'interpolate', before.value)
+      return blend(before, after, tick, 'interpolate', before)
     }
   }
 
   const previous = track.at(-2)
   if (previous && tick > before.tick && extrapolationTicks > 0) {
     const limit = before.tick + extrapolationTicks
-    return blend(previous, before, Math.min(tick, limit), tick < limit ? 'extrapolate' : 'hold', before.value)
+    return blend(previous, before, Math.min(tick, limit), tick < limit ? 'extrapolate' : 'hold', before)
   }
-  return { value: before.value, position: { x: before.value.x, y: before.value.y }, visualTick: before.tick, mode: 'hold' as const }
+  return { sample: before, position: { x: before.value.x, y: before.value.y }, visualTick: before.tick, mode: 'hold' as const }
 }
 
 function blend<T extends WorldPoint>(
@@ -88,11 +92,11 @@ function blend<T extends WorldPoint>(
   after: TimedSample<T>,
   tick: number,
   mode: 'interpolate' | 'extrapolate' | 'hold',
-  value: T
+  sample: TimedSample<T>
 ) {
   const alpha = (tick - before.tick) / (after.tick - before.tick)
   return {
-    value,
+    sample,
     position: {
       x: before.value.x + (after.value.x - before.value.x) * alpha,
       y: before.value.y + (after.value.y - before.value.y) * alpha,
@@ -102,7 +106,13 @@ function blend<T extends WorldPoint>(
   }
 }
 
-export function createRemotePresentation() {
+function observedAttackStart(player: PublicPlayer, tick: number, before: TimedSample<PublicPlayer> | undefined) {
+  if (player.state !== 'attack') return undefined
+  // 取公開狀態切換所能證明的最早 tick。缺少前樣本時從第一次觀測開始。
+  return before?.attackStartedTick ?? (before && tick - before.tick <= interpolationDelayTicks ? before.tick + 1 : tick)
+}
+
+export function createRemotePresentation(trackAttacks = false) {
   const players = new Map<string, Track<PublicPlayer>>()
   const monsters = new Map<string, Track<PublicMonster>>()
   const clockOffsets: number[] = []
@@ -125,7 +135,8 @@ export function createRemotePresentation() {
       tick: number,
       arrivalMilliseconds: number,
       peers: readonly PublicPlayer[],
-      sharedMonsters: readonly PublicMonster[]
+      sharedMonsters: readonly PublicMonster[],
+      local?: PublicPlayer
     ): boolean {
       if (!Number.isSafeInteger(tick) || tick < 0 || !Number.isFinite(arrivalMilliseconds)) return false
       if (
@@ -144,7 +155,14 @@ export function createRemotePresentation() {
       clockOffsets.push(arrivalMilliseconds - tick * millisecondsPerTick)
       if (clockOffsets.length > sampleCapacity) clockOffsets.shift()
 
-      updateTracks(players, peers, tick, (player) => player.characterId, continuousPlayer)
+      updateTracks(
+        players,
+        local ? [...peers, local] : peers,
+        tick,
+        (player) => player.characterId,
+        continuousPlayer,
+        trackAttacks ? observedAttackStart : undefined
+      )
       updateTracks(
         monsters,
         sharedMonsters,
@@ -157,27 +175,44 @@ export function createRemotePresentation() {
       )
       return true
     },
-    sample(nowMilliseconds: number) {
+    sample(nowMilliseconds: number, localId?: string) {
       if (clockOffsets.length > 0) {
         const estimatedTick = (nowMilliseconds - Math.min(...clockOffsets)) / millisecondsPerTick
         visualTick = Math.max(visualTick, Math.min(estimatedTick - interpolationDelayTicks, newestTick + maximumExtrapolationTicks))
       }
+      const local = localId ? players.get(localId)?.at(-1) : undefined
       return {
+        ...(trackAttacks && { tick: visualTick, localAttackStartedTick: local?.attackStartedTick }),
         peers: new Map(
           Array.from(players, ([id, track]) => {
+            if (id === localId) return undefined
             const canExtrapolate = track.at(-1)?.value.state !== 'death'
             const {
               position,
-              value,
+              sample: { value, attackStartedTick },
               visualTick: tick,
               mode,
             } = sampleTrack(track, visualTick, canExtrapolate ? maximumExtrapolationTicks : 0)
-            return [id, { position, visualTick: tick, state: value.state, facing: value.facing, mode }]
-          })
+            return [
+              id,
+              {
+                position,
+                visualTick: tick,
+                state: value.state,
+                facing: value.facing,
+                mode,
+                ...(attackStartedTick !== undefined && { attackElapsedTicks: Math.max(0, tick - attackStartedTick) }),
+              },
+            ] as const
+          }).filter((entry) => entry !== undefined)
         ),
         monsters: new Map(
           Array.from(monsters, ([id, track]) => {
-            const { position, value, visualTick: tick } = sampleTrack(track, visualTick, 0)
+            const {
+              position,
+              sample: { value },
+              visualTick: tick,
+            } = sampleTrack(track, visualTick, 0)
             return [id, { position, visualTick: tick, archetypeId: value.archetypeId, facing: value.facing, state: value.state }]
           })
         ),

@@ -4,7 +4,7 @@ const damageDisplayMilliseconds = 800
 
 interface VisibleDamage {
   readonly event: CombatDamage
-  readonly startedAt: number
+  startedAt: number | undefined
 }
 
 export function createCombatPresentation() {
@@ -49,21 +49,28 @@ export function createCombatPresentation() {
         if (effect && !isCurrent(effect.event)) active.splice(index, 1)
       }
     },
-    receive(payload: unknown, now: number) {
+    receive(payload: unknown, now: number, onTimeline = false) {
       const batch = parseCombatDamageBatch(payload)
       if (!batch || batch.mapInstanceId !== room || batch.serverTick !== latestTick) return
       for (const event of batch.events) {
         if (event.id <= latestId) continue
         latestId = event.id
         if (event.tick <= firstTick || !isCurrent(event)) continue
-        active.push({ event, startedAt: now })
+        active.push({ event, startedAt: onTimeline ? undefined : now })
         receivedCount++
       }
       if (active.length > maxCombatDamageEvents) active.splice(0, active.length - maxCombatDamageEvents)
     },
-    sample(now: number) {
-      while (active[0] && now - active[0].startedAt >= damageDisplayMilliseconds) active.shift()
-      return active.map(({ event, startedAt }) => ({ ...event, progress: (now - startedAt) / damageDisplayMilliseconds }))
+    sample(now: number, presentationTick = Infinity) {
+      for (let index = active.length - 1; index >= 0; index--) {
+        const effect = active[index]
+        if (!effect) continue
+        if (effect.startedAt === undefined && presentationTick >= effect.event.tick) effect.startedAt = now
+        if (effect.startedAt !== undefined && now - effect.startedAt >= damageDisplayMilliseconds) active.splice(index, 1)
+      }
+      return active.flatMap(({ event, startedAt }) =>
+        startedAt === undefined ? [] : [{ ...event, progress: (now - startedAt) / damageDisplayMilliseconds }]
+      )
     },
     receivedCount: () => receivedCount,
     clear,

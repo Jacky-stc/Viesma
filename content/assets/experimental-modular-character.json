@@ -1,0 +1,756 @@
+{
+  "schemaVersion": 1,
+  "atlases": [
+    {
+      "id": "beginner-modular-body-atlas",
+      "type": "atlas",
+      "source": "images/beginner-modular-body.png",
+      "output": "game-assets/beginner-modular-body-atlas.png",
+      "sha256": "22a0c5182d9347b0594a7c61e9580f04aef4f66509ed3c9af753e79ef7416591",
+      "width": 603,
+      "height": 624,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma \u00b7 Beginner modular body and diagnostic shirt",
+        "evidence": "provenance/beginner-character.md",
+        "generator": "derive-modular-beginner.py"
+      },
+      "sprites": [
+        {
+          "id": "beginner-modular-head",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 47,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 2,
+                  "width": 168,
+                  "height": 150
+                },
+                {
+                  "x": 2,
+                  "y": 158,
+                  "width": 168,
+                  "height": 150
+                },
+                {
+                  "x": 2,
+                  "y": 314,
+                  "width": 168,
+                  "height": 150
+                },
+                {
+                  "x": 2,
+                  "y": 470,
+                  "width": 168,
+                  "height": 150
+                }
+              ]
+            }
+          },
+          "modularIdlePose": {
+            "schemaVersion": 2,
+            "poseSetId": "beginner",
+            "poseVersion": 2,
+            "clips": {
+              "idle": {
+                "frames": [
+                  {
+                    "index": 0,
+                    "drawOrder": [
+                      "accessoryBack",
+                      "backHair",
+                      "weaponBack",
+                      "farArm",
+                      "farSleeve",
+                      "farLeg",
+                      "nearLeg",
+                      "torso",
+                      "upperClothing",
+                      "nearArm",
+                      "nearSleeve",
+                      "head",
+                      "face",
+                      "frontHair",
+                      "weaponFront",
+                      "bodyForeground",
+                      "accessoryFront"
+                    ],
+                    "layers": {
+                      "head": {
+                        "spriteId": "beginner-modular-head",
+                        "offsetPx": {
+                          "x": 114,
+                          "y": 64
+                        }
+                      },
+                      "torso": {
+                        "spriteId": "beginner-modular-torso",
+                        "offsetPx": {
+                          "x": 169,
+                          "y": 208
+                        }
+                      },
+                      "farArm": {
+                        "spriteId": "beginner-modular-far-arm",
+                        "offsetPx": {
+                          "x": 140,
+                          "y": 212
+                        }
+                      },
+                      "nearArm": {
+                        "spriteId": "beginner-modular-near-arm",
+                        "offsetPx": {
+                          "x": 208,
+                          "y": 211
+                        }
+                      },
+                      "farLeg": {
+                        "spriteId": "beginner-modular-far-leg",
+                        "offsetPx": {
+                          "x": 147,
+                          "y": 268
+                        }
+                      },
+                      "nearLeg": {
+                        "spriteId": "beginner-modular-near-leg",
+                        "offsetPx": {
+                          "x": 191,
+                          "y": 268
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "index": 1,
+                    "drawOrder": [
+                      "accessoryBack",
+                      "backHair",
+                      "weaponBack",
+                      "farArm",
+                      "farSleeve",
+                      "farLeg",
+                      "nearLeg",
+                      "torso",
+                      "upperClothing",
+                      "nearArm",
+                      "nearSleeve",
+                      "head",
+                      "face",
+                      "frontHair",
+                      "weaponFront",
+                      "bodyForeground",
+                      "accessoryFront"
+                    ],
+                    "layers": {
+                      "head": {
+                        "spriteId": "beginner-modular-head",
+                        "offsetPx": {
+                          "x": 114,
+                          "y": 63
+                        }
+                      },
+                      "torso": {
+                        "spriteId": "beginner-modular-torso",
+                        "offsetPx": {
+                          "x": 169,
+                          "y": 207
+                        }
+                      },
+                      "farArm": {
+                        "spriteId": "beginner-modular-far-arm",
+                        "offsetPx": {
+                          "x": 140,
+                          "y": 211
+                        }
+                      },
+                      "nearArm": {
+                        "spriteId": "beginner-modular-near-arm",
+                        "offsetPx": {
+                          "x": 208,
+                          "y": 210
+                        }
+                      },
+                      "farLeg": {
+                        "spriteId": "beginner-modular-far-leg",
+                        "offsetPx": {
+                          "x": 147,
+                          "y": 268
+                        }
+                      },
+                      "nearLeg": {
+                        "spriteId": "beginner-modular-near-leg",
+                        "offsetPx": {
+                          "x": 191,
+                          "y": 268
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "index": 2,
+                    "drawOrder": [
+                      "accessoryBack",
+                      "backHair",
+                      "weaponBack",
+                      "farArm",
+                      "farSleeve",
+                      "farLeg",
+                      "nearLeg",
+                      "torso",
+                      "upperClothing",
+                      "nearArm",
+                      "nearSleeve",
+                      "head",
+                      "face",
+                      "frontHair",
+                      "weaponFront",
+                      "bodyForeground",
+                      "accessoryFront"
+                    ],
+                    "layers": {
+                      "head": {
+                        "spriteId": "beginner-modular-head",
+                        "offsetPx": {
+                          "x": 114,
+                          "y": 61
+                        }
+                      },
+                      "torso": {
+                        "spriteId": "beginner-modular-torso",
+                        "offsetPx": {
+                          "x": 169,
+                          "y": 205
+                        }
+                      },
+                      "farArm": {
+                        "spriteId": "beginner-modular-far-arm",
+                        "offsetPx": {
+                          "x": 140,
+                          "y": 209
+                        }
+                      },
+                      "nearArm": {
+                        "spriteId": "beginner-modular-near-arm",
+                        "offsetPx": {
+                          "x": 208,
+                          "y": 208
+                        }
+                      },
+                      "farLeg": {
+                        "spriteId": "beginner-modular-far-leg",
+                        "offsetPx": {
+                          "x": 147,
+                          "y": 268
+                        }
+                      },
+                      "nearLeg": {
+                        "spriteId": "beginner-modular-near-leg",
+                        "offsetPx": {
+                          "x": 191,
+                          "y": 268
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "index": 3,
+                    "drawOrder": [
+                      "accessoryBack",
+                      "backHair",
+                      "weaponBack",
+                      "farArm",
+                      "farSleeve",
+                      "farLeg",
+                      "nearLeg",
+                      "torso",
+                      "upperClothing",
+                      "nearArm",
+                      "nearSleeve",
+                      "head",
+                      "face",
+                      "frontHair",
+                      "weaponFront",
+                      "bodyForeground",
+                      "accessoryFront"
+                    ],
+                    "layers": {
+                      "head": {
+                        "spriteId": "beginner-modular-head",
+                        "offsetPx": {
+                          "x": 114,
+                          "y": 63
+                        }
+                      },
+                      "torso": {
+                        "spriteId": "beginner-modular-torso",
+                        "offsetPx": {
+                          "x": 169,
+                          "y": 207
+                        }
+                      },
+                      "farArm": {
+                        "spriteId": "beginner-modular-far-arm",
+                        "offsetPx": {
+                          "x": 140,
+                          "y": 211
+                        }
+                      },
+                      "nearArm": {
+                        "spriteId": "beginner-modular-near-arm",
+                        "offsetPx": {
+                          "x": 208,
+                          "y": 210
+                        }
+                      },
+                      "farLeg": {
+                        "spriteId": "beginner-modular-far-leg",
+                        "offsetPx": {
+                          "x": 147,
+                          "y": 268
+                        }
+                      },
+                      "nearLeg": {
+                        "spriteId": "beginner-modular-near-leg",
+                        "offsetPx": {
+                          "x": 191,
+                          "y": 268
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "clothing": {
+              "appearanceId": "diagnostic-shirt",
+              "label": "Diagnostic shirt",
+              "clips": {
+                "idle": {
+                  "frames": [
+                    {
+                      "index": 0,
+                      "layers": {
+                        "upperClothing": {
+                          "spriteId": "beginner-modular-shirt",
+                          "offsetPx": {
+                            "x": 165,
+                            "y": 215
+                          }
+                        },
+                        "farSleeve": {
+                          "spriteId": "beginner-modular-far-sleeve",
+                          "offsetPx": {
+                            "x": 142,
+                            "y": 219
+                          }
+                        },
+                        "nearSleeve": {
+                          "spriteId": "beginner-modular-near-sleeve",
+                          "offsetPx": {
+                            "x": 208,
+                            "y": 219
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "index": 1,
+                      "layers": {
+                        "upperClothing": {
+                          "spriteId": "beginner-modular-shirt",
+                          "offsetPx": {
+                            "x": 165,
+                            "y": 214
+                          }
+                        },
+                        "farSleeve": {
+                          "spriteId": "beginner-modular-far-sleeve",
+                          "offsetPx": {
+                            "x": 142,
+                            "y": 218
+                          }
+                        },
+                        "nearSleeve": {
+                          "spriteId": "beginner-modular-near-sleeve",
+                          "offsetPx": {
+                            "x": 208,
+                            "y": 218
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "index": 2,
+                      "layers": {
+                        "upperClothing": {
+                          "spriteId": "beginner-modular-shirt",
+                          "offsetPx": {
+                            "x": 165,
+                            "y": 212
+                          }
+                        },
+                        "farSleeve": {
+                          "spriteId": "beginner-modular-far-sleeve",
+                          "offsetPx": {
+                            "x": 142,
+                            "y": 216
+                          }
+                        },
+                        "nearSleeve": {
+                          "spriteId": "beginner-modular-near-sleeve",
+                          "offsetPx": {
+                            "x": 208,
+                            "y": 216
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "index": 3,
+                      "layers": {
+                        "upperClothing": {
+                          "spriteId": "beginner-modular-shirt",
+                          "offsetPx": {
+                            "x": 165,
+                            "y": 214
+                          }
+                        },
+                        "farSleeve": {
+                          "spriteId": "beginner-modular-far-sleeve",
+                          "offsetPx": {
+                            "x": 142,
+                            "y": 218
+                          }
+                        },
+                        "nearSleeve": {
+                          "spriteId": "beginner-modular-near-sleeve",
+                          "offsetPx": {
+                            "x": 208,
+                            "y": 218
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-torso",
+          "type": "player",
+          "renderWidth": 22,
+          "renderHeight": 22,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 176,
+                  "y": 2,
+                  "width": 70,
+                  "height": 68
+                },
+                {
+                  "x": 176,
+                  "y": 158,
+                  "width": 70,
+                  "height": 69
+                },
+                {
+                  "x": 176,
+                  "y": 314,
+                  "width": 70,
+                  "height": 71
+                },
+                {
+                  "x": 176,
+                  "y": 470,
+                  "width": 70,
+                  "height": 69
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-far-arm",
+          "type": "player",
+          "renderWidth": 12,
+          "renderHeight": 20,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 252,
+                  "y": 2,
+                  "width": 40,
+                  "height": 62
+                },
+                {
+                  "x": 252,
+                  "y": 158,
+                  "width": 40,
+                  "height": 63
+                },
+                {
+                  "x": 252,
+                  "y": 314,
+                  "width": 40,
+                  "height": 64
+                },
+                {
+                  "x": 252,
+                  "y": 470,
+                  "width": 40,
+                  "height": 63
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-near-arm",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 20,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 298,
+                  "y": 2,
+                  "width": 46,
+                  "height": 63
+                },
+                {
+                  "x": 298,
+                  "y": 158,
+                  "width": 46,
+                  "height": 64
+                },
+                {
+                  "x": 298,
+                  "y": 314,
+                  "width": 46,
+                  "height": 65
+                },
+                {
+                  "x": 298,
+                  "y": 470,
+                  "width": 46,
+                  "height": 64
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-far-leg",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 16,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 350,
+                  "y": 2,
+                  "width": 44,
+                  "height": 52
+                },
+                {
+                  "x": 350,
+                  "y": 158,
+                  "width": 44,
+                  "height": 52
+                },
+                {
+                  "x": 350,
+                  "y": 314,
+                  "width": 44,
+                  "height": 52
+                },
+                {
+                  "x": 350,
+                  "y": 470,
+                  "width": 44,
+                  "height": 52
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-near-leg",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 16,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 400,
+                  "y": 2,
+                  "width": 46,
+                  "height": 52
+                },
+                {
+                  "x": 400,
+                  "y": 158,
+                  "width": 46,
+                  "height": 52
+                },
+                {
+                  "x": 400,
+                  "y": 314,
+                  "width": 46,
+                  "height": 52
+                },
+                {
+                  "x": 400,
+                  "y": 470,
+                  "width": 46,
+                  "height": 52
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-shirt",
+          "type": "player",
+          "renderWidth": 17,
+          "renderHeight": 18,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 452,
+                  "y": 2,
+                  "width": 54,
+                  "height": 53
+                },
+                {
+                  "x": 452,
+                  "y": 158,
+                  "width": 54,
+                  "height": 54
+                },
+                {
+                  "x": 452,
+                  "y": 314,
+                  "width": 54,
+                  "height": 56
+                },
+                {
+                  "x": 452,
+                  "y": 470,
+                  "width": 54,
+                  "height": 54
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-far-sleeve",
+          "type": "player",
+          "renderWidth": 13,
+          "renderHeight": 9,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 512,
+                  "y": 2,
+                  "width": 41,
+                  "height": 29
+                },
+                {
+                  "x": 512,
+                  "y": 158,
+                  "width": 41,
+                  "height": 29
+                },
+                {
+                  "x": 512,
+                  "y": 314,
+                  "width": 41,
+                  "height": 30
+                },
+                {
+                  "x": 512,
+                  "y": 470,
+                  "width": 41,
+                  "height": 29
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-modular-near-sleeve",
+          "type": "player",
+          "renderWidth": 12,
+          "renderHeight": 8,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 559,
+                  "y": 2,
+                  "width": 40,
+                  "height": 26
+                },
+                {
+                  "x": 559,
+                  "y": 158,
+                  "width": 40,
+                  "height": 26
+                },
+                {
+                  "x": 559,
+                  "y": 314,
+                  "width": 40,
+                  "height": 27
+                },
+                {
+                  "x": 559,
+                  "y": 470,
+                  "width": 40,
+                  "height": 26
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

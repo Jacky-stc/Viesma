@@ -1,0 +1,52 @@
+{
+  "sourceSha256": "57cf579d27a62a1385eef17ad92aa03ee805de27995ca4c277db256536a12574",
+  "sourceBytes": 1213164,
+  "sourceSize": [
+    1536,
+    1024
+  ],
+  "mode": "RGBA",
+  "bitsPerChannel": 8,
+  "alphaHistogram": {
+    "0-0": 1008410,
+    "1-15": 19583,
+    "16-63": 1910,
+    "64-127": 1114,
+    "128-254": 541847,
+    "255-255": 0
+  },
+  "maxAlpha": 254,
+  "allNonzeroBounds": [
+    97,
+    59,
+    1402,
+    956
+  ],
+  "boundsAtAlpha16": [
+    336,
+    91,
+    1209,
+    949
+  ],
+  "supportAlpha": 48,
+  "supportRadiusPx": 3,
+  "supportedBounds": [
+    334,
+    88,
+    1212,
+    952
+  ],
+  "removedNonzeroPixels": 8609,
+  "maxRemovedAlpha": 12,
+  "normalizedBounds": [
+    143,
+    60,
+    317,
+    231
+  ],
+  "sourceScale": 0.198,
+  "sourceOriginPx": [
+    603,
+    425
+  ]
+}

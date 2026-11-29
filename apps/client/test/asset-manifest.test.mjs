@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { build } from 'vite'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { indexSprites, visualIds } from '../src/rendering/assets/catalog.ts'
+import { createAppearanceCatalog, defaultAppearance, resolveAppearanceLayers } from '../src/rendering/assets/character-appearance.ts'
 import { attributionPath, buildAssetCatalog, validateTiledAssetReferences } from '../tools/asset-manifest.ts'
 import { assetRoot, loadProjectAssets } from '../tools/asset-project.ts'
 import { viesmaAssets } from '../tools/vite-assets.ts'
@@ -20,6 +21,180 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 describe('registered assets', () => {
+  test('validates Staff Cast timing, a shared staff and an explicit slot without per-frame scale', () => {
+    const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
+    const character = read('experimental-character.json')
+    const staffManifest = read('experimental-staff-cast-01.json')
+    const [weaponAtlas, poseAtlas] = staffManifest.atlases
+    const { staffCastPose } = poseAtlas
+    const weapon = weaponAtlas.sprites[0].weaponAppearance
+    const validate = () => buildAssetCatalog(input, root, true, character, staffManifest).catalog
+    const preview = validate()
+    const { staffCast } = preview
+    expect(staffCast.durationsTicks).toEqual([10, 10, 10])
+    expect(staffCast.frames.map(({ modular }) => modular.boundsPx)).toEqual(Array(3).fill(staffCast.frames[0].modular.boundsPx))
+    const appearances = createAppearanceCatalog(preview)
+    expect(appearances.selectStaff(weapon.appearanceId)).toMatchObject({
+      lengthWorldUnits: 100,
+      nativeAxisDeg: 0,
+      staff: weapon.staff,
+    })
+    expect(appearances.selectWeapon(weapon.appearanceId)).toBeUndefined()
+    const production = loadProjectAssets().catalog
+    expect(production.staffCast).toBeUndefined()
+    expect(indexSprites(production).has(weapon.appearanceId)).toBe(false)
+    staffCastPose.frames[0].scale = 0.5
+    expect(validate).toThrow(/one hand transform/)
+    delete staffCastPose.frames[0].scale
+    staffCastPose.frames[0].slot = 'weaponFront'
+    expect(validate).toThrow(/one hand transform/)
+    staffCastPose.frames[0].slot = 'weaponBack'
+    weapon.staff.nativeAxis = '-X'
+    expect(validate).toThrow(/\+X staff geometry/)
+    weapon.staff.nativeAxis = '+X'
+    const castOrigin = weapon.staff.castOriginPx
+    weapon.staff.castOriginPx = { x: 321, y: 20 }
+    expect(validate).toThrow(/trimmed weapon frame/)
+    weapon.staff.castOriginPx = castOrigin
+    staffCastPose.weaponAppearanceId = 'unknown-staff'
+    expect(validate).toThrow(/registered staff weapon/)
+  })
+
+  test('validates Slash 02 comparison sprites, attachments and draw order as development-only frames', () => {
+    const attack = JSON.parse(readFileSync(join(root, 'experimental-beginner-attack.json'), 'utf8'))
+    const atlas = attack.atlases[0]
+    const [windup, strike] = atlas.attackPose.frames
+    const validate = () => buildAssetCatalog(input, root, true, attack)
+    const { catalog, files } = validate()
+    expect(catalog.beginnerAttack[0]).toMatchObject({
+      index: 0,
+      durationTicks: 4,
+      baseSpriteId: windup.layers.baseBody.spriteId,
+      sourceSpriteId: windup.layers.sourceBody.spriteId,
+      full: { attachments: windup.attachments },
+      modular: { drawOrder: windup.drawOrder },
+      weaponCalibration: windup.weaponCalibration,
+    })
+    expect(catalog.beginnerAttack[1].modular.layers.farArm).toBeNull()
+    expect([...files.keys()]).toContain(indexSprites(catalog).get(windup.layers.head.spriteId).atlas.output)
+    expect(loadProjectAssets().catalog.beginnerAttack).toBeUndefined()
+    expect(() => buildAssetCatalog({ ...input, atlases: [...input.atlases, atlas] }, root)).toThrow(/optional development atlas/)
+    windup.attachments.foot.y = 319
+    expect(validate).toThrow(/Invalid foot attachments/)
+    windup.attachments.foot.y = 320
+    const mainHand = windup.attachments.mainHand
+    windup.attachments.mainHand = { ...mainHand, rotationDeg: -1 }
+    expect(validate).toThrow(/Invalid attachment mainHand/)
+    windup.attachments.mainHand = mainHand
+    const nearArm = windup.layers.nearArm
+    windup.layers.nearArm = windup.layers.farArm
+    expect(validate).toThrow(/Expected distinct/)
+    windup.layers.nearArm = nearArm
+    strike.drawOrder.reverse()
+    expect(validate).toThrow(/Unexpected attack frame draw order/)
+  })
+
+  test('validates a development weapon with a trimmed grip, independent blade axis and an existing depth pair', () => {
+    const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
+    const character = read('experimental-character.json')
+    const modular = read('experimental-modular-character.json')
+    const weapon = read('experimental-training-sword-01.json')
+    const validate = () => buildAssetCatalog(input, root, true, character, modular, weapon).catalog
+    const raw = weapon.atlases[0].sprites[0].weaponAppearance
+    const part = createAppearanceCatalog(validate()).selectWeapon(raw.appearanceId)
+    expect(part).toMatchObject({
+      attachment: 'mainHand',
+      defaultSlot: 'weaponBack',
+      lengthWorldUnits: 48,
+      defaultLengthWorldUnits: 64,
+      originPx: raw.originPx,
+      bladeTipPx: raw.bladeTipPx,
+      defaultCalibration: raw.defaultCalibration,
+    })
+    expect(part.nativeAxisDeg).toBeCloseTo(-90.1344, 3)
+    expect(indexSprites(validate()).get(part.spriteId).sprite.clips.idle.frames[0]).toEqual({ x: 2, y: 2, width: 64, height: 154 })
+    const grip = raw.originPx
+    raw.originPx = { x: 64, y: 127 }
+    expect(validate).toThrow(/trimmed weapon frame/)
+    raw.originPx = raw.bladeTipPx
+    expect(validate).toThrow(/distinct weapon grip/)
+    raw.originPx = grip
+    const rotation = raw.defaultCalibration.rotationDeg
+    raw.defaultCalibration.rotationDeg = Infinity
+    expect(validate).toThrow(/uniform scale and rotation/)
+    raw.defaultCalibration.rotationDeg = rotation
+    expect(() => buildAssetCatalog(input, root, true, character, weapon)).toThrow(/both weapon slots/)
+    expect(() => buildAssetCatalog({ ...input, atlases: [...input.atlases, ...weapon.atlases] }, root, true, character, modular)).toThrow(
+      /optional development player atlas/
+    )
+    expect(createAppearanceCatalog(loadProjectAssets().catalog).weapons.size).toBe(0)
+  })
+
+  test('resolves Hoodie 01 from its own development atlas and validates its required three parts', () => {
+    const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
+    const original = read('experimental-character.json')
+    const modular = read('experimental-modular-character.json')
+    const hoodie = read('experimental-hoodie-01.json')
+    const raw = hoodie.atlases[0].sprites[0].poseClothing
+    const validate = () => buildAssetCatalog(input, root, true, original, modular, hoodie)
+    const outfit = createAppearanceCatalog(validate().catalog).selectClothing('hoodie-01')
+    expect(outfit.fitting).toMatchObject({ originPx: { x: 191, y: 229 }, defaultCalibration: { xPx: 0, yPx: 0, scale: 1 } })
+    expect(outfit.frames.map((frame) => Object.keys(frame))).toEqual(
+      Array.from({ length: 4 }, () => ['upperClothing', 'farSleeve', 'nearSleeve'])
+    )
+    const layer = raw.clips.idle.frames[2].layers.nearSleeve
+    raw.clips.idle.frames[2].layers.nearSleeve = null
+    expect(validate).toThrow(/Expected an object/)
+    raw.clips.idle.frames[2].layers.nearSleeve = { ...layer, frameIndex: 1 }
+    expect(validate).toThrow(/same Idle frame/)
+    raw.clips.idle.frames[2].layers.nearSleeve = layer
+    raw.defaultCalibration.scale = 2
+    expect(validate).toThrow(/whole-garment calibration/)
+    expect([...loadProjectAssets().files.keys()].some((file) => file.includes('hoodie'))).toBe(false)
+  })
+
+  test('validates six same-frame body parts, ordered draw slots and explicitly empty clothing layers', () => {
+    const original = JSON.parse(readFileSync(join(root, 'experimental-character.json'), 'utf8'))
+    const modular = JSON.parse(readFileSync(join(root, 'experimental-modular-character.json'), 'utf8'))
+    const pose = modular.atlases[0].sprites[0].modularIdlePose
+    const frames = pose.clips.idle.frames
+    const garment = pose.clothing.clips.idle.frames
+    const validate = () => buildAssetCatalog(input, root, true, original, modular).catalog
+    garment[1].layers.farSleeve = null
+    const order = frames[1].drawOrder
+    const nearArm = order.indexOf('nearArm')
+    const nearSleeve = order.indexOf('nearSleeve')
+    ;[order[nearArm], order[nearSleeve]] = [order[nearSleeve], order[nearArm]]
+    const catalog = validate()
+    const normalized = indexSprites(catalog).get(visualIds.beginnerModular).sprite.modularIdlePose
+    expect(normalized.frames[1].drawOrder).toEqual(order)
+    expect(normalized.frames[2].layers.head.offsetPx).toEqual({ x: 114, y: 61 })
+    expect(createAppearanceCatalog(catalog).selectClothing('diagnostic-shirt').frames[1]).toMatchObject({
+      farSleeve: null,
+      nearSleeve: { kind: 'pose', spriteId: 'beginner-modular-near-sleeve' },
+    })
+    expect(createAppearanceCatalog(catalog).selectClothing('unknown')).toBeUndefined()
+    delete garment[1].layers.farSleeve
+    expect(validate).toThrow(/explicit null/)
+    garment[1].layers.farSleeve = null
+    const farArm = frames[2].layers.farArm
+    delete frames[2].layers.farArm
+    expect(validate).toThrow(/six body parts/)
+    frames[2].layers.farArm = { ...farArm, textureFrameIndex: 0 }
+    expect(validate).toThrow(/same Idle frame/)
+    frames[2].layers.farArm = { ...farArm, spriteId: frames[2].layers.nearArm.spriteId }
+    expect(validate).toThrow(/changes sprite/)
+    frames[2].layers.farArm = { ...farArm, offsetPx: { x: 383, y: 300 } }
+    expect(validate).toThrow(/integer/)
+    frames[2].layers.farArm = farArm
+    frames[2].index = 1
+    expect(validate).toThrow(/six body parts/)
+    frames[2].index = 2
+    expect(() => buildAssetCatalog({ ...input, atlases: [...input.atlases, ...modular.atlases] }, root, true, original)).toThrow(
+      /optional development atlas/
+    )
+  })
+
   test('resolves the three atlases and all seven visual IDs', () => {
     const { catalog, files } = loadProjectAssets()
     expect(catalog.schemaVersion).toBe(1)
@@ -65,24 +240,95 @@ describe('registered assets', () => {
     }
   })
 
-  test('validates the Face 01 anchor and keeps its atlas out of the production manifest', () => {
+  test('validates the Face 01 anchor and restricts its atlas to development', () => {
     const development = JSON.parse(readFileSync(join(root, 'experimental-character.json'), 'utf8'))
     const atlas = development.atlases.find(({ id }) => id === 'beginner-face-01-atlas')
-    const { attachedFace } = atlas.sprites[0]
+    const { attachedAppearance } = atlas.sprites[0]
     expect(
-      indexSprites(buildAssetCatalog(input, root, true, development).catalog).get('beginner-face-01').sprite.attachedFace.defaultCalibration
+      indexSprites(buildAssetCatalog(input, root, true, development).catalog).get('beginner-face-01').sprite.attachedAppearance
+        .defaultCalibration
     ).toEqual({ xPx: 5.5, yPx: 27.5, scale: 1.3 })
-    attachedFace.defaultCalibration.xPx = 5.25
+    attachedAppearance.defaultCalibration.xPx = 5.25
     expect(() => buildAssetCatalog(input, root, true, development)).toThrow(expect.objectContaining({ code: 'INVALID_MANIFEST' }))
-    attachedFace.defaultCalibration.xPx = 5.5
+    attachedAppearance.defaultCalibration.xPx = 5.5
     expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === atlas.id)).toBe(false)
     expect(() => buildAssetCatalog({ ...input, atlases: [...input.atlases, atlas] }, root)).toThrow(
       expect.objectContaining({ code: 'INVALID_MANIFEST' })
     )
-    attachedFace.originPx.x++
+    attachedAppearance.originPx.x++
     expect(() => buildAssetCatalog(input, root, true, development)).toThrow(expect.objectContaining({ code: 'INVALID_REFERENCE' }))
-    attachedFace.poseVersion++
+    attachedAppearance.originPx.x = 23.99
+    attachedAppearance.poseVersion++
     expect(() => buildAssetCatalog(input, root, true, development)).toThrow(expect.objectContaining({ code: 'INVALID_MANIFEST' }))
+    attachedAppearance.poseVersion--
+  })
+
+  test.each([
+    ['back', 'backHair', { xPx: -37.5, yPx: 6.5, scale: 1.18 }, { x: 143, y: 60 }, { x: 53.2, y: 66.78 }],
+    ['front', 'frontHair', { xPx: 1.5, yPx: 0.5, scale: 1.1 }, { x: 89, y: 22 }, { x: 107.2, y: 104.78 }],
+  ])('validates the %s hair anchor and restricts its atlas to development', (part, slot, defaultCalibration, offsetPx, originPx) => {
+    const development = JSON.parse(readFileSync(join(root, 'experimental-character.json'), 'utf8'))
+    const hairAtlas = development.atlases.find(({ id }) => id === 'beginner-' + part + '-hair-red-01-atlas')
+    const hair = hairAtlas.sprites[0]
+    const validated = indexSprites(buildAssetCatalog(input, root, true, development).catalog).get(hair.id).sprite
+    expect(validated.attachedAppearance).toEqual({
+      appearanceId: 'red-01',
+      label: 'Red 01',
+      slot,
+      attachment: 'head',
+      defaultCalibration,
+      offsetPx,
+      originPx,
+    })
+    expect(validated.clips.idle.frames).toHaveLength(1)
+    expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === hairAtlas.id)).toBe(false)
+    expect(() => buildAssetCatalog({ ...input, atlases: [...input.atlases, hairAtlas] }, root)).toThrow(
+      expect.objectContaining({ code: 'INVALID_MANIFEST' })
+    )
+    hair.attachedAppearance.appearanceId = '../red-01'
+    expect(() => buildAssetCatalog(input, root, true, development)).toThrow(expect.objectContaining({ code: 'INVALID_MANIFEST' }))
+    hair.attachedAppearance.appearanceId = 'red-01'
+    hair.attachedAppearance.originPx.y++
+    expect(() => buildAssetCatalog(input, root, true, development)).toThrow(expect.objectContaining({ code: 'INVALID_REFERENCE' }))
+  })
+
+  test('registers single-part diagnostic hairstyles and rejects duplicate appearance slots', () => {
+    const development = JSON.parse(readFileSync(join(root, 'experimental-character.json'), 'utf8'))
+    const atlas = development.atlases.find(({ id }) => id === 'beginner-paper-doll-diagnostics-atlas')
+    for (const [part, slot] of [
+      ['back', 'backHair'],
+      ['front', 'frontHair'],
+    ]) {
+      const sprite = atlas.sprites.find(({ id }) => id === 'beginner-diagnostic-' + part)
+      sprite.attachedAppearance = {
+        appearanceId: part + '-only',
+        slot,
+        label: part,
+        attachment: 'head',
+        poseSetId: 'beginner',
+        poseVersion: 1,
+        defaultCalibration: { xPx: part === 'back' ? 8 : 12, yPx: 0, scale: 1 },
+        offsetPx: { x: 100, y: 90 },
+        originPx: { x: 96.2, y: 36.78 },
+      }
+    }
+    const { catalog } = buildAssetCatalog(input, root, true, development)
+    const { select } = createAppearanceCatalog(catalog)
+    expect(select({ hairId: 'back-only', faceId: '__proto__' })).toMatchObject({ backHair: { spriteId: 'beginner-diagnostic-back' } })
+    expect(select({ hairId: 'front-only', faceId: null })).not.toHaveProperty('backHair')
+    expect(select({ hairId: 'front-only', faceId: null })).toMatchObject({ frontHair: { spriteId: 'beginner-diagnostic-front' } })
+    const localCalibration = { xPx: 24, yPx: 0, scale: 0.8 }
+    const overrides = { hidden: new Set(), calibrations: new Map([['beginner-diagnostic-front', localCalibration]]) }
+    const resolveHair = (hairId) => resolveAppearanceLayers(select({ ...defaultAppearance, hairId }), overrides)
+    expect(resolveHair('front-only').frontHair.calibration).toEqual(localCalibration)
+    expect(resolveHair('back-only').backHair.calibration).toEqual({ xPx: 8, yPx: 0, scale: 1 })
+    expect(resolveHair(defaultAppearance.hairId).frontHair.calibration).toEqual({ xPx: 1.5, yPx: 0.5, scale: 1.1 })
+    expect(resolveHair('front-only').frontHair.calibration).toEqual(localCalibration)
+    expect(resolveHair('unknown')).toMatchObject({ face: { spriteId: 'beginner-face-01' } })
+    expect(Object.keys(resolveHair('unknown'))).toEqual(['face'])
+    const [back] = atlas.sprites
+    atlas.sprites.push({ ...back, id: 'duplicate-diagnostic-back' })
+    expect(() => buildAssetCatalog(input, root, true, development)).toThrow(expect.objectContaining({ code: 'DUPLICATE_ID' }))
   })
 
   test.each([

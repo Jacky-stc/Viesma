@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "atlases": [
+    {
+      "id": "beginner-hoodie-01-atlas",
+      "type": "atlas",
+      "source": "images/beginner-hoodie-01.png",
+      "output": "game-assets/beginner-hoodie-01-atlas.png",
+      "sha256": "977a77cafdcb61a312ea04bb8e72ac8825dd96e4455a335ee550e84a7ab38bb5",
+      "width": 214,
+      "height": 469,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma \u00b7 Beginner Hoodie 01",
+        "evidence": "provenance/beginner-character.md",
+        "generator": "derive-hoodie-01.py"
+      },
+      "sprites": [
+        {
+          "id": "beginner-hoodie-01-body",
+          "type": "player",
+          "renderWidth": 33,
+          "renderHeight": 35,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 2,
+                  "width": 106,
+                  "height": 110
+                },
+                {
+                  "x": 2,
+                  "y": 118,
+                  "width": 106,
+                  "height": 111
+                },
+                {
+                  "x": 2,
+                  "y": 235,
+                  "width": 106,
+                  "height": 113
+                },
+                {
+                  "x": 2,
+                  "y": 354,
+                  "width": 106,
+                  "height": 111
+                }
+              ]
+            }
+          },
+          "poseClothing": {
+            "poseSetId": "beginner",
+            "poseVersion": 2,
+            "appearanceId": "hoodie-01",
+            "label": "Hoodie 01",
+            "originPx": {
+              "x": 191,
+              "y": 229
+            },
+            "defaultCalibration": {
+              "xPx": 0,
+              "yPx": 0,
+              "scale": 1
+            },
+            "clips": {
+              "idle": {
+                "frames": [
+                  {
+                    "index": 0,
+                    "layers": {
+                      "upperClothing": {
+                        "spriteId": "beginner-hoodie-01-body",
+                        "offsetPx": {
+                          "x": 138,
+                          "y": 155
+                        }
+                      },
+                      "farSleeve": {
+                        "spriteId": "beginner-hoodie-01-far-sleeve",
+                        "offsetPx": {
+                          "x": 131,
+                          "y": 189
+                        }
+                      },
+                      "nearSleeve": {
+                        "spriteId": "beginner-hoodie-01-near-sleeve",
+                        "offsetPx": {
+                          "x": 202,
+                          "y": 191
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "index": 1,
+                    "layers": {
+                      "upperClothing": {
+                        "spriteId": "beginner-hoodie-01-body",
+                        "offsetPx": {
+                          "x": 138,
+                          "y": 154
+                        }
+                      },
+                      "farSleeve": {
+                        "spriteId": "beginner-hoodie-01-far-sleeve",
+                        "offsetPx": {
+                          "x": 131,
+                          "y": 188
+                        }
+                      },
+                      "nearSleeve": {
+                        "spriteId": "beginner-hoodie-01-near-sleeve",
+                        "offsetPx": {
+                          "x": 202,
+                          "y": 190
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "index": 2,
+                    "layers": {
+                      "upperClothing": {
+                        "spriteId": "beginner-hoodie-01-body",
+                        "offsetPx": {
+                          "x": 138,
+                          "y": 152
+                        }
+                      },
+                      "farSleeve": {
+                        "spriteId": "beginner-hoodie-01-far-sleeve",
+                        "offsetPx": {
+                          "x": 131,
+                          "y": 186
+                        }
+                      },
+                      "nearSleeve": {
+                        "spriteId": "beginner-hoodie-01-near-sleeve",
+                        "offsetPx": {
+                          "x": 202,
+                          "y": 188
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "index": 3,
+                    "layers": {
+                      "upperClothing": {
+                        "spriteId": "beginner-hoodie-01-body",
+                        "offsetPx": {
+                          "x": 138,
+                          "y": 154
+                        }
+                      },
+                      "farSleeve": {
+                        "spriteId": "beginner-hoodie-01-far-sleeve",
+                        "offsetPx": {
+                          "x": 131,
+                          "y": 188
+                        }
+                      },
+                      "nearSleeve": {
+                        "spriteId": "beginner-hoodie-01-near-sleeve",
+                        "offsetPx": {
+                          "x": 202,
+                          "y": 190
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "beginner-hoodie-01-far-sleeve",
+          "type": "player",
+          "renderWidth": 11,
+          "renderHeight": 20,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 114,
+                  "y": 2,
+                  "width": 36,
+                  "height": 63
+                },
+                {
+                  "x": 114,
+                  "y": 118,
+                  "width": 36,
+                  "height": 63
+                },
+                {
+                  "x": 114,
+                  "y": 235,
+                  "width": 36,
+                  "height": 63
+                },
+                {
+                  "x": 114,
+                  "y": 354,
+                  "width": 36,
+                  "height": 63
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-hoodie-01-near-sleeve",
+          "type": "player",
+          "renderWidth": 17,
+          "renderHeight": 24,
+          "clips": {
+            "idle": {
+              "loop": true,
+              "ticksPerFrame": 6,
+              "frames": [
+                {
+                  "x": 156,
+                  "y": 2,
+                  "width": 54,
+                  "height": 74
+                },
+                {
+                  "x": 156,
+                  "y": 118,
+                  "width": 54,
+                  "height": 75
+                },
+                {
+                  "x": 156,
+                  "y": 235,
+                  "width": 54,
+                  "height": 77
+                },
+                {
+                  "x": 156,
+                  "y": 354,
+                  "width": 54,
+                  "height": 75
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

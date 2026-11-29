@@ -16,14 +16,16 @@ export interface PlayerPresentation {
 export interface PlayerSnapshot extends PlayerPresentation {
   readonly tick: SimulationTick
   readonly position: WorldPoint
+  readonly attackStartedTick?: number
 }
 
 export interface PlayerFrame extends PlayerPresentation {
   readonly visualTick: number
   readonly position: WorldPoint
+  readonly attackElapsedTicks?: number
 }
 
-export type PlayerVisualFrame = Pick<PlayerFrame, 'position' | 'state' | 'facing' | 'visualTick'>
+export type PlayerVisualFrame = Pick<PlayerFrame, 'position' | 'state' | 'facing' | 'visualTick' | 'attackElapsedTicks'>
 
 export function projectPlayer(player: SimulationPlayer, tick: SimulationTick): PlayerSnapshot {
   return {
@@ -32,12 +34,14 @@ export function projectPlayer(player: SimulationPlayer, tick: SimulationTick): P
     state: getPlayerPresentationState(player),
     facing: player.action.kind === 'attack' ? player.action.facing : player.facing,
     vitals: { ...player.vitals },
+    ...(player.action.kind === 'attack' && player.action.swing && { attackStartedTick: player.action.swing.acceptedTick }),
   }
 }
 
 export function interpolatePlayer(previous: PlayerSnapshot, current: PlayerSnapshot, alpha: number): PlayerFrame {
   const weight = Math.max(0, Math.min(1, alpha))
-  const { state, facing, vitals } = weight === 1 ? current : previous
+  const { state, facing, vitals, attackStartedTick } = weight === 1 ? current : previous
+  const visualTick = previous.tick + (current.tick - previous.tick) * weight
   return {
     state,
     facing,
@@ -46,7 +50,8 @@ export function interpolatePlayer(previous: PlayerSnapshot, current: PlayerSnaps
       x: previous.position.x + (current.position.x - previous.position.x) * weight,
       y: previous.position.y + (current.position.y - previous.position.y) * weight,
     },
-    visualTick: previous.tick + (current.tick - previous.tick) * weight,
+    visualTick,
+    ...(attackStartedTick !== undefined && { attackElapsedTicks: Math.max(0, visualTick - attackStartedTick) }),
   }
 }
 

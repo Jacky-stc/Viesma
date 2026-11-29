@@ -1,0 +1,5598 @@
+{
+  "acceptedTicks": [
+    183,
+    222
+  ],
+  "server": [
+    {
+      "tick": 226,
+      "amount": 17,
+      "x": 470.4052734375,
+      "y": 896,
+      "id": 1,
+      "kind": "monster",
+      "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+      "generation": 1,
+      "critical": false
+    },
+    {
+      "tick": 226,
+      "amount": 20,
+      "x": 465,
+      "y": 896,
+      "id": 2,
+      "kind": "monster",
+      "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+      "generation": 1,
+      "critical": false
+    }
+  ],
+  "local": [
+    {
+      "now": 3681.1,
+      "timing": {
+        "snapshot": 40,
+        "presentation": 39.66699999856949,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 3913.8,
+      "timing": {
+        "snapshot": 45,
+        "presentation": 46.647999998569496,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 4296.1,
+      "timing": {
+        "snapshot": 58,
+        "presentation": 57.73599999713899,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 4711.6,
+      "timing": {
+        "snapshot": 71,
+        "presentation": 69.790999997139,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 3,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5110.6,
+      "timing": {
+        "snapshot": 83,
+        "presentation": 81.760999997139,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5509.5,
+      "timing": {
+        "snapshot": 95,
+        "presentation": 93.5989999985695,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5908.4,
+      "timing": {
+        "snapshot": 105,
+        "presentation": 105.42799999427794,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 6307.2,
+      "timing": {
+        "snapshot": 117,
+        "presentation": 117.25799999570846,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 3,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 6689.5,
+      "timing": {
+        "snapshot": 126,
+        "presentation": 128.72699999570847,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 7038.6,
+      "timing": {
+        "snapshot": 141,
+        "presentation": 139.0619999985695,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 7388.1,
+      "timing": {
+        "snapshot": 145,
+        "presentation": 148,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 7770,
+      "timing": {
+        "snapshot": 162,
+        "presentation": 160.10999999999999,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 3,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 8035.8,
+      "timing": {
+        "snapshot": 169,
+        "presentation": 168.55599999570848,
+        "feedback": []
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "run",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 8185.5,
+      "timing": {
+        "snapshot": 175,
+        "presentation": 173.04699999570846,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 8584.4,
+      "timing": {
+        "snapshot": 186,
+        "presentation": 185.01399999570845,
+        "localAttackStartedTick": 186,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 0,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 8767.2,
+      "timing": {
+        "snapshot": 190,
+        "presentation": 190.49799999570848,
+        "localAttackStartedTick": 186,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 1,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 8867,
+      "timing": {
+        "snapshot": 193,
+        "presentation": 193.49199999570848,
+        "localAttackStartedTick": 186,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 2,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 8900.2,
+      "timing": {
+        "snapshot": 197,
+        "presentation": 194.01199999427797,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 8950.1,
+      "timing": {
+        "snapshot": 197,
+        "presentation": 195.50899999427796,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 9132.9,
+      "timing": {
+        "snapshot": 202,
+        "presentation": 200.99299999427794,
+        "feedback": []
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "run",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 9398.8,
+      "timing": {
+        "snapshot": 212,
+        "presentation": 210.44099999570847,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 9714.6,
+      "timing": {
+        "snapshot": 222,
+        "presentation": 219.91499999570848,
+        "localAttackStartedTick": 222,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 0,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 9930.7,
+      "timing": {
+        "snapshot": 228,
+        "presentation": 226.3979999957085,
+        "localAttackStartedTick": 222,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0
+          }
+        ]
+      },
+      "pose": "attack",
+      "frame": 1,
+      "state": "attack",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0
+        }
+      ],
+      "visibleLabels": "1:17,2:20"
+    },
+    {
+      "now": 10030.4,
+      "timing": {
+        "snapshot": 231,
+        "presentation": 229.38899999570847,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.12462499999999864
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.12462499999999864
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.12462499999999864
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.12462499999999864
+        }
+      ],
+      "visibleLabels": "1:17,2:20"
+    },
+    {
+      "now": 10096.9,
+      "timing": {
+        "snapshot": 231,
+        "presentation": 231.38399999570848,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.20774999999999863
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.20774999999999863
+          },
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.20774999999999863
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.20774999999999863
+        },
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0
+        }
+      ],
+      "visibleLabels": "1:17,2:20,3:14"
+    },
+    {
+      "now": 10180.3,
+      "timing": {
+        "snapshot": 235,
+        "presentation": 233.55399999999997,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.31199999999999817
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.31199999999999817
+          },
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0.10424999999999955
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.31199999999999817
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.31199999999999817
+        },
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0.10424999999999955
+        }
+      ],
+      "visibleLabels": "1:17,2:20,3:14"
+    },
+    {
+      "now": 10579,
+      "timing": {
+        "snapshot": 247,
+        "presentation": 245.515,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.8103749999999991
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.8103749999999991
+          },
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0.6026250000000004
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.8103749999999991
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.8103749999999991
+        },
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0.6026250000000004
+        }
+      ],
+      "visibleLabels": "1:17,2:20,3:14"
+    },
+    {
+      "now": 10745.3,
+      "timing": {
+        "snapshot": 253,
+        "presentation": 250.57899999999998,
+        "feedback": [
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0.8104999999999996
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0.8104999999999996
+        }
+      ],
+      "visibleLabels": "3:14"
+    },
+    {
+      "now": 10911.4,
+      "timing": {
+        "snapshot": 256,
+        "presentation": 255.562,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 10977.9,
+      "timing": {
+        "snapshot": 259,
+        "presentation": 257.557,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 3,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 11044.3,
+      "timing": {
+        "snapshot": 262,
+        "presentation": 259.549,
+        "feedback": []
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "death",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 11094.2,
+      "timing": {
+        "snapshot": 262,
+        "presentation": 261.04600000000005,
+        "feedback": [
+          {
+            "id": 4,
+            "kind": "player",
+            "tick": 261,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0
+          }
+        ]
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "death",
+      "feedback": [
+        {
+          "id": 4,
+          "kind": "player",
+          "tick": 261,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0
+        }
+      ],
+      "visibleLabels": "4:1"
+    },
+    {
+      "now": 11908.6,
+      "timing": {
+        "snapshot": 371,
+        "presentation": 374,
+        "feedback": []
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "death",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 12058.2,
+      "timing": {
+        "snapshot": 382,
+        "presentation": 379.096,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 12291,
+      "timing": {
+        "snapshot": 389,
+        "presentation": 386.16799999713896,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 12822.8,
+      "timing": {
+        "snapshot": 405,
+        "presentation": 402.40499999427794,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 12955.8,
+      "timing": {
+        "snapshot": 408,
+        "presentation": 406.5179999985695,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 3,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 13155.2,
+      "timing": {
+        "snapshot": 414,
+        "presentation": 412.5749999985695,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 13487.8,
+      "timing": {
+        "snapshot": 424,
+        "presentation": 423.12399999999997,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    }
+  ],
+  "remote": [
+    {
+      "now": 4098.8,
+      "timing": {
+        "snapshot": 165,
+        "presentation": 162.93299999856947,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 2,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 4464.3,
+      "timing": {
+        "snapshot": 175,
+        "presentation": 174.85000000143052,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 3,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 4846.9,
+      "timing": {
+        "snapshot": 186,
+        "presentation": 186.3280000014305,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 0,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 4979.6,
+      "timing": {
+        "snapshot": 190,
+        "presentation": 190.30900000143052,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 1,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5079.3,
+      "timing": {
+        "snapshot": 193,
+        "presentation": 193.30000000143053,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 2,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5212.3,
+      "timing": {
+        "snapshot": 197,
+        "presentation": 197.2900000014305,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 3,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5245.6,
+      "timing": {
+        "snapshot": 199,
+        "presentation": 198.28900000143054,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5611.3,
+      "timing": {
+        "snapshot": 212,
+        "presentation": 210.66299999856952,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5860.6,
+      "timing": {
+        "snapshot": 218,
+        "presentation": 218.1419999985695,
+        "feedback": []
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "run",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 5993.7,
+      "timing": {
+        "snapshot": 222,
+        "presentation": 222.1349999985695,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 0,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 6126.6,
+      "timing": {
+        "snapshot": 225,
+        "presentation": 226.12199999856952,
+        "feedback": []
+      },
+      "pose": "attack",
+      "frame": 1,
+      "state": "attack",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 6159.7,
+      "timing": {
+        "snapshot": 228,
+        "presentation": 227.1149999985695,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0
+          }
+        ]
+      },
+      "pose": "attack",
+      "frame": 1,
+      "state": "attack",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0
+        }
+      ],
+      "visibleLabels": "1:17,2:20"
+    },
+    {
+      "now": 6226.2,
+      "timing": {
+        "snapshot": 228,
+        "presentation": 229.1099999985695,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.083125
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.083125
+          }
+        ]
+      },
+      "pose": "attack",
+      "frame": 2,
+      "state": "attack",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.083125
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.083125
+        }
+      ],
+      "visibleLabels": "1:17,2:20"
+    },
+    {
+      "now": 6292.8,
+      "timing": {
+        "snapshot": 231,
+        "presentation": 231.1079999985695,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.16637500000000047
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.16637500000000047
+          },
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0
+          }
+        ]
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "hurt",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.16637500000000047
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.16637500000000047
+        },
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0
+        }
+      ],
+      "visibleLabels": "1:17,2:20,3:14"
+    },
+    {
+      "now": 6558.6,
+      "timing": {
+        "snapshot": 238,
+        "presentation": 238.0269999985695,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.4986250000000007
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.4986250000000007
+          },
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0.3322500000000002
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 0,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.4986250000000007
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.4986250000000007
+        },
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0.3322500000000002
+        }
+      ],
+      "visibleLabels": "1:17,2:20,3:14"
+    },
+    {
+      "now": 6957.5,
+      "timing": {
+        "snapshot": 253,
+        "presentation": 250.07200000286102,
+        "feedback": [
+          {
+            "id": 1,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+            "progress": 0.9972500000000002
+          },
+          {
+            "id": 2,
+            "kind": "monster",
+            "tick": 226,
+            "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+            "progress": 0.9972500000000002
+          },
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0.8308749999999998
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 1,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "448307af-0401-458e-aeb0-35b5a5949cdc",
+          "progress": 0.9972500000000002
+        },
+        {
+          "id": 2,
+          "kind": "monster",
+          "tick": 226,
+          "targetId": "744cdaff-4214-435c-85fd-4b6d56a2de26",
+          "progress": 0.9972500000000002
+        },
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0.8308749999999998
+        }
+      ],
+      "visibleLabels": "1:17,2:20,3:14"
+    },
+    {
+      "now": 6974.3,
+      "timing": {
+        "snapshot": 253,
+        "presentation": 250.57600000286106,
+        "feedback": [
+          {
+            "id": 3,
+            "kind": "player",
+            "tick": 231,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0.851875
+          }
+        ]
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [
+        {
+          "id": 3,
+          "kind": "player",
+          "tick": 231,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0.851875
+        }
+      ],
+      "visibleLabels": "3:14"
+    },
+    {
+      "now": 7107.3,
+      "timing": {
+        "snapshot": 256,
+        "presentation": 254.56600000286107,
+        "feedback": []
+      },
+      "pose": "idle",
+      "frame": 1,
+      "state": "idle",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 7273.4,
+      "timing": {
+        "snapshot": 262,
+        "presentation": 259.549000002861,
+        "feedback": []
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "death",
+      "feedback": [],
+      "visibleLabels": ""
+    },
+    {
+      "now": 7323.2,
+      "timing": {
+        "snapshot": 262,
+        "presentation": 261.043000002861,
+        "feedback": [
+          {
+            "id": 4,
+            "kind": "player",
+            "tick": 261,
+            "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+            "progress": 0
+          }
+        ]
+      },
+      "pose": "neutral",
+      "frame": 0,
+      "state": "death",
+      "feedback": [
+        {
+          "id": 4,
+          "kind": "player",
+          "tick": 261,
+          "targetId": "1a92b76b-2dcc-4ac1-8ead-f3ea0ace8145",
+          "progress": 0
+        }
+      ],
+      "visibleLabels": "4:1"
+    },
+    {
+      "now": 8104.4,
+      "timing": {
+        "snapshot": 377,
+        "presentation": 374.267,
+        "feedback": []
+      },
+      "feedback": [],
+      "visibleLabels": ""
+    }
+  ],
+  "latency": [
+    {
+      "upstream": [
+        {
+          "deliveredAt": 7216.9439,
+          "delay": 88.29079999999976,
+          "bytes": 1
+        },
+        {
+          "deliveredAt": 7659.1426,
+          "delay": 75.90900000000056,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7661.5181,
+          "delay": 76.00720000000001,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7662.496,
+          "delay": 76.92240000000038,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7663.7697,
+          "delay": 78.16359999999986,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7664.5302,
+          "delay": 78.89339999999993,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7687.3778,
+          "delay": 80.44220000000041,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7713.624,
+          "delay": 78.26959999999963,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7761.4945,
+          "delay": 78.54649999999947,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7800.9789,
+          "delay": 91.17900000000009,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7816.008,
+          "delay": 81.08089999999993,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7837.9265,
+          "delay": 75.1247999999996,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7888.756,
+          "delay": 75.04770000000008,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7940.9305,
+          "delay": 78.97870000000057,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7952.6749,
+          "delay": 76.08439999999973,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 7973.4845,
+          "delay": 75.29729999999927,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8023.0575,
+          "delay": 75.2528999999995,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8048.3636,
+          "delay": 74.95849999999973,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8080.7044,
+          "delay": 85.0652,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8167.5816,
+          "delay": 75.9992000000002,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8168.5662,
+          "delay": 76.92119999999977,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8180.5242,
+          "delay": 76.22710000000006,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8252.1026,
+          "delay": 82.28440000000046,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8253.65,
+          "delay": 79.63259999999991,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8298.7189,
+          "delay": 90.08419999999933,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8313.5792,
+          "delay": 75.03930000000037,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8347.4658,
+          "delay": 77.2510000000002,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8383.7301,
+          "delay": 75.40750000000116,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8437.8694,
+          "delay": 80.23859999999877,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8447.6647,
+          "delay": 76.1905999999999,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8498.6768,
+          "delay": 83.25299999999879,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8531.2907,
+          "delay": 91.92199999999866,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8542.5045,
+          "delay": 85.12589999999909,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8603.7265,
+          "delay": 74.75330000000031,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8631.4539,
+          "delay": 77.46090000000004,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8669.9519,
+          "delay": 80.25669999999991,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8670.9578,
+          "delay": 76.59120000000075,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8738.9643,
+          "delay": 89.24489999999969,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8769.8319,
+          "delay": 77.632599999999,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8785.4509,
+          "delay": 78.22789999999986,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8821.4224,
+          "delay": 80.003999999999,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8853.414,
+          "delay": 79.33100000000013,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8869.3052,
+          "delay": 75.37690000000111,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8921.6052,
+          "delay": 77.18740000000071,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8944.6391,
+          "delay": 82.63770000000113,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 8993.5822,
+          "delay": 94.41810000000078,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9040.0993,
+          "delay": 78.3117000000002,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9073.9091,
+          "delay": 74.90550000000076,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9086.3137,
+          "delay": 77.46240000000034,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9121.1903,
+          "delay": 79.61859999999979,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9142.3546,
+          "delay": 75.27680000000146,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9187.6763,
+          "delay": 86.85349999999926,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9219.4897,
+          "delay": 75.60549999999967,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9248.149,
+          "delay": 77.46329999999944,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9270.3963,
+          "delay": 74.9945000000007,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9300.3361,
+          "delay": 74.49380000000019,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9349.7701,
+          "delay": 86.35570000000007,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9383.9433,
+          "delay": 77.9981000000007,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9416.8372,
+          "delay": 74.99389999999948,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9464.149,
+          "delay": 75.65579999999864,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9480.5815,
+          "delay": 76.40880000000107,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9511.988,
+          "delay": 75.27160000000003,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9560.7648,
+          "delay": 74.78990000000158,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9577.218,
+          "delay": 74.32500000000073,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 9610.6113,
+          "delay": 75.78260000000046,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9658.5075,
+          "delay": 87.19000000000051,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9671.4055,
+          "delay": 75.04440000000068,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9718.1203,
+          "delay": 89.77390000000014,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9748.9905,
+          "delay": 78.51779999999962,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9769.3453,
+          "delay": 79.3051000000014,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9804.6031,
+          "delay": 77.45399999999972,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9852.2094,
+          "delay": 80.34490000000005,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9879.7005,
+          "delay": 77.78820000000087,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9919.6518,
+          "delay": 83.5581000000002,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9960.3229,
+          "delay": 77.5589,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 9978.416,
+          "delay": 76.20010000000002,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10015.1608,
+          "delay": 78.72680000000037,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10060.5219,
+          "delay": 85.69939999999951,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10070.1132,
+          "delay": 76.97140000000036,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10112.3612,
+          "delay": 78.0698999999986,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10154.6237,
+          "delay": 83.38190000000031,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10192.2439,
+          "delay": 76.0638999999992,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10201.3462,
+          "delay": 74.9411999999993,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10233.29,
+          "delay": 74.81990000000042,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10277.6993,
+          "delay": 75.1216000000004,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10327.4702,
+          "delay": 90.14879999999903,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10356.3095,
+          "delay": 86.068299999999,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10380.2321,
+          "delay": 78.46749999999884,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10417.5934,
+          "delay": 79.76119999999901,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10450.8327,
+          "delay": 87.71350000000166,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10487.5393,
+          "delay": 77.6820000000007,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10528.4714,
+          "delay": 97.03380000000107,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10544.0608,
+          "delay": 77.14300000000003,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10610.3941,
+          "delay": 75.8729000000003,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10629.696,
+          "delay": 79.9408999999996,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10649.6483,
+          "delay": 75.60230000000047,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10665.649,
+          "delay": 75.33779999999933,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10718.1879,
+          "delay": 78.43990000000122,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10745.8477,
+          "delay": 76.8114999999998,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10789.9171,
+          "delay": 75.17339999999967,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10811.0125,
+          "delay": 76.50910000000113,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10851.5816,
+          "delay": 81.57259999999951,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10883.0237,
+          "delay": 75.32120000000032,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10915.1898,
+          "delay": 83.53759999999966,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10946.4749,
+          "delay": 88.28249999999935,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10977.7017,
+          "delay": 76.61539999999877,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11029.1092,
+          "delay": 79.40740000000005,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11063.1325,
+          "delay": 78.17619999999988,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11083.418,
+          "delay": 74.72559999999976,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11134.5927,
+          "delay": 75.6314999999995,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11135.8247,
+          "delay": 76.78719999999885,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11180.5179,
+          "delay": 79.97050000000127,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11212.4484,
+          "delay": 74.95589999999902,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11256.1594,
+          "delay": 82.79210000000057,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11286.3509,
+          "delay": 78.08549999999923,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11324.9698,
+          "delay": 76.95580000000155,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11362.4751,
+          "delay": 77.09920000000056,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11407.6159,
+          "delay": 80.53430000000117,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11442.2097,
+          "delay": 105.29639999999927,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11500.7108,
+          "delay": 85.09690000000046,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11556.5852,
+          "delay": 84.32389999999941,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11620.6118,
+          "delay": 106.72670000000107,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11622.2083,
+          "delay": 108.23999999999978,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11627.3551,
+          "delay": 90.85860000000139,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11672.5953,
+          "delay": 120.88400000000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11720.0588,
+          "delay": 86.20560000000114,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11765.3838,
+          "delay": 78.8716000000004,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11766.5755,
+          "delay": 80.02270000000135,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11811.7036,
+          "delay": 104.48140000000058,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11813.6488,
+          "delay": 83.54550000000017,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11838.4859,
+          "delay": 93.57279999999992,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11839.2685,
+          "delay": 79.03019999999924,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11906.6206,
+          "delay": 84.52300000000105,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 11986.023,
+          "delay": 127.51899999999841,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12032.0806,
+          "delay": 158.70579999999973,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12115.9152,
+          "delay": 127.90729999999894,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12149.3802,
+          "delay": 102.21889999999985,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12154.8344,
+          "delay": 106.16089999999895,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12205.2687,
+          "delay": 123.26929999999993,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12206.0197,
+          "delay": 123.80920000000151,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12231.9759,
+          "delay": 98.05259999999907,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12250.3715,
+          "delay": 79.24259999999958,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12299.2185,
+          "delay": 85.85280000000057,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12304.3648,
+          "delay": 89.96309999999903,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12318.272,
+          "delay": 83.14540000000125,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12354.3228,
+          "delay": 84.89500000000044,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12375.0212,
+          "delay": 90.47259999999915,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12405.9936,
+          "delay": 77.5632000000005,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12433.4285,
+          "delay": 82.5013999999992,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12470.1276,
+          "delay": 80.73029999999926,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12478.6685,
+          "delay": 75.44720000000052,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12535.016,
+          "delay": 97.32170000000042,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12548.6047,
+          "delay": 82.36260000000038,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12596.4276,
+          "delay": 76.02090000000135,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12630.8673,
+          "delay": 77.47190000000046,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12654.4555,
+          "delay": 82.07370000000083,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12670.3955,
+          "delay": 75.63550000000032,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12724.0495,
+          "delay": 77.45039999999972,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12750.2285,
+          "delay": 83.40999999999985,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12798.1949,
+          "delay": 84.44830000000002,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12811.283,
+          "delay": 76.45899999999892,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12877.702,
+          "delay": 81.60289999999986,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12884.5575,
+          "delay": 76.70600000000013,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12906.6923,
+          "delay": 76.82470000000103,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12977.5986,
+          "delay": 77.39959999999883,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 12991.6244,
+          "delay": 77.58120000000054,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13028.4789,
+          "delay": 88.29900000000089,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13057.8534,
+          "delay": 82.23699999999917,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13114.1196,
+          "delay": 114.44650000000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13152.3766,
+          "delay": 102.85800000000017,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13249.0195,
+          "delay": 82.91229999999996,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13250.4354,
+          "delay": 84.27880000000005,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13298.5156,
+          "delay": 82.33920000000035,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13299.4237,
+          "delay": 83.16799999999967,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13322.9129,
+          "delay": 88.35779999999977,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13347.6093,
+          "delay": 82.57489999999962,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13383.5329,
+          "delay": 103.0048999999999,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13409.0399,
+          "delay": 77.86599999999999,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13441.793,
+          "delay": 80.15589999999975,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13476.6918,
+          "delay": 86.92790000000059,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13495.1143,
+          "delay": 89.6294999999991,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13568.2958,
+          "delay": 90.48639999999978,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13585.8314,
+          "delay": 87.64109999999891,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13592.5545,
+          "delay": 83.32680000000073,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13614.1687,
+          "delay": 78.40840000000026,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13679.5389,
+          "delay": 85.1958999999988,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13698.1647,
+          "delay": 85.96839999999975,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13733.2794,
+          "delay": 99.49959999999919,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13741.2847,
+          "delay": 79.55119999999988,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13811.2245,
+          "delay": 75.5611000000008,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13855.1693,
+          "delay": 75.79259999999886,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13857.2817,
+          "delay": 77.86409999999887,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13887.2725,
+          "delay": 78.09029999999984,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13919.8965,
+          "delay": 77.06850000000122,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13947.8547,
+          "delay": 79.01089999999931,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13982.5692,
+          "delay": 75.3094000000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14011.4657,
+          "delay": 75.92420000000129,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14074.7,
+          "delay": 77.89320000000043,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14082.0046,
+          "delay": 80.88310000000092,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14106.0331,
+          "delay": 77.83400000000074,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14139.5567,
+          "delay": 75.19859999999971,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14180.5909,
+          "delay": 81.54669999999896,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14213.8903,
+          "delay": 80.20589999999902,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14244.2721,
+          "delay": 74.66179999999986,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14288.2954,
+          "delay": 83.09140000000116,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14353.6401,
+          "delay": 87.15279999999984,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14361.7504,
+          "delay": 78.98230000000149,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14387.5062,
+          "delay": 78.36429999999928,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14399.1936,
+          "delay": 75.2445000000007,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14438.5571,
+          "delay": 74.89199999999983,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14495.5057,
+          "delay": 89.95980000000054,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14516.4161,
+          "delay": 81.73970000000008,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14557.1682,
+          "delay": 87.42809999999918,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14597.1836,
+          "delay": 77.88960000000043,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14651.3919,
+          "delay": 79.31680000000051,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14653.0929,
+          "delay": 80.97599999999875,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14666.3765,
+          "delay": 75.49459999999999,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14724.2682,
+          "delay": 83.55450000000019,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14760.3085,
+          "delay": 85.95299999999952,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14778.1478,
+          "delay": 76.6830000000009,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14822.6421,
+          "delay": 84.11339999999836,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14872.2947,
+          "delay": 90.00669999999991,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14873.029,
+          "delay": 79.78960000000006,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14906.5007,
+          "delay": 75.66040000000066,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14975.8744,
+          "delay": 85.53940000000148,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14976.8663,
+          "delay": 83.80209999999897,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15031.2949,
+          "delay": 87.5619999999999,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15053.955,
+          "delay": 75.93109999999979,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15093.055,
+          "delay": 84.494200000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15123.6516,
+          "delay": 75.45839999999953,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15155.6324,
+          "delay": 83.308500000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15196.8168,
+          "delay": 77.92619999999988,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15242.0995,
+          "delay": 83.20570000000043,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15246.3402,
+          "delay": 83.43339999999989,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15305.8106,
+          "delay": 74.97030000000086,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15326.6716,
+          "delay": 79.19000000000051,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15352.9913,
+          "delay": 78.5596999999998,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15372.1924,
+          "delay": 74.45279999999912,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15423.03,
+          "delay": 77.3739000000005,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15446.9996,
+          "delay": 76.42409999999836,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15484.7598,
+          "delay": 77.96949999999924,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15516.4531,
+          "delay": 75.89660000000003,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15579.591,
+          "delay": 74.75619999999981,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15584.8795,
+          "delay": 78.89419999999882,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15606.9262,
+          "delay": 75.40959999999905,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15643.5095,
+          "delay": 81.22739999999976,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15672.3826,
+          "delay": 77.57200000000012,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15705.2226,
+          "delay": 78.98879999999917,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15745.6983,
+          "delay": 77.44360000000052,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15798.8062,
+          "delay": 89.44570000000022,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15830.9972,
+          "delay": 87.0002999999997,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15849.9798,
+          "delay": 79.40889999999854,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15893.2465,
+          "delay": 87.82719999999972,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15925.1789,
+          "delay": 78.93890000000101,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16691.9536,
+          "delay": 88.77739999999903,
+          "bytes": 1
+        },
+        {
+          "deliveredAt": 17064.7729,
+          "delay": 76.59479999999894,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17065.5894,
+          "delay": 77.3721000000005,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17066.2829,
+          "delay": 78.04429999999775,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17089.6976,
+          "delay": 80.56759999999849,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17108.4111,
+          "delay": 74.57190000000264,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17163.1418,
+          "delay": 76.84270000000106,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17187.1385,
+          "delay": 79.96730000000025,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17498.519,
+          "delay": 82.11200000000099,
+          "bytes": 1
+        },
+        {
+          "deliveredAt": 17828.9517,
+          "delay": 75.64680000000226,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17858.9538,
+          "delay": 79.18029999999999,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17893.5402,
+          "delay": 85.19919999999911,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17938.6198,
+          "delay": 75.81560000000172,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 17980.5073,
+          "delay": 78.72000000000116,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18000.0494,
+          "delay": 83.21410000000105,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18023.0961,
+          "delay": 75.3244999999988,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18061.6433,
+          "delay": 79.45170000000144,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18097.3335,
+          "delay": 78.81230000000141,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18127.3252,
+          "delay": 81.02230000000054,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18156.2717,
+          "delay": 76.90300000000207,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18218.2754,
+          "delay": 82.96589999999924,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18234.0367,
+          "delay": 80.22940000000017,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18263.4883,
+          "delay": 75.84059999999954,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18311.5677,
+          "delay": 81.17719999999827,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18329.7313,
+          "delay": 78.15929999999935,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 18357.7865,
+          "delay": 75.29639999999927,
+          "bytes": 137
+        }
+      ],
+      "downstream": [
+        {
+          "deliveredAt": 7120.5814,
+          "delay": 83.02469999999994,
+          "bytes": 19
+        },
+        {
+          "deliveredAt": 7305.8233,
+          "delay": 75.23549999999977,
+          "bytes": 1785
+        },
+        {
+          "deliveredAt": 7307.9516,
+          "delay": 76.46370000000024,
+          "bytes": 185
+        },
+        {
+          "deliveredAt": 7375.082,
+          "delay": 76.74130000000059,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 7376.1444,
+          "delay": 77.72069999999985,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 7378.5587,
+          "delay": 77.37129999999979,
+          "bytes": 372
+        },
+        {
+          "deliveredAt": 7379.2582,
+          "delay": 77.79140000000007,
+          "bytes": 431
+        },
+        {
+          "deliveredAt": 7379.7655,
+          "delay": 78.1853000000001,
+          "bytes": 245
+        },
+        {
+          "deliveredAt": 7630.2798,
+          "delay": 89.64810000000034,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 7675.2027,
+          "delay": 75.39649999999983,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 7684.7945,
+          "delay": 82.04650000000038,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 7686.2536,
+          "delay": 82.40490000000045,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 7717.8897,
+          "delay": 77.18309999999929,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 7722.0015,
+          "delay": 79.11070000000018,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 7809.2687,
+          "delay": 80.0674999999992,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 7811.3158,
+          "delay": 79.88090000000011,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 7940.0632,
+          "delay": 89.1933999999992,
+          "bytes": 148
+        },
+        {
+          "deliveredAt": 7941.5591,
+          "delay": 79.52510000000075,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 7987.073,
+          "delay": 75.45760000000064,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 7992.3575,
+          "delay": 78.92380000000048,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8089.6165,
+          "delay": 78.82350000000042,
+          "bytes": 127
+        },
+        {
+          "deliveredAt": 8090.3851,
+          "delay": 78.14090000000033,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8186.7761,
+          "delay": 76.60019999999986,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 8191.2783,
+          "delay": 77.6282000000001,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8300.3423,
+          "delay": 89.34090000000106,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 8302.3093,
+          "delay": 89.65980000000127,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8389.9775,
+          "delay": 74.82810000000063,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 8397.9676,
+          "delay": 79.54140000000007,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8499.5346,
+          "delay": 81.25,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 8500.4732,
+          "delay": 78.97470000000067,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8626.9512,
+          "delay": 78.68459999999868,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 8628.1527,
+          "delay": 79.8010000000013,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8738.149,
+          "delay": 88.47279999999955,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 8739.53,
+          "delay": 89.66170000000056,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8825.6213,
+          "delay": 76.47500000000036,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 8827.121,
+          "delay": 77.86159999999836,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 8931.6405,
+          "delay": 76.32459999999992,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 8932.6545,
+          "delay": 77.2430000000004,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9050.5024,
+          "delay": 74.97179999999935,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 9053.4404,
+          "delay": 77.35310000000027,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9137.0034,
+          "delay": 77.3161,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 9138.1209,
+          "delay": 77.26879999999983,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9235.5612,
+          "delay": 81.48810000000049,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 9236.6131,
+          "delay": 82.4385000000002,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9338.146,
+          "delay": 76.89230000000134,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 9339.8819,
+          "delay": 78.54919999999947,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9455.4584,
+          "delay": 79.8793999999998,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 9457.1529,
+          "delay": 81.29329999999936,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9568.515,
+          "delay": 82.10850000000028,
+          "bytes": 99
+        },
+        {
+          "deliveredAt": 9569.6158,
+          "delay": 82.86539999999877,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9657.5115,
+          "delay": 86.46510000000126,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 9659.3866,
+          "delay": 87.94939999999951,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9752.9231,
+          "delay": 76.02399999999943,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 9754.2053,
+          "delay": 77.08640000000014,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9853.3355,
+          "delay": 77.10469999999987,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 9854.3743,
+          "delay": 78.07539999999972,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 9968.0686,
+          "delay": 80.06770000000142,
+          "bytes": 125
+        },
+        {
+          "deliveredAt": 9968.9509,
+          "delay": 80.8822999999993,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10067.7655,
+          "delay": 77.46739999999954,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 10069.2521,
+          "delay": 78.8835999999992,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10160.5858,
+          "delay": 75.38190000000031,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 10167.5669,
+          "delay": 76.5630000000001,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10268.2253,
+          "delay": 74.68189999999959,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 10269.0831,
+          "delay": 75.47339999999895,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10363.2325,
+          "delay": 74.23450000000048,
+          "bytes": 125
+        },
+        {
+          "deliveredAt": 10367.6495,
+          "delay": 77.92820000000029,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10483.9501,
+          "delay": 78.76909999999953,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 10488.5391,
+          "delay": 78.58400000000074,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10624.025,
+          "delay": 75.08549999999923,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 10628.4329,
+          "delay": 78.96340000000055,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10700.7342,
+          "delay": 88.45450000000164,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 10701.9854,
+          "delay": 89.64639999999963,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10799.0626,
+          "delay": 79.22359999999935,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 10800.6222,
+          "delay": 80.6864000000005,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10892.4628,
+          "delay": 75.61839999999938,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 10893.6641,
+          "delay": 76.57370000000083,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 10998.9791,
+          "delay": 75.58170000000064,
+          "bytes": 277
+        },
+        {
+          "deliveredAt": 11000.2688,
+          "delay": 76.8181999999997,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 11151.6585,
+          "delay": 83.20979999999872,
+          "bytes": 148
+        },
+        {
+          "deliveredAt": 11153.4315,
+          "delay": 81.8073000000004,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 11231.3486,
+          "delay": 75.35969999999907,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 11236.2364,
+          "delay": 80.09180000000015,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 11363.3959,
+          "delay": 77.77649999999994,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 11365.9304,
+          "delay": 80.20639999999912,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 11499.3702,
+          "delay": 84.55289999999877,
+          "bytes": 116
+        },
+        {
+          "deliveredAt": 11501.8911,
+          "delay": 86.15670000000136,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 11621.3999,
+          "delay": 107.45160000000033,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 11623.7676,
+          "delay": 109.64369999999872,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 11721.7512,
+          "delay": 87.7528000000002,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 11762.1773,
+          "delay": 75.78179999999884,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 11814.5393,
+          "delay": 84.23990000000049,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 11816.8379,
+          "delay": 86.46030000000064,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 11969.9208,
+          "delay": 113.9380000000001,
+          "bytes": 133
+        },
+        {
+          "deliveredAt": 11982.4431,
+          "delay": 126.01620000000003,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12161.564,
+          "delay": 112.76790000000074,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 12163.9192,
+          "delay": 114.91300000000047,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12229.1825,
+          "delay": 95.34220000000096,
+          "bytes": 116
+        },
+        {
+          "deliveredAt": 12246.8609,
+          "delay": 76.50200000000041,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 12320.0742,
+          "delay": 84.84989999999925,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 12325.5396,
+          "delay": 89.95470000000023,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 12421.931,
+          "delay": 80.73790000000008,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 12431.9216,
+          "delay": 81.03269999999975,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 12516.3493,
+          "delay": 90.8047000000006,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 12518.1105,
+          "delay": 92.41250000000036,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 12648.2819,
+          "delay": 80.56370000000061,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 12652.5405,
+          "delay": 84.70289999999841,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 12735.4806,
+          "delay": 76.44370000000163,
+          "bytes": 150
+        },
+        {
+          "deliveredAt": 12737.207,
+          "delay": 77.21540000000095,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 12874.6734,
+          "delay": 84.34429999999884,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 12877.0422,
+          "delay": 86.63240000000042,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 12978.746,
+          "delay": 76.15619999999944,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 12988.7747,
+          "delay": 75.05739999999969,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 13062.9463,
+          "delay": 86.87079999999878,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 13070.9451,
+          "delay": 93.46320000000014,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 13258.6605,
+          "delay": 92.33990000000085,
+          "bytes": 125
+        },
+        {
+          "deliveredAt": 13260.8742,
+          "delay": 94.4982,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 13348.7774,
+          "delay": 83.6180000000004,
+          "bytes": 140
+        },
+        {
+          "deliveredAt": 13349.9805,
+          "delay": 84.78089999999975,
+          "bytes": 534
+        },
+        {
+          "deliveredAt": 13474.6587,
+          "delay": 88.60269999999946,
+          "bytes": 127
+        },
+        {
+          "deliveredAt": 13475.4515,
+          "delay": 88.82849999999962,
+          "bytes": 527
+        },
+        {
+          "deliveredAt": 13576.9895,
+          "delay": 98.9336000000003,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 13584.9984,
+          "delay": 86.84790000000066,
+          "bytes": 527
+        },
+        {
+          "deliveredAt": 13681.2328,
+          "delay": 84.33660000000054,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 13682.4358,
+          "delay": 85.39089999999851,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 13771.7871,
+          "delay": 81.92879999999968,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 13775.0601,
+          "delay": 85.16179999999986,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 13875.3524,
+          "delay": 84.14229999999952,
+          "bytes": 139
+        },
+        {
+          "deliveredAt": 13876.1653,
+          "delay": 84.81390000000101,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 13957.9226,
+          "delay": 77.79479999999967,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 13960.8778,
+          "delay": 80.53859999999986,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 14073.157,
+          "delay": 77.03429999999935,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 14081.4469,
+          "delay": 81.39370000000054,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 14170.3376,
+          "delay": 74.66610000000037,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 14178.3324,
+          "delay": 81.96759999999995,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 14274.1187,
+          "delay": 75.1785000000018,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 14275.7393,
+          "delay": 76.6356999999989,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 14377.7149,
+          "delay": 75.88010000000031,
+          "bytes": 178
+        },
+        {
+          "deliveredAt": 14383.8038,
+          "delay": 74.7512999999999,
+          "bytes": 514
+        },
+        {
+          "deliveredAt": 14497.2578,
+          "delay": 91.55819999999949,
+          "bytes": 158
+        },
+        {
+          "deliveredAt": 14498.4832,
+          "delay": 85.7512999999999,
+          "bytes": 536
+        },
+        {
+          "deliveredAt": 14595.8891,
+          "delay": 76.65960000000086,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 14598.2876,
+          "delay": 78.92699999999968,
+          "bytes": 529
+        },
+        {
+          "deliveredAt": 14704.0295,
+          "delay": 76.81760000000031,
+          "bytes": 120
+        },
+        {
+          "deliveredAt": 14709.87,
+          "delay": 77.02200000000084,
+          "bytes": 529
+        },
+        {
+          "deliveredAt": 14712.1586,
+          "delay": 79.05429999999978,
+          "bytes": 329
+        },
+        {
+          "deliveredAt": 14807.8922,
+          "delay": 82.34070000000065,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 14808.4518,
+          "delay": 82.84300000000076,
+          "bytes": 531
+        },
+        {
+          "deliveredAt": 14809.6112,
+          "delay": 83.9431999999997,
+          "bytes": 229
+        },
+        {
+          "deliveredAt": 14917.2878,
+          "delay": 78.07200000000012,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 14921.7016,
+          "delay": 82.35590000000047,
+          "bytes": 531
+        },
+        {
+          "deliveredAt": 15028.5098,
+          "delay": 89.35510000000068,
+          "bytes": 106
+        },
+        {
+          "deliveredAt": 15030.0137,
+          "delay": 88.79019999999946,
+          "bytes": 515
+        },
+        {
+          "deliveredAt": 15125.2256,
+          "delay": 76.91979999999967,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 15127.0491,
+          "delay": 78.3721000000005,
+          "bytes": 515
+        },
+        {
+          "deliveredAt": 15243.4651,
+          "delay": 84.43639999999868,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15244.3488,
+          "delay": 85.071899999999,
+          "bytes": 515
+        },
+        {
+          "deliveredAt": 15328.7651,
+          "delay": 81.17180000000008,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15332.6791,
+          "delay": 75.98549999999886,
+          "bytes": 515
+        },
+        {
+          "deliveredAt": 15425.6119,
+          "delay": 75.02579999999944,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 15429.0578,
+          "delay": 77.64240000000063,
+          "bytes": 509
+        },
+        {
+          "deliveredAt": 15520.6148,
+          "delay": 75.35649999999987,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 15525.6253,
+          "delay": 77.79689999999937,
+          "bytes": 509
+        },
+        {
+          "deliveredAt": 15641.1086,
+          "delay": 86.76349999999911,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15642.5571,
+          "delay": 88.14429999999993,
+          "bytes": 511
+        },
+        {
+          "deliveredAt": 15735.8534,
+          "delay": 78.62720000000081,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15741.7623,
+          "delay": 78.78299999999945,
+          "bytes": 511
+        },
+        {
+          "deliveredAt": 15836.2681,
+          "delay": 79.59399999999914,
+          "bytes": 134
+        },
+        {
+          "deliveredAt": 15837.0312,
+          "delay": 77.97959999999875,
+          "bytes": 525
+        },
+        {
+          "deliveredAt": 15838.5615,
+          "delay": 79.31710000000021,
+          "bytes": 225
+        },
+        {
+          "deliveredAt": 15986.6491,
+          "delay": 85.17290000000139,
+          "bytes": 88
+        },
+        {
+          "deliveredAt": 15988.15,
+          "delay": 85.35679999999957,
+          "bytes": 525
+        },
+        {
+          "deliveredAt": 16037.2723,
+          "delay": 74.78430000000117,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 16039.4263,
+          "delay": 76.86189999999988,
+          "bytes": 525
+        },
+        {
+          "deliveredAt": 16158.0592,
+          "delay": 86.0581000000002,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 16159.1223,
+          "delay": 87.01400000000103,
+          "bytes": 525
+        },
+        {
+          "deliveredAt": 16253.6589,
+          "delay": 79.60870000000068,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 16255.337,
+          "delay": 81.01089999999931,
+          "bytes": 525
+        },
+        {
+          "deliveredAt": 16334.824,
+          "delay": 78.53690000000097,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 16354.3125,
+          "delay": 79.39639999999963,
+          "bytes": 150
+        },
+        {
+          "deliveredAt": 16355.038,
+          "delay": 80.07309999999961,
+          "bytes": 525
+        },
+        {
+          "deliveredAt": 16539.1134,
+          "delay": 89.11679999999978,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 16545.989,
+          "delay": 80.93020000000251,
+          "bytes": 525
+        },
+        {
+          "deliveredAt": 16595.2358,
+          "delay": 75.05439999999726,
+          "bytes": 19
+        },
+        {
+          "deliveredAt": 16781.8011,
+          "delay": 79.65179999999964,
+          "bytes": 292
+        },
+        {
+          "deliveredAt": 16783.3593,
+          "delay": 80.35129999999845,
+          "bytes": 185
+        },
+        {
+          "deliveredAt": 16848.3769,
+          "delay": 77.86750000000029,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 16849.1454,
+          "delay": 75.80099999999948,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 16850.2183,
+          "delay": 76.81810000000041,
+          "bytes": 372
+        },
+        {
+          "deliveredAt": 16851.0632,
+          "delay": 77.6242999999995,
+          "bytes": 431
+        },
+        {
+          "deliveredAt": 16851.6422,
+          "delay": 78.17369999999937,
+          "bytes": 250
+        },
+        {
+          "deliveredAt": 17015.5574,
+          "delay": 77.67130000000179,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 17078.7735,
+          "delay": 78.85419999999795,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 17080.2946,
+          "delay": 80.25280000000203,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 17083.1812,
+          "delay": 77.09629999999743,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 17177.8142,
+          "delay": 75.03750000000218,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 17180.8032,
+          "delay": 77.97459999999774,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 17408.8359,
+          "delay": 77.01879999999801,
+          "bytes": 19
+        },
+        {
+          "deliveredAt": 17588.2909,
+          "delay": 74.27679999999964,
+          "bytes": 292
+        },
+        {
+          "deliveredAt": 17589.2488,
+          "delay": 75.1727000000028,
+          "bytes": 185
+        },
+        {
+          "deliveredAt": 17593.223,
+          "delay": 74.86810000000332,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 17594.386,
+          "delay": 75.97559999999794,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 17595.7942,
+          "delay": 77.34900000000198,
+          "bytes": 372
+        },
+        {
+          "deliveredAt": 17596.8677,
+          "delay": 78.3791999999994,
+          "bytes": 431
+        },
+        {
+          "deliveredAt": 17597.8796,
+          "delay": 79.35880000000179,
+          "bytes": 250
+        },
+        {
+          "deliveredAt": 17695.9472,
+          "delay": 75.33399999999892,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 17697.6097,
+          "delay": 76.86939999999959,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 17796.2689,
+          "delay": 79.1909999999989,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 17797.5245,
+          "delay": 80.37830000000031,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 17898.4494,
+          "delay": 79.97080000000278,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 17899.4223,
+          "delay": 78.34949999999662,
+          "bytes": 513
+        },
+        {
+          "deliveredAt": 18001.5409,
+          "delay": 82.931700000001,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 18002.5081,
+          "delay": 83.85540000000037,
+          "bytes": 515
+        },
+        {
+          "deliveredAt": 18100.2688,
+          "delay": 78.04170000000158,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 18101.2332,
+          "delay": 78.93049999999857,
+          "bytes": 515
+        },
+        {
+          "deliveredAt": 18216.2673,
+          "delay": 81.02739999999903,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 18217.7332,
+          "delay": 82.44409999999698,
+          "bytes": 515
+        },
+        {
+          "deliveredAt": 18317.8174,
+          "delay": 81.49669999999969,
+          "bytes": 10
+        },
+        {
+          "deliveredAt": 18318.8157,
+          "delay": 82.40599999999904,
+          "bytes": 515
+        }
+      ]
+    },
+    {
+      "upstream": [
+        {
+          "deliveredAt": 10980.7464,
+          "delay": 79.27859999999964,
+          "bytes": 1
+        },
+        {
+          "deliveredAt": 11351.2137,
+          "delay": 79.66430000000037,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11353.133,
+          "delay": 81.51829999999973,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11361.0211,
+          "delay": 76.14979999999923,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11406.557,
+          "delay": 84.24620000000141,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11447.579,
+          "delay": 106.76900000000023,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11504.8802,
+          "delay": 89.07469999999921,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11618.979,
+          "delay": 105.23689999999988,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11620.0022,
+          "delay": 106.21680000000015,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11624.3949,
+          "delay": 110.24479999999858,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11630.3708,
+          "delay": 93.8119999999999,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11671.6699,
+          "delay": 120.33440000000155,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11719.1078,
+          "delay": 85.33170000000064,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11764.639,
+          "delay": 78.15029999999933,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11766.0509,
+          "delay": 79.51699999999983,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11812.8036,
+          "delay": 105.54190000000017,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11817.4808,
+          "delay": 87.02520000000004,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11837.6427,
+          "delay": 92.79320000000007,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11898.8616,
+          "delay": 76.81780000000072,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11921.0312,
+          "delay": 98.8109999999997,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 11985.0975,
+          "delay": 127.22170000000006,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12117.2544,
+          "delay": 119.59039999999914,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12119.0658,
+          "delay": 121.35020000000077,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12150.8057,
+          "delay": 102.30080000000089,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12152.5448,
+          "delay": 103.89599999999882,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12202.6441,
+          "delay": 120.7497999999996,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12226.3139,
+          "delay": 93.78929999999855,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12233.0118,
+          "delay": 99.04290000000037,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12249.5783,
+          "delay": 78.50039999999899,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12302.7616,
+          "delay": 88.79880000000048,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12303.71,
+          "delay": 89.58539999999994,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12319.2615,
+          "delay": 84.09460000000036,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12337.9658,
+          "delay": 83.73170000000027,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12372.3055,
+          "delay": 89.77540000000045,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12460.0263,
+          "delay": 77.36299999999937,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12460.666,
+          "delay": 77.98239999999896,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12469.414,
+          "delay": 80.17010000000118,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12510.8892,
+          "delay": 85.51330000000053,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12535.9261,
+          "delay": 97.38990000000013,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12549.563,
+          "delay": 83.26749999999993,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12615.2476,
+          "delay": 76.64120000000003,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12632.5967,
+          "delay": 79.14099999999962,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12653.8539,
+          "delay": 84.03700000000026,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12679.6037,
+          "delay": 79.15070000000014,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12725.8599,
+          "delay": 79.20399999999972,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12786.3692,
+          "delay": 102.7568999999985,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12787.3044,
+          "delay": 88.65660000000025,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12809.3407,
+          "delay": 78.27400000000125,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12878.1909,
+          "delay": 82.04700000000048,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12883.8465,
+          "delay": 76.20719999999892,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12929.1167,
+          "delay": 84.90830000000096,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12964.1119,
+          "delay": 78.03869999999915,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 12990.1136,
+          "delay": 76.19990000000143,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13030.4115,
+          "delay": 86.51840000000084,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13061.7116,
+          "delay": 86.03930000000037,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13116.0737,
+          "delay": 114.88090000000011,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13149.1664,
+          "delay": 111.57129999999961,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13204.3173,
+          "delay": 79.46900000000096,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13252.4518,
+          "delay": 86.26800000000003,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13295.6324,
+          "delay": 83.01649999999972,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13300.0227,
+          "delay": 79.28169999999955,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13321.1361,
+          "delay": 86.6283999999996,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13346.3126,
+          "delay": 82.02639999999883,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13382.7096,
+          "delay": 102.23509999999987,
+          "bytes": 137
+        },
+        {
+          "deliveredAt": 13439.7057,
+          "delay": 78.17060000000129,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13440.6139,
+          "delay": 79.00970000000052,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13491.8218,
+          "delay": 93.11679999999978,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13496.8618,
+          "delay": 91.21169999999984,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13531.0837,
+          "delay": 85.89929999999913,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13570.1441,
+          "delay": 92.16029999999955,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13590.3749,
+          "delay": 81.28900000000067,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13613.3173,
+          "delay": 77.60570000000007,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13680.5726,
+          "delay": 85.11759999999958,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13699.1386,
+          "delay": 86.88470000000052,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13732.2921,
+          "delay": 98.5625,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13807.2773,
+          "delay": 79.11340000000018,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13813.2261,
+          "delay": 77.51499999999942,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13831.2054,
+          "delay": 77.56840000000011,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13858.968,
+          "delay": 79.40880000000107,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13889.1559,
+          "delay": 79.58809999999903,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13918.5826,
+          "delay": 75.82920000000013,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13959.4773,
+          "delay": 79.25540000000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 13977.5866,
+          "delay": 76.22160000000076,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14010.3453,
+          "delay": 74.95740000000114,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14041.9108,
+          "delay": 78.83169999999882,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14080.6813,
+          "delay": 80.71739999999954,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14100.1997,
+          "delay": 76.29829999999856,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14136.0152,
+          "delay": 75.28759999999966,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14179.7666,
+          "delay": 80.75990000000093,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14216.2268,
+          "delay": 74.6200000000008,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14245.2777,
+          "delay": 75.58370000000104,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14281.865,
+          "delay": 78.52169999999933,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14307.0972,
+          "delay": 75.53290000000015,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14355.6849,
+          "delay": 82.88819999999942,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14376.272,
+          "delay": 74.5554000000011,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14408.7872,
+          "delay": 83.53340000000026,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14464.1601,
+          "delay": 87.92009999999937,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14498.9874,
+          "delay": 83.13889999999992,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14526.1509,
+          "delay": 84.02430000000095,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14558.2736,
+          "delay": 84.22500000000036,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14593.9263,
+          "delay": 74.81189999999879,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14624.9306,
+          "delay": 91.10739999999896,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14653.8283,
+          "delay": 81.68919999999889,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14668.1134,
+          "delay": 77.14379999999983,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14723.1673,
+          "delay": 84.11139999999978,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14738.9416,
+          "delay": 75.61529999999948,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14779.7998,
+          "delay": 78.29020000000128,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14820.5087,
+          "delay": 88.25600000000122,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14870.1755,
+          "delay": 87.9405999999999,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14889.0196,
+          "delay": 76.11179999999877,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14927.2074,
+          "delay": 84.65139999999883,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14965.0687,
+          "delay": 84.65049999999974,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 14982.9035,
+          "delay": 77.87460000000101,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15029.5307,
+          "delay": 89.04689999999937,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15052.5503,
+          "delay": 74.56510000000162,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15071.2423,
+          "delay": 74.9336000000003,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15118.9906,
+          "delay": 77.1263999999992,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15138.9074,
+          "delay": 78.99649999999929,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15176.4775,
+          "delay": 80.21530000000166,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15231.4869,
+          "delay": 95.9390999999996,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15245.3906,
+          "delay": 82.51120000000083,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15307.528,
+          "delay": 76.65200000000004,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15327.6924,
+          "delay": 80.17779999999948,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15354.498,
+          "delay": 80.03559999999925,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15378.2186,
+          "delay": 74.3682000000008,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15421.6939,
+          "delay": 76.10519999999997,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15445.9972,
+          "delay": 75.46409999999923,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15483.0126,
+          "delay": 76.79320000000007,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15514.0856,
+          "delay": 75.17180000000008,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15547.1494,
+          "delay": 76.65110000000095,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15576.1268,
+          "delay": 82.66059999999925,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15609.3801,
+          "delay": 74.24439999999959,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15643.0204,
+          "delay": 84.18319999999949,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15674.5681,
+          "delay": 79.71529999999984,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15704.0198,
+          "delay": 77.82049999999981,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15759.8219,
+          "delay": 74.70260000000053,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15797.301,
+          "delay": 87.97569999999905,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15829.4259,
+          "delay": 90.95870000000104,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15846.9415,
+          "delay": 77.65400000000045,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15894.1798,
+          "delay": 88.70499999999993,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15923.6357,
+          "delay": 84.0497000000014,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15942.1157,
+          "delay": 81.40930000000117,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 15987.6045,
+          "delay": 85.97979999999916,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16004.4061,
+          "delay": 76.1260999999995,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16035.3962,
+          "delay": 75.53529999999955,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16095.3675,
+          "delay": 90.02170000000115,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16126.7373,
+          "delay": 90.3112000000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16157.1177,
+          "delay": 88.3083000000006,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16189.7764,
+          "delay": 87.92330000000038,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16211.9622,
+          "delay": 76.71910000000025,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16248.2974,
+          "delay": 78.8701000000001,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16298.5678,
+          "delay": 86.64950000000135,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16333.5421,
+          "delay": 77.32920000000013,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16340.7374,
+          "delay": 75.07669999999962,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16393.8916,
+          "delay": 90.16899999999987,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16451.3774,
+          "delay": 115.40760000000046,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16453.2312,
+          "delay": 87.11929999999847,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16539.7455,
+          "delay": 89.71329999999944,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16556.0424,
+          "delay": 78.37159999999858,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16561.3619,
+          "delay": 74.73790000000008,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16585.6769,
+          "delay": 81.56979999999749,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16628.6157,
+          "delay": 76.92839999999705,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16658.3294,
+          "delay": 83.61809999999969,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16690.8126,
+          "delay": 89.63010000000213,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16719.8073,
+          "delay": 84.88479999999981,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16737.4891,
+          "delay": 75.57129999999961,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16816.7257,
+          "delay": 77.9351999999999,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16818.2223,
+          "delay": 79.40080000000307,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16844.702,
+          "delay": 76.52670000000217,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16877.6843,
+          "delay": 83.57050000000163,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16921.7629,
+          "delay": 88.94680000000153,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16935.5364,
+          "delay": 77.14700000000084,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 16982.8291,
+          "delay": 87.36249999999927,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17003.878,
+          "delay": 77.89979999999923,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17046.5943,
+          "delay": 80.47070000000167,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17084.6035,
+          "delay": 78.44050000000061,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17105.863,
+          "delay": 74.78680000000168,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17151.0404,
+          "delay": 84.00430000000051,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17182.7415,
+          "delay": 79.65740000000005,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17208.9838,
+          "delay": 81.51590000000215,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17251.5249,
+          "delay": 85.59200000000055,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17280.9444,
+          "delay": 75.4926000000014,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17315.3173,
+          "delay": 77.87119999999777,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17346.7528,
+          "delay": 77.24629999999888,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17391.7426,
+          "delay": 83.71320000000196,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17430.0586,
+          "delay": 81.51650000000154,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17452.6982,
+          "delay": 87.83519999999771,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17474.6409,
+          "delay": 75.34769999999844,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17508.0297,
+          "delay": 76.5031999999992,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17547.4771,
+          "delay": 84.25149999999849,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17582.1969,
+          "delay": 82.89749999999913,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17607.5309,
+          "delay": 83.31130000000121,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17641.7957,
+          "delay": 78.80719999999928,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17696.934,
+          "delay": 76.22260000000097,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17735.1994,
+          "delay": 88.95530000000144,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17738.4778,
+          "delay": 77.42429999999877,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17768.5782,
+          "delay": 75.28600000000006,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17816.0293,
+          "delay": 76.70889999999781,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17844.3687,
+          "delay": 74.75799999999799,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17889.8194,
+          "delay": 89.02649999999994,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17909.0705,
+          "delay": 78.7452000000012,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17940.0415,
+          "delay": 77.1987999999983,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 17979.0964,
+          "delay": 77.34659999999712,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18005.3046,
+          "delay": 82.58369999999923,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18044.9712,
+          "delay": 82.78129999999874,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18095.8135,
+          "delay": 77.34140000000116,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18115.6098,
+          "delay": 86.07099999999991,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18155.1308,
+          "delay": 75.80179999999746,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18174.2865,
+          "delay": 75.69509999999718,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18218.699,
+          "delay": 83.25870000000214,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18244.6438,
+          "delay": 77.90270000000237,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18279.4647,
+          "delay": 83.27649999999994,
+          "bytes": 138
+        },
+        {
+          "deliveredAt": 18312.6154,
+          "delay": 76.72079999999914,
+          "bytes": 138
+        }
+      ],
+      "downstream": [
+        {
+          "deliveredAt": 10884.9802,
+          "delay": 77.19490000000042,
+          "bytes": 19
+        },
+        {
+          "deliveredAt": 11069.7546,
+          "delay": 76.54709999999977,
+          "bytes": 1936
+        },
+        {
+          "deliveredAt": 11073.8164,
+          "delay": 77.14910000000054,
+          "bytes": 185
+        },
+        {
+          "deliveredAt": 11119.3103,
+          "delay": 80.42779999999948,
+          "bytes": 148
+        },
+        {
+          "deliveredAt": 11121.213,
+          "delay": 82.26389999999992,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 11122.06,
+          "delay": 83.0713999999989,
+          "bytes": 372
+        },
+        {
+          "deliveredAt": 11122.9127,
+          "delay": 83.88250000000153,
+          "bytes": 431
+        },
+        {
+          "deliveredAt": 11123.5606,
+          "delay": 84.02289999999994,
+          "bytes": 245
+        },
+        {
+          "deliveredAt": 11234.418,
+          "delay": 78.34619999999995,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 11237.3294,
+          "delay": 81.14630000000034,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 11364.8873,
+          "delay": 79.18870000000061,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 11366.5892,
+          "delay": 80.82530000000042,
+          "bytes": 504
+        },
+        {
+          "deliveredAt": 11503.3484,
+          "delay": 87.56410000000142,
+          "bytes": 116
+        },
+        {
+          "deliveredAt": 11557.5022,
+          "delay": 85.15850000000137,
+          "bytes": 505
+        },
+        {
+          "deliveredAt": 11622.8939,
+          "delay": 108.8192999999992,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 11625.1745,
+          "delay": 110.97289999999884,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 11720.9689,
+          "delay": 87.01289999999972,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 11763.8373,
+          "delay": 77.37469999999848,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 11818.0258,
+          "delay": 87.5028999999995,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 11818.5358,
+          "delay": 87.97899999999936,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 11967.0016,
+          "delay": 111.1859000000004,
+          "bytes": 133
+        },
+        {
+          "deliveredAt": 11984.2551,
+          "delay": 127.72160000000076,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12151.7932,
+          "delay": 103.16730000000098,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 12165.669,
+          "delay": 116.59879999999976,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12230.6699,
+          "delay": 96.77320000000145,
+          "bytes": 116
+        },
+        {
+          "deliveredAt": 12248.3923,
+          "delay": 77.94390000000021,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12320.7186,
+          "delay": 85.32220000000052,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 12322.763,
+          "delay": 87.28120000000126,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12459.1118,
+          "delay": 76.49589999999989,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 12462.572,
+          "delay": 78.80949999999939,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12517.4423,
+          "delay": 91.84300000000076,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 12518.8978,
+          "delay": 83.89500000000044,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12649.1315,
+          "delay": 81.3780999999999,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 12650.5361,
+          "delay": 82.73649999999907,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12736.5285,
+          "delay": 76.65290000000095,
+          "bytes": 150
+        },
+        {
+          "deliveredAt": 12784.7629,
+          "delay": 108.42410000000018,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12873.1164,
+          "delay": 83.01770000000033,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 12876.124,
+          "delay": 85.7546999999995,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 12930.0937,
+          "delay": 76.44830000000002,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 12937.0364,
+          "delay": 81.23090000000047,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13066.6188,
+          "delay": 90.51389999999992,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 13067.3759,
+          "delay": 90.04989999999998,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13253.068,
+          "delay": 86.82099999999991,
+          "bytes": 125
+        },
+        {
+          "deliveredAt": 13259.9859,
+          "delay": 93.64580000000024,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13348.2477,
+          "delay": 83.11689999999908,
+          "bytes": 140
+        },
+        {
+          "deliveredAt": 13351.2726,
+          "delay": 86.03900000000067,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13470.0071,
+          "delay": 84.00320000000102,
+          "bytes": 127
+        },
+        {
+          "deliveredAt": 13476.0738,
+          "delay": 89.3716000000004,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13561.2172,
+          "delay": 83.44999999999891,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 13569.4041,
+          "delay": 91.55500000000029,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13681.8291,
+          "delay": 84.85339999999997,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 13683.0149,
+          "delay": 85.92950000000019,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13768.2241,
+          "delay": 78.46529999999984,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 13777.393,
+          "delay": 87.44750000000022,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13867.1215,
+          "delay": 76.04149999999936,
+          "bytes": 139
+        },
+        {
+          "deliveredAt": 13876.7027,
+          "delay": 85.24649999999929,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 13960.2266,
+          "delay": 79.91179999999986,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 13961.7267,
+          "delay": 81.34709999999905,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14055.754,
+          "delay": 75.06919999999991,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 14059.3428,
+          "delay": 74.9273000000012,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14172.7755,
+          "delay": 76.90810000000056,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 14177.0237,
+          "delay": 80.72559999999976,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14275.178,
+          "delay": 76.1280999999999,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 14279.7419,
+          "delay": 80.29390000000058,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14378.5161,
+          "delay": 76.54480000000149,
+          "bytes": 178
+        },
+        {
+          "deliveredAt": 14384.7408,
+          "delay": 75.6273999999994,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14496.6339,
+          "delay": 90.97800000000097,
+          "bytes": 158
+        },
+        {
+          "deliveredAt": 14497.8047,
+          "delay": 85.22240000000056,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14596.5961,
+          "delay": 77.31970000000001,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 14597.7383,
+          "delay": 78.41270000000077,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14701.5299,
+          "delay": 74.39359999999942,
+          "bytes": 120
+        },
+        {
+          "deliveredAt": 14705.3279,
+          "delay": 78.07730000000083,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14710.6674,
+          "delay": 77.59660000000076,
+          "bytes": 329
+        },
+        {
+          "deliveredAt": 14807.0817,
+          "delay": 81.66640000000007,
+          "bytes": 115
+        },
+        {
+          "deliveredAt": 14808.9596,
+          "delay": 83.33239999999932,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 14810.5289,
+          "delay": 84.84549999999945,
+          "bytes": 229
+        },
+        {
+          "deliveredAt": 14919.0774,
+          "delay": 79.79999999999927,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 14919.7775,
+          "delay": 80.46199999999953,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 15030.4625,
+          "delay": 89.18609999999899,
+          "bytes": 106
+        },
+        {
+          "deliveredAt": 15030.886,
+          "delay": 89.56000000000131,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 15124.4249,
+          "delay": 76.1880000000001,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 15126.3502,
+          "delay": 77.76880000000165,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 15242.9856,
+          "delay": 84.0020999999997,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15243.8956,
+          "delay": 84.65140000000065,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 15328.2487,
+          "delay": 80.6864999999998,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15335.0056,
+          "delay": 78.21789999999964,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 15426.5109,
+          "delay": 75.87829999999849,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 15431.1387,
+          "delay": 79.64379999999983,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 15521.4046,
+          "delay": 76.08729999999923,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 15522.0041,
+          "delay": 76.64990000000034,
+          "bytes": 506
+        },
+        {
+          "deliveredAt": 15639.4665,
+          "delay": 85.16979999999967,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15642.1025,
+          "delay": 87.70530000000144,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 15736.7635,
+          "delay": 79.48339999999916,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 15742.93,
+          "delay": 79.50630000000092,
+          "bytes": 508
+        },
+        {
+          "deliveredAt": 15834.704,
+          "delay": 78.39699999999903,
+          "bytes": 134
+        },
+        {
+          "deliveredAt": 15835.7151,
+          "delay": 79.10699999999997,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 15837.6197,
+          "delay": 78.43549999999959,
+          "bytes": 225
+        },
+        {
+          "deliveredAt": 15940.0042,
+          "delay": 80.32790000000023,
+          "bytes": 88
+        },
+        {
+          "deliveredAt": 15941.502,
+          "delay": 81.73689999999988,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16038.4751,
+          "delay": 75.95629999999983,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 16040.0939,
+          "delay": 77.5098999999991,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16158.5532,
+          "delay": 86.48700000000099,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 16159.6395,
+          "delay": 87.50199999999859,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16254.3787,
+          "delay": 80.13869999999952,
+          "bytes": 98
+        },
+        {
+          "deliveredAt": 16254.8343,
+          "delay": 80.52570000000014,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16352.7785,
+          "delay": 79.929900000001,
+          "bytes": 150
+        },
+        {
+          "deliveredAt": 16353.4929,
+          "delay": 78.70739999999932,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16537.3501,
+          "delay": 89.55619999999908,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 16538.4753,
+          "delay": 88.80309999999736,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16567.4696,
+          "delay": 75.83859999999913,
+          "bytes": 124
+        },
+        {
+          "deliveredAt": 16568.8448,
+          "delay": 77.14059999999881,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16665.5645,
+          "delay": 75.57480000000214,
+          "bytes": 140
+        },
+        {
+          "deliveredAt": 16666.9868,
+          "delay": 76.9409999999989,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16814.0083,
+          "delay": 85.88270000000193,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 16819.0914,
+          "delay": 78.21440000000075,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16876.3371,
+          "delay": 83.29750000000058,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 16878.635,
+          "delay": 84.46879999999874,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 16983.9331,
+          "delay": 85.00859999999739,
+          "bytes": 116
+        },
+        {
+          "deliveredAt": 16985.6327,
+          "delay": 86.65829999999914,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17084.0282,
+          "delay": 77.89180000000124,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 17085.0519,
+          "delay": 78.84919999999693,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17188.2684,
+          "delay": 81.02909999999974,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 17189.1761,
+          "delay": 81.8208999999988,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17292.3943,
+          "delay": 74.32730000000083,
+          "bytes": 116
+        },
+        {
+          "deliveredAt": 17293.478,
+          "delay": 75.35339999999997,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17390.5652,
+          "delay": 82.57159999999931,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 17392.4071,
+          "delay": 82.33230000000185,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17496.918,
+          "delay": 86.79030000000057,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 17497.8804,
+          "delay": 85.42849999999817,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17605.3726,
+          "delay": 83.49049999999988,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 17606.5759,
+          "delay": 84.60220000000118,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17700.2286,
+          "delay": 76.73170000000027,
+          "bytes": 154
+        },
+        {
+          "deliveredAt": 17700.9863,
+          "delay": 77.33420000000115,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17798.8425,
+          "delay": 79.91439999999784,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 17799.7286,
+          "delay": 80.67900000000009,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 17900.0198,
+          "delay": 78.8933999999972,
+          "bytes": 123
+        },
+        {
+          "deliveredAt": 17900.5449,
+          "delay": 79.38669999999911,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 18003.6267,
+          "delay": 83.18189999999959,
+          "bytes": 118
+        },
+        {
+          "deliveredAt": 18004.5986,
+          "delay": 84.11390000000029,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 18114.6911,
+          "delay": 85.19080000000031,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 18116.2278,
+          "delay": 86.65179999999964,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 18219.1294,
+          "delay": 83.65020000000004,
+          "bytes": 117
+        },
+        {
+          "deliveredAt": 18219.5688,
+          "delay": 84.05260000000271,
+          "bytes": 510
+        },
+        {
+          "deliveredAt": 18319.3745,
+          "delay": 82.91630000000077,
+          "bytes": 109
+        },
+        {
+          "deliveredAt": 18319.8565,
+          "delay": 83.36250000000291,
+          "bytes": 510
+        }
+      ]
+    }
+  ],
+  "resourceReuse": {
+    "bitmaps": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "field",
+      "parallax",
+      "parallax",
+      "parallax",
+      "parallax",
+      "slash-02",
+      "terrain",
+      "training-sword"
+    ],
+    "textures": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "field",
+      "parallax",
+      "parallax",
+      "parallax",
+      "parallax",
+      "slash-02",
+      "terrain",
+      "training-sword"
+    ]
+  },
+  "transfer": {
+    "map": "Village",
+    "mapEpoch": 1,
+    "reconnectedToSameRoom": true,
+    "staleFeedback": 0
+  }
+}

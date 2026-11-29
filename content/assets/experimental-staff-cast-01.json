@@ -1,0 +1,898 @@
+{
+  "schemaVersion": 1,
+  "atlases": [
+    {
+      "id": "thorn-staff-01-atlas",
+      "type": "atlas",
+      "source": "images/thorn-staff-01.png",
+      "output": "game-assets/thorn-staff-01-atlas.png",
+      "sha256": "41a03db6d4b590ea9ae49a41f9ee5b47b904fdc0bead2c95827d133e6e19e50f",
+      "width": 325,
+      "height": 76,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma \u00b7 Thorn Staff 01",
+        "evidence": "provenance/staff-cast-01.md",
+        "generator": "derive-staff-cast-01.py"
+      },
+      "sprites": [
+        {
+          "id": "thorn-staff-01",
+          "type": "player",
+          "renderWidth": 100,
+          "renderHeight": 22,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 2,
+                  "width": 321,
+                  "height": 72
+                }
+              ]
+            }
+          },
+          "weaponAppearance": {
+            "appearanceId": "thorn-staff-01",
+            "label": "Thorn Staff 01",
+            "attachment": "mainHand",
+            "poseSetId": "beginner",
+            "poseVersion": 1,
+            "defaultSlot": "weaponBack",
+            "lengthWorldUnits": 100,
+            "defaultLengthWorldUnits": 100,
+            "staff": {
+              "nativeAxis": "+X",
+              "gripPx": {
+                "x": 234.785575,
+                "y": 41.481481
+              },
+              "bottomPx": {
+                "x": 0.467836,
+                "y": 41.481481
+              },
+              "castOriginPx": {
+                "x": 277.426901,
+                "y": 39.766082
+              },
+              "silhouettePx": [
+                {
+                  "x": 0,
+                  "y": 40
+                },
+                {
+                  "x": 6,
+                  "y": 35
+                },
+                {
+                  "x": 22,
+                  "y": 32
+                },
+                {
+                  "x": 300,
+                  "y": 0
+                },
+                {
+                  "x": 301,
+                  "y": 0
+                },
+                {
+                  "x": 302,
+                  "y": 1
+                },
+                {
+                  "x": 318,
+                  "y": 19
+                },
+                {
+                  "x": 321,
+                  "y": 32
+                },
+                {
+                  "x": 321,
+                  "y": 42
+                },
+                {
+                  "x": 320,
+                  "y": 43
+                },
+                {
+                  "x": 285,
+                  "y": 70
+                },
+                {
+                  "x": 283,
+                  "y": 71
+                },
+                {
+                  "x": 279,
+                  "y": 71
+                },
+                {
+                  "x": 22,
+                  "y": 51
+                },
+                {
+                  "x": 6,
+                  "y": 48
+                },
+                {
+                  "x": 0,
+                  "y": 43
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "beginner-staff-cast-01-atlas",
+      "type": "atlas",
+      "source": "images/beginner-staff-cast-01.png",
+      "output": "game-assets/beginner-staff-cast-01-atlas.png",
+      "sha256": "09b20c661bfee9a8eaa96265c799ff6a08baff4dcc480b6d6177f14f0b5168cc",
+      "width": 894,
+      "height": 796,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma \u00b7 Beginner Staff Cast 01",
+        "evidence": "provenance/staff-cast-01.md",
+        "generator": "derive-staff-cast-01.py"
+      },
+      "sprites": [
+        {
+          "id": "beginner-staff-cast-01-f0-base-body",
+          "type": "player",
+          "renderWidth": 60,
+          "renderHeight": 81,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 2,
+                  "width": 191,
+                  "height": 260
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f0-source-body",
+          "type": "player",
+          "renderWidth": 60,
+          "renderHeight": 81,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 199,
+                  "y": 2,
+                  "width": 191,
+                  "height": 260
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f0-head",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 47,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 396,
+                  "y": 2,
+                  "width": 168,
+                  "height": 150
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f0-far-arm",
+          "type": "player",
+          "renderWidth": 12,
+          "renderHeight": 19,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 570,
+                  "y": 2,
+                  "width": 40,
+                  "height": 62
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f0-far-leg",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 16,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 616,
+                  "y": 2,
+                  "width": 44,
+                  "height": 52
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f0-near-leg",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 16,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 666,
+                  "y": 2,
+                  "width": 46,
+                  "height": 52
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f0-torso",
+          "type": "player",
+          "renderWidth": 22,
+          "renderHeight": 21,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 718,
+                  "y": 2,
+                  "width": 70,
+                  "height": 68
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f0-near-arm",
+          "type": "player",
+          "renderWidth": 29,
+          "renderHeight": 31,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 794,
+                  "y": 2,
+                  "width": 93,
+                  "height": 99
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-base-body",
+          "type": "player",
+          "renderWidth": 54,
+          "renderHeight": 81,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 268,
+                  "width": 172,
+                  "height": 260
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-source-body",
+          "type": "player",
+          "renderWidth": 54,
+          "renderHeight": 81,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 180,
+                  "y": 268,
+                  "width": 172,
+                  "height": 260
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-head",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 47,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 358,
+                  "y": 268,
+                  "width": 168,
+                  "height": 150
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-far-arm",
+          "type": "player",
+          "renderWidth": 21,
+          "renderHeight": 20,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 532,
+                  "y": 268,
+                  "width": 68,
+                  "height": 64
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-far-leg",
+          "type": "player",
+          "renderWidth": 15,
+          "renderHeight": 17,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 606,
+                  "y": 268,
+                  "width": 47,
+                  "height": 54
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-near-leg",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 16,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 659,
+                  "y": 268,
+                  "width": 46,
+                  "height": 52
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-torso",
+          "type": "player",
+          "renderWidth": 22,
+          "renderHeight": 21,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 711,
+                  "y": 268,
+                  "width": 70,
+                  "height": 68
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f1-near-arm",
+          "type": "player",
+          "renderWidth": 32,
+          "renderHeight": 21,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 787,
+                  "y": 268,
+                  "width": 103,
+                  "height": 68
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-base-body",
+          "type": "player",
+          "renderWidth": 54,
+          "renderHeight": 81,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 534,
+                  "width": 172,
+                  "height": 260
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-source-body",
+          "type": "player",
+          "renderWidth": 54,
+          "renderHeight": 81,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 180,
+                  "y": 534,
+                  "width": 172,
+                  "height": 260
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-head",
+          "type": "player",
+          "renderWidth": 52,
+          "renderHeight": 47,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 358,
+                  "y": 534,
+                  "width": 168,
+                  "height": 150
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-far-arm",
+          "type": "player",
+          "renderWidth": 12,
+          "renderHeight": 19,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 532,
+                  "y": 534,
+                  "width": 40,
+                  "height": 62
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-far-leg",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 16,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 578,
+                  "y": 534,
+                  "width": 44,
+                  "height": 52
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-near-leg",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 16,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 628,
+                  "y": 534,
+                  "width": 46,
+                  "height": 52
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-torso",
+          "type": "player",
+          "renderWidth": 22,
+          "renderHeight": 21,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 680,
+                  "y": 534,
+                  "width": 70,
+                  "height": 68
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-staff-cast-01-f2-near-arm",
+          "type": "player",
+          "renderWidth": 14,
+          "renderHeight": 20,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 756,
+                  "y": 534,
+                  "width": 46,
+                  "height": 63
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "staffCastPose": {
+        "weaponAppearanceId": "thorn-staff-01",
+        "originalSizePx": {
+          "width": 384,
+          "height": 384
+        },
+        "pivotPx": {
+          "x": 192,
+          "y": 320
+        },
+        "sourceFacing": "left",
+        "worldUnitsPerPixel": 0.3125,
+        "sourceFps": 3.0,
+        "frames": [
+          {
+            "index": 0,
+            "mainHand": {
+              "x": 300,
+              "y": 140,
+              "rotationDeg": -74
+            },
+            "slot": "weaponBack",
+            "name": "Windup",
+            "duration": 1.0,
+            "layers": {
+              "baseBody": {
+                "spriteId": "beginner-staff-cast-01-f0-base-body",
+                "offsetPx": {
+                  "x": 112,
+                  "y": 62
+                }
+              },
+              "sourceBody": {
+                "spriteId": "beginner-staff-cast-01-f0-source-body",
+                "offsetPx": {
+                  "x": 112,
+                  "y": 62
+                }
+              },
+              "head": {
+                "spriteId": "beginner-staff-cast-01-f0-head",
+                "offsetPx": {
+                  "x": 114,
+                  "y": 64
+                }
+              },
+              "farArm": {
+                "spriteId": "beginner-staff-cast-01-f0-far-arm",
+                "offsetPx": {
+                  "x": 140,
+                  "y": 212
+                }
+              },
+              "farLeg": {
+                "spriteId": "beginner-staff-cast-01-f0-far-leg",
+                "offsetPx": {
+                  "x": 147,
+                  "y": 268
+                }
+              },
+              "nearLeg": {
+                "spriteId": "beginner-staff-cast-01-f0-near-leg",
+                "offsetPx": {
+                  "x": 191,
+                  "y": 268
+                }
+              },
+              "torso": {
+                "spriteId": "beginner-staff-cast-01-f0-torso",
+                "offsetPx": {
+                  "x": 169,
+                  "y": 208
+                }
+              },
+              "nearArm": {
+                "spriteId": "beginner-staff-cast-01-f0-near-arm",
+                "offsetPx": {
+                  "x": 208,
+                  "y": 176
+                }
+              }
+            },
+            "drawOrder": [
+              "backHair",
+              "head",
+              "farArm",
+              "farLeg",
+              "nearLeg",
+              "torso",
+              "face",
+              "frontHair",
+              "weaponFront",
+              "weaponBack",
+              "nearArm"
+            ]
+          },
+          {
+            "index": 1,
+            "mainHand": {
+              "x": 79,
+              "y": 205,
+              "rotationDeg": -160
+            },
+            "slot": "weaponBack",
+            "name": "Release",
+            "duration": 1.0,
+            "layers": {
+              "baseBody": {
+                "spriteId": "beginner-staff-cast-01-f1-base-body",
+                "offsetPx": {
+                  "x": 109,
+                  "y": 62
+                }
+              },
+              "sourceBody": {
+                "spriteId": "beginner-staff-cast-01-f1-source-body",
+                "offsetPx": {
+                  "x": 109,
+                  "y": 62
+                }
+              },
+              "head": {
+                "spriteId": "beginner-staff-cast-01-f1-head",
+                "offsetPx": {
+                  "x": 111,
+                  "y": 64
+                }
+              },
+              "farArm": {
+                "spriteId": "beginner-staff-cast-01-f1-far-arm",
+                "offsetPx": {
+                  "x": 148,
+                  "y": 210
+                }
+              },
+              "farLeg": {
+                "spriteId": "beginner-staff-cast-01-f1-far-leg",
+                "offsetPx": {
+                  "x": 147,
+                  "y": 266
+                }
+              },
+              "nearLeg": {
+                "spriteId": "beginner-staff-cast-01-f1-near-leg",
+                "offsetPx": {
+                  "x": 191,
+                  "y": 268
+                }
+              },
+              "torso": {
+                "spriteId": "beginner-staff-cast-01-f1-torso",
+                "offsetPx": {
+                  "x": 169,
+                  "y": 208
+                }
+              },
+              "nearArm": {
+                "spriteId": "beginner-staff-cast-01-f1-near-arm",
+                "offsetPx": {
+                  "x": 119,
+                  "y": 207
+                }
+              }
+            },
+            "drawOrder": [
+              "backHair",
+              "head",
+              "farArm",
+              "farLeg",
+              "nearLeg",
+              "torso",
+              "face",
+              "frontHair",
+              "weaponFront",
+              "weaponBack",
+              "nearArm"
+            ]
+          },
+          {
+            "index": 2,
+            "mainHand": {
+              "x": 167,
+              "y": 230,
+              "rotationDeg": -156
+            },
+            "slot": "weaponBack",
+            "name": "Recovery",
+            "duration": 1.0,
+            "layers": {
+              "baseBody": {
+                "spriteId": "beginner-staff-cast-01-f2-base-body",
+                "offsetPx": {
+                  "x": 112,
+                  "y": 62
+                }
+              },
+              "sourceBody": {
+                "spriteId": "beginner-staff-cast-01-f2-source-body",
+                "offsetPx": {
+                  "x": 112,
+                  "y": 62
+                }
+              },
+              "head": {
+                "spriteId": "beginner-staff-cast-01-f2-head",
+                "offsetPx": {
+                  "x": 114,
+                  "y": 64
+                }
+              },
+              "farArm": {
+                "spriteId": "beginner-staff-cast-01-f2-far-arm",
+                "offsetPx": {
+                  "x": 140,
+                  "y": 212
+                }
+              },
+              "farLeg": {
+                "spriteId": "beginner-staff-cast-01-f2-far-leg",
+                "offsetPx": {
+                  "x": 147,
+                  "y": 268
+                }
+              },
+              "nearLeg": {
+                "spriteId": "beginner-staff-cast-01-f2-near-leg",
+                "offsetPx": {
+                  "x": 191,
+                  "y": 268
+                }
+              },
+              "torso": {
+                "spriteId": "beginner-staff-cast-01-f2-torso",
+                "offsetPx": {
+                  "x": 169,
+                  "y": 208
+                }
+              },
+              "nearArm": {
+                "spriteId": "beginner-staff-cast-01-f2-near-arm",
+                "offsetPx": {
+                  "x": 208,
+                  "y": 211
+                }
+              }
+            },
+            "drawOrder": [
+              "backHair",
+              "head",
+              "farArm",
+              "farLeg",
+              "nearLeg",
+              "torso",
+              "face",
+              "frontHair",
+              "weaponFront",
+              "weaponBack",
+              "nearArm"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

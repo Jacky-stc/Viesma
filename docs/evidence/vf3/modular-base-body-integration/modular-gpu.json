@@ -1,0 +1,435 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "comparison": [
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 0,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 1,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 2,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 3,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 0,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 1,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 2,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "black",
+      "background": 0,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 3,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 0,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 1,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 2,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 0.625,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 3,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 0,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 1,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 2,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    },
+    {
+      "name": "white",
+      "background": 16777215,
+      "scale": 1.25,
+      "x": 205.25,
+      "y": 364.375,
+      "index": 3,
+      "changed": 0,
+      "max": 0,
+      "aboveOne": 0
+    }
+  ],
+  "mirror": {
+    "changed": 0,
+    "max": 0,
+    "aboveOne": 0
+  },
+  "coverage": [
+    {
+      "name": "far sleeve over far arm",
+      "point": [
+        168,
+        234
+      ],
+      "color": [
+        30,
+        196,
+        243
+      ],
+      "before": [
+        41,
+        25,
+        29
+      ],
+      "after": [
+        31,
+        193,
+        239
+      ]
+    },
+    {
+      "name": "shirt in front of far sleeve overlap",
+      "point": [
+        176,
+        235
+      ],
+      "color": [
+        204,
+        51,
+        146
+      ],
+      "before": [
+        253,
+        253,
+        254
+      ],
+      "after": [
+        204,
+        53,
+        147
+      ]
+    },
+    {
+      "name": "near sleeve over near arm",
+      "point": [
+        221,
+        235
+      ],
+      "color": [
+        80,
+        219,
+        92
+      ],
+      "before": [
+        253,
+        219,
+        217
+      ],
+      "after": [
+        81,
+        219,
+        93
+      ]
+    },
+    {
+      "name": "near arm in front of the shirt",
+      "point": [
+        210,
+        253
+      ],
+      "before": [
+        216,
+        180,
+        181
+      ],
+      "after": [
+        218,
+        180,
+        181
+      ]
+    },
+    {
+      "name": "foremost exposed palm",
+      "point": [
+        239,
+        257
+      ],
+      "before": [
+        251,
+        218,
+        216
+      ],
+      "after": [
+        251,
+        218,
+        216
+      ]
+    },
+    {
+      "name": "far exposed palm",
+      "point": [
+        153,
+        258
+      ],
+      "before": [
+        250,
+        235,
+        231
+      ],
+      "after": [
+        250,
+        235,
+        231
+      ]
+    }
+  ],
+  "originalTree": [
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    }
+  ],
+  "modularTree": [
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "container",
+      "visible": true,
+      "target": [
+        256,
+        420
+      ]
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": false
+    }
+  ],
+  "dressedTree": [
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "container",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "container",
+      "visible": true,
+      "target": [
+        256,
+        420
+      ]
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": true
+    },
+    {
+      "type": "sprite",
+      "visible": false
+    }
+  ]
+}

@@ -1,0 +1,2083 @@
+{
+  "logicalSizePx": [
+    384,
+    384
+  ],
+  "footOriginPx": [
+    192,
+    320
+  ],
+  "worldUnitsPerPixel": 0.3125,
+  "sourceFacing": "left",
+  "visualTimingsTicks": [
+    [
+      4,
+      1,
+      9
+    ],
+    [
+      4,
+      3,
+      7
+    ]
+  ],
+  "frames": [
+    {
+      "name": "windup",
+      "audit": {
+        "alphaHistogram": [
+          1260768,
+          5338,
+          1531,
+          928,
+          869,
+          589,
+          384,
+          303,
+          227,
+          146,
+          116,
+          134,
+          139,
+          107,
+          80,
+          77,
+          59,
+          46,
+          48,
+          54,
+          31,
+          37,
+          39,
+          32,
+          42,
+          41,
+          40,
+          40,
+          46,
+          39,
+          39,
+          32,
+          43,
+          26,
+          26,
+          31,
+          26,
+          27,
+          26,
+          21,
+          22,
+          23,
+          23,
+          21,
+          21,
+          33,
+          29,
+          27,
+          30,
+          29,
+          30,
+          27,
+          29,
+          35,
+          39,
+          31,
+          30,
+          25,
+          32,
+          35,
+          31,
+          37,
+          31,
+          28,
+          37,
+          20,
+          25,
+          27,
+          26,
+          23,
+          28,
+          18,
+          15,
+          26,
+          25,
+          19,
+          34,
+          19,
+          17,
+          28,
+          26,
+          24,
+          15,
+          18,
+          19,
+          23,
+          28,
+          16,
+          27,
+          20,
+          20,
+          18,
+          21,
+          27,
+          19,
+          12,
+          17,
+          24,
+          25,
+          13,
+          24,
+          23,
+          29,
+          21,
+          19,
+          14,
+          19,
+          19,
+          17,
+          15,
+          18,
+          20,
+          18,
+          21,
+          17,
+          22,
+          17,
+          22,
+          17,
+          24,
+          16,
+          20,
+          21,
+          24,
+          18,
+          21,
+          29,
+          26,
+          44,
+          36,
+          35,
+          39,
+          27,
+          35,
+          25,
+          23,
+          20,
+          19,
+          17,
+          19,
+          23,
+          20,
+          21,
+          23,
+          21,
+          18,
+          19,
+          26,
+          16,
+          15,
+          26,
+          16,
+          20,
+          25,
+          21,
+          21,
+          18,
+          29,
+          23,
+          23,
+          25,
+          30,
+          14,
+          17,
+          23,
+          18,
+          24,
+          17,
+          20,
+          30,
+          29,
+          24,
+          28,
+          24,
+          23,
+          16,
+          21,
+          24,
+          29,
+          26,
+          26,
+          27,
+          31,
+          30,
+          22,
+          27,
+          30,
+          19,
+          35,
+          30,
+          30,
+          33,
+          33,
+          18,
+          22,
+          19,
+          24,
+          30,
+          29,
+          28,
+          33,
+          25,
+          24,
+          19,
+          24,
+          36,
+          31,
+          27,
+          31,
+          30,
+          17,
+          39,
+          51,
+          38,
+          34,
+          38,
+          26,
+          34,
+          41,
+          44,
+          44,
+          39,
+          36,
+          42,
+          52,
+          60,
+          40,
+          41,
+          46,
+          43,
+          46,
+          56,
+          53,
+          54,
+          56,
+          60,
+          65,
+          71,
+          77,
+          99,
+          115,
+          169,
+          200,
+          256,
+          382,
+          495,
+          642,
+          875,
+          1020,
+          1465,
+          2336,
+          5036,
+          13758,
+          249170,
+          17696,
+          716
+        ],
+        "alphaNonzeroBoundsPx": [
+          43,
+          19,
+          1218,
+          1254
+        ],
+        "alphaAtLeast16BoundsPx": [
+          370,
+          231,
+          968,
+          1070
+        ],
+        "mainComponentAlphaAtLeast4BoundsPx": [
+          370,
+          231,
+          968,
+          1070
+        ],
+        "cleanBoundsPx": [
+          369,
+          231,
+          969,
+          1071
+        ],
+        "removedNonzeroAlpha": {
+          "1": 4381,
+          "2": 761,
+          "3": 289,
+          "4": 352,
+          "5": 173,
+          "6": 111,
+          "7": 57,
+          "8": 19,
+          "9": 8,
+          "10": 3,
+          "11": 2,
+          "12": 1,
+          "14": 2
+        },
+        "isolatedComponentSizesAtAlpha4": {
+          "1": 33,
+          "2": 16,
+          "3": 5,
+          "4": 7,
+          "5": 1,
+          "6": 6,
+          "7": 3,
+          "9": 3,
+          "10": 2,
+          "11": 1,
+          "12": 1,
+          "13": 2,
+          "16": 1,
+          "19": 1,
+          "26": 1,
+          "28": 1,
+          "32": 1,
+          "33": 1,
+          "39": 1,
+          "40": 1,
+          "44": 1,
+          "52": 1,
+          "133": 1
+        },
+        "isolatedSinglePixelsAtAlpha4": 33,
+        "headBoundsPx": [
+          370,
+          231,
+          850,
+          679
+        ],
+        "headBoundsAlphaThreshold": 16,
+        "neutralHeadBoundsPx": [
+          114,
+          64,
+          282,
+          214
+        ],
+        "sourceFootOriginPx": [
+          650.25,
+          1069
+        ],
+        "sourceSoles": {
+          "near": {
+            "x": 818.5,
+            "y": 1069,
+            "xSpanPx": [
+              767,
+              870
+            ],
+            "contactPixels": 103
+          },
+          "far": {
+            "x": 482.0,
+            "y": 1064,
+            "xSpanPx": [
+              418,
+              546
+            ],
+            "contactPixels": 128
+          }
+        },
+        "landmarkPx": {
+          "torso": {
+            "x": 627,
+            "y": 767
+          },
+          "nearShoulder": {
+            "x": 702,
+            "y": 683
+          },
+          "nearElbow": {
+            "x": 859,
+            "y": 621
+          },
+          "nearWrist": {
+            "x": 912,
+            "y": 539
+          },
+          "mainHand": {
+            "x": 922,
+            "y": 470
+          },
+          "farShoulder": {
+            "x": 556,
+            "y": 709
+          },
+          "farElbow": {
+            "x": 539,
+            "y": 759
+          },
+          "farWrist": {
+            "x": 534,
+            "y": 782
+          },
+          "offHand": {
+            "x": 522,
+            "y": 787
+          },
+          "nearHip": {
+            "x": 695,
+            "y": 848
+          },
+          "nearKnee": {
+            "x": 739,
+            "y": 947
+          },
+          "nearAnkle": {
+            "x": 821,
+            "y": 1011
+          },
+          "farHip": {
+            "x": 576,
+            "y": 852
+          },
+          "farKnee": {
+            "x": 514,
+            "y": 924
+          },
+          "farAnkle": {
+            "x": 487,
+            "y": 1010
+          }
+        },
+        "sourceTorsoShoulderToHipPx": 165.148,
+        "sourceArmSegmentsPx": {
+          "near": [
+            168.799,
+            97.637
+          ],
+          "far": [
+            52.811,
+            23.537
+          ]
+        },
+        "sourceLegSegmentsPx": {
+          "near": [
+            108.337,
+            104.019
+          ],
+          "far": [
+            95.016,
+            90.139
+          ]
+        },
+        "sourceHeadToLogicalScale": 0.33482142857142855,
+        "headTranslationFromIdlePx": [
+          -24,
+          -31
+        ],
+        "logicalSoles": {
+          "near": {
+            "x": 248.5,
+            "y": 320,
+            "xSpanPx": [
+              231,
+              266
+            ],
+            "contactPixels": 35
+          },
+          "far": {
+            "x": 135.5,
+            "y": 318,
+            "xSpanPx": [
+              114,
+              157
+            ],
+            "contactPixels": 43
+          }
+        },
+        "headReplacementBoundsPx": [
+          90,
+          33,
+          258,
+          183
+        ],
+        "normalizedOriginalBoundsPx": [
+          98,
+          39,
+          299,
+          320
+        ],
+        "normalizedBoundsPx": [
+          90,
+          33,
+          299,
+          320
+        ],
+        "shoulderJoinRetouchPixels": 244,
+        "path": "art/source/characters/beginner/attack/one-hand-slash-02/windup.png",
+        "sha256": "932e2cb7e06ffdb510e86054b9b5c69912a0a93c91555b00f8c55fd2a3375913",
+        "sizePx": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "hiddenParts": []
+      },
+      "attachments": {
+        "head": {
+          "x": 172.2,
+          "y": 95.78,
+          "rotationDeg": 0
+        },
+        "face": {
+          "x": 127.99,
+          "y": 126.29,
+          "rotationDeg": 0
+        },
+        "torso": {
+          "x": 184.215402,
+          "y": 218.883929,
+          "rotationDeg": 5
+        },
+        "mainHand": {
+          "x": 282.987723,
+          "y": 119.441964,
+          "rotationDeg": 278
+        },
+        "offHand": {
+          "x": 149.059152,
+          "y": 225.580357,
+          "rotationDeg": 157
+        },
+        "foot": {
+          "x": 192,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "nearSole": {
+          "x": 248.5,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "farSole": {
+          "x": 135.5,
+          "y": 318,
+          "rotationDeg": 0
+        }
+      },
+      "fit": {
+        "calibration": {
+          "xPx": 3,
+          "yPx": -1,
+          "scale": 1.03,
+          "rotationDeg": 13,
+          "lengthWorldUnits": 64,
+          "slot": "weaponBack"
+        },
+        "gripPx": {
+          "x": 285.987723,
+          "y": 118.441964
+        },
+        "tipPx": {
+          "x": 348.556072,
+          "y": -44.554158
+        },
+        "bladeBearingDeg": -69,
+        "spriteRotationDeg": 21.134418,
+        "gripNearArmAlpha": 253,
+        "weaponBoundsPx": [
+          254,
+          -45,
+          358,
+          156
+        ],
+        "canvasOffsetPx": [
+          0,
+          48
+        ]
+      },
+      "drawOrder": [
+        "backHair",
+        "farArm",
+        "farLeg",
+        "nearLeg",
+        "torso",
+        "weaponBack",
+        "nearArm",
+        "head",
+        "face",
+        "frontHair",
+        "weaponFront"
+      ],
+      "trim": {
+        "baseBody": {
+          "spriteId": "beginner-one-hand-slash-02-f0-base-body",
+          "offsetPx": {
+            "x": 88,
+            "y": 31
+          },
+          "rectPx": {
+            "x": 2,
+            "y": 2,
+            "width": 213,
+            "height": 291
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "sourceBody": {
+          "spriteId": "beginner-one-hand-slash-02-f0-source-body",
+          "offsetPx": {
+            "x": 96,
+            "y": 37
+          },
+          "rectPx": {
+            "x": 221,
+            "y": 2,
+            "width": 205,
+            "height": 285
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "farArm": {
+          "spriteId": "beginner-one-hand-slash-02-f0-far-arm",
+          "offsetPx": {
+            "x": 139,
+            "y": 209
+          },
+          "rectPx": {
+            "x": 432,
+            "y": 2,
+            "width": 21,
+            "height": 34
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "farLeg": {
+          "spriteId": "beginner-one-hand-slash-02-f0-far-leg",
+          "offsetPx": {
+            "x": 111,
+            "y": 239
+          },
+          "rectPx": {
+            "x": 459,
+            "y": 2,
+            "width": 75,
+            "height": 80
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "nearLeg": {
+          "spriteId": "beginner-one-hand-slash-02-f0-near-leg",
+          "offsetPx": {
+            "x": 185,
+            "y": 241
+          },
+          "rectPx": {
+            "x": 540,
+            "y": 2,
+            "width": 87,
+            "height": 79
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "torso": {
+          "spriteId": "beginner-one-hand-slash-02-f0-torso",
+          "offsetPx": {
+            "x": 155,
+            "y": 156
+          },
+          "rectPx": {
+            "x": 633,
+            "y": 2,
+            "width": 93,
+            "height": 98
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "nearArm": {
+          "spriteId": "beginner-one-hand-slash-02-f0-near-arm",
+          "offsetPx": {
+            "x": 202,
+            "y": 98
+          },
+          "rectPx": {
+            "x": 732,
+            "y": 2,
+            "width": 97,
+            "height": 113
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "head": {
+          "spriteId": "beginner-one-hand-slash-02-f0-head",
+          "offsetPx": {
+            "x": 90,
+            "y": 33
+          },
+          "rectPx": {
+            "x": 835,
+            "y": 2,
+            "width": 168,
+            "height": 150
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        }
+      }
+    },
+    {
+      "name": "strike",
+      "audit": {
+        "alphaHistogram": [
+          1284909,
+          10941,
+          2877,
+          1453,
+          845,
+          800,
+          600,
+          325,
+          239,
+          152,
+          111,
+          120,
+          94,
+          83,
+          81,
+          60,
+          68,
+          59,
+          51,
+          62,
+          51,
+          52,
+          43,
+          41,
+          61,
+          45,
+          31,
+          49,
+          32,
+          36,
+          46,
+          39,
+          33,
+          30,
+          40,
+          24,
+          26,
+          38,
+          42,
+          29,
+          23,
+          33,
+          27,
+          46,
+          34,
+          31,
+          37,
+          29,
+          35,
+          29,
+          31,
+          25,
+          28,
+          30,
+          26,
+          23,
+          36,
+          24,
+          33,
+          34,
+          33,
+          35,
+          27,
+          27,
+          27,
+          28,
+          27,
+          33,
+          40,
+          18,
+          38,
+          21,
+          32,
+          40,
+          34,
+          40,
+          35,
+          36,
+          31,
+          31,
+          28,
+          32,
+          23,
+          40,
+          36,
+          33,
+          27,
+          23,
+          29,
+          21,
+          35,
+          36,
+          30,
+          28,
+          20,
+          26,
+          23,
+          28,
+          35,
+          33,
+          15,
+          31,
+          42,
+          27,
+          28,
+          25,
+          26,
+          15,
+          26,
+          23,
+          20,
+          19,
+          22,
+          20,
+          17,
+          15,
+          15,
+          19,
+          24,
+          16,
+          24,
+          22,
+          19,
+          25,
+          31,
+          29,
+          26,
+          24,
+          21,
+          22,
+          29,
+          29,
+          23,
+          25,
+          19,
+          11,
+          16,
+          25,
+          28,
+          22,
+          26,
+          22,
+          12,
+          11,
+          21,
+          18,
+          23,
+          23,
+          15,
+          27,
+          23,
+          18,
+          24,
+          17,
+          21,
+          24,
+          22,
+          18,
+          22,
+          21,
+          12,
+          16,
+          25,
+          26,
+          21,
+          19,
+          16,
+          18,
+          17,
+          23,
+          25,
+          26,
+          23,
+          14,
+          30,
+          24,
+          15,
+          21,
+          23,
+          18,
+          23,
+          25,
+          24,
+          18,
+          20,
+          28,
+          19,
+          18,
+          34,
+          27,
+          23,
+          32,
+          28,
+          40,
+          27,
+          30,
+          27,
+          39,
+          38,
+          34,
+          32,
+          33,
+          45,
+          39,
+          29,
+          37,
+          48,
+          37,
+          34,
+          26,
+          47,
+          59,
+          52,
+          45,
+          43,
+          57,
+          63,
+          44,
+          50,
+          41,
+          50,
+          55,
+          44,
+          49,
+          54,
+          58,
+          54,
+          66,
+          50,
+          52,
+          62,
+          76,
+          69,
+          77,
+          74,
+          104,
+          122,
+          169,
+          152,
+          163,
+          202,
+          206,
+          301,
+          343,
+          426,
+          607,
+          765,
+          1071,
+          1445,
+          2131,
+          3075,
+          5955,
+          14034,
+          98581,
+          131706,
+          367
+        ],
+        "alphaNonzeroBoundsPx": [
+          0,
+          29,
+          1222,
+          1214
+        ],
+        "alphaAtLeast16BoundsPx": [
+          309,
+          292,
+          922,
+          1018
+        ],
+        "mainComponentAlphaAtLeast4BoundsPx": [
+          309,
+          292,
+          922,
+          1018
+        ],
+        "cleanBoundsPx": [
+          308,
+          291,
+          923,
+          1019
+        ],
+        "removedNonzeroAlpha": {
+          "1": 10126,
+          "2": 1978,
+          "3": 531,
+          "4": 143,
+          "5": 260,
+          "6": 243,
+          "7": 17,
+          "9": 1
+        },
+        "isolatedComponentSizesAtAlpha4": {
+          "1": 19,
+          "2": 6,
+          "3": 5,
+          "4": 2,
+          "5": 2,
+          "6": 1,
+          "9": 3,
+          "11": 1,
+          "12": 1,
+          "15": 1,
+          "18": 1,
+          "74": 1,
+          "100": 1,
+          "101": 1,
+          "112": 1,
+          "124": 1
+        },
+        "isolatedSinglePixelsAtAlpha4": 19,
+        "headBoundsPx": [
+          309,
+          292,
+          780,
+          743
+        ],
+        "headBoundsAlphaThreshold": 16,
+        "neutralHeadBoundsPx": [
+          114,
+          64,
+          282,
+          214
+        ],
+        "sourceFootOriginPx": [
+          708.0,
+          1017
+        ],
+        "sourceSoles": {
+          "near": {
+            "x": 849.5,
+            "y": 1017,
+            "xSpanPx": [
+              798,
+              901
+            ],
+            "contactPixels": 103
+          },
+          "far": {
+            "x": 566.5,
+            "y": 1013,
+            "xSpanPx": [
+              517,
+              616
+            ],
+            "contactPixels": 80
+          }
+        },
+        "landmarkPx": {
+          "torso": {
+            "x": 702,
+            "y": 795
+          },
+          "nearShoulder": {
+            "x": 651,
+            "y": 731
+          },
+          "nearElbow": {
+            "x": 529,
+            "y": 774
+          },
+          "nearWrist": {
+            "x": 422,
+            "y": 790
+          },
+          "mainHand": {
+            "x": 381,
+            "y": 803
+          },
+          "farShoulder": {
+            "x": 723,
+            "y": 726
+          },
+          "farElbow": {
+            "x": 767,
+            "y": 770
+          },
+          "farWrist": {
+            "x": 775,
+            "y": 773
+          },
+          "offHand": {
+            "x": 784,
+            "y": 770
+          },
+          "nearHip": {
+            "x": 720,
+            "y": 858
+          },
+          "nearKnee": {
+            "x": 779,
+            "y": 907
+          },
+          "nearAnkle": {
+            "x": 851,
+            "y": 952
+          },
+          "farHip": {
+            "x": 637,
+            "y": 857
+          },
+          "farKnee": {
+            "x": 564,
+            "y": 894
+          },
+          "farAnkle": {
+            "x": 572,
+            "y": 966
+          }
+        },
+        "sourceTorsoShoulderToHipPx": 144.534,
+        "sourceArmSegmentsPx": {
+          "near": [
+            129.356,
+            108.19
+          ],
+          "far": [
+            62.225,
+            8.544
+          ]
+        },
+        "sourceLegSegmentsPx": {
+          "near": [
+            76.694,
+            84.906
+          ],
+          "far": [
+            81.841,
+            72.443
+          ]
+        },
+        "sourceHeadToLogicalScale": 0.3325942350332594,
+        "headTranslationFromIdlePx": [
+          -69,
+          12
+        ],
+        "logicalSoles": {
+          "near": {
+            "x": 239.0,
+            "y": 320,
+            "xSpanPx": [
+              222,
+              256
+            ],
+            "contactPixels": 34
+          },
+          "far": {
+            "x": 145.0,
+            "y": 319,
+            "xSpanPx": [
+              128,
+              162
+            ],
+            "contactPixels": 31
+          }
+        },
+        "headReplacementBoundsPx": [
+          45,
+          76,
+          213,
+          226
+        ],
+        "normalizedOriginalBoundsPx": [
+          59,
+          79,
+          263,
+          320
+        ],
+        "normalizedBoundsPx": [
+          45,
+          76,
+          263,
+          320
+        ],
+        "shoulderJoinRetouchPixels": 74,
+        "path": "art/source/characters/beginner/attack/one-hand-slash-02/strike.png",
+        "sha256": "e8a3325475b1da4100d9fc57fc6f1b42fd0397a6620ee3ca2ea8444ffdf27d26",
+        "sizePx": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "hiddenParts": [
+          "farArm"
+        ]
+      },
+      "attachments": {
+        "head": {
+          "x": 127.2,
+          "y": 138.78,
+          "rotationDeg": 0
+        },
+        "face": {
+          "x": 82.99,
+          "y": 169.29,
+          "rotationDeg": 0
+        },
+        "torso": {
+          "x": 190.004435,
+          "y": 246.16408,
+          "rotationDeg": 345
+        },
+        "mainHand": {
+          "x": 83.241685,
+          "y": 248.824834,
+          "rotationDeg": 162
+        },
+        "offHand": {
+          "x": 217.277162,
+          "y": 237.849224,
+          "rotationDeg": 342
+        },
+        "foot": {
+          "x": 192,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "nearSole": {
+          "x": 239.0,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "farSole": {
+          "x": 145.0,
+          "y": 319,
+          "rotationDeg": 0
+        }
+      },
+      "fit": {
+        "calibration": {
+          "xPx": -3,
+          "yPx": 1,
+          "scale": 1.03,
+          "rotationDeg": 24,
+          "lengthWorldUnits": 64,
+          "slot": "weaponBack"
+        },
+        "gripPx": {
+          "x": 80.241685,
+          "y": 249.824834
+        },
+        "tipPx": {
+          "x": -93.394359,
+          "y": 231.57495
+        },
+        "bladeBearingDeg": 186,
+        "spriteRotationDeg": 276.134418,
+        "gripNearArmAlpha": 254,
+        "weaponBoundsPx": [
+          -94,
+          203,
+          118,
+          291
+        ],
+        "canvasOffsetPx": [
+          96,
+          0
+        ]
+      },
+      "drawOrder": [
+        "backHair",
+        "farLeg",
+        "nearLeg",
+        "torso",
+        "weaponBack",
+        "nearArm",
+        "head",
+        "face",
+        "frontHair",
+        "weaponFront"
+      ],
+      "trim": {
+        "baseBody": {
+          "spriteId": "beginner-one-hand-slash-02-f1-base-body",
+          "offsetPx": {
+            "x": 43,
+            "y": 74
+          },
+          "rectPx": {
+            "x": 2,
+            "y": 299,
+            "width": 222,
+            "height": 248
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "sourceBody": {
+          "spriteId": "beginner-one-hand-slash-02-f1-source-body",
+          "offsetPx": {
+            "x": 57,
+            "y": 77
+          },
+          "rectPx": {
+            "x": 230,
+            "y": 299,
+            "width": 208,
+            "height": 245
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "farLeg": {
+          "spriteId": "beginner-one-hand-slash-02-f1-far-leg",
+          "offsetPx": {
+            "x": 123,
+            "y": 262
+          },
+          "rectPx": {
+            "x": 444,
+            "y": 299,
+            "width": 49,
+            "height": 57
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "nearLeg": {
+          "spriteId": "beginner-one-hand-slash-02-f1-near-leg",
+          "offsetPx": {
+            "x": 174,
+            "y": 259
+          },
+          "rectPx": {
+            "x": 499,
+            "y": 299,
+            "width": 89,
+            "height": 61
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "torso": {
+          "spriteId": "beginner-one-hand-slash-02-f1-torso",
+          "offsetPx": {
+            "x": 76,
+            "y": 199
+          },
+          "rectPx": {
+            "x": 594,
+            "y": 299,
+            "width": 153,
+            "height": 84
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "nearArm": {
+          "spriteId": "beginner-one-hand-slash-02-f1-near-arm",
+          "offsetPx": {
+            "x": 69,
+            "y": 215
+          },
+          "rectPx": {
+            "x": 753,
+            "y": 299,
+            "width": 111,
+            "height": 49
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "head": {
+          "spriteId": "beginner-one-hand-slash-02-f1-head",
+          "offsetPx": {
+            "x": 45,
+            "y": 76
+          },
+          "rectPx": {
+            "x": 870,
+            "y": 299,
+            "width": 168,
+            "height": 150
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        }
+      }
+    },
+    {
+      "name": "recovery",
+      "audit": {
+        "alphaHistogram": [
+          1303891,
+          5034,
+          1481,
+          907,
+          676,
+          588,
+          439,
+          356,
+          251,
+          172,
+          129,
+          82,
+          76,
+          66,
+          73,
+          47,
+          51,
+          38,
+          45,
+          42,
+          35,
+          35,
+          46,
+          44,
+          43,
+          33,
+          42,
+          41,
+          41,
+          30,
+          36,
+          53,
+          30,
+          46,
+          49,
+          35,
+          45,
+          27,
+          47,
+          30,
+          33,
+          34,
+          35,
+          38,
+          29,
+          22,
+          26,
+          23,
+          22,
+          34,
+          24,
+          34,
+          39,
+          24,
+          25,
+          23,
+          32,
+          36,
+          21,
+          32,
+          25,
+          27,
+          27,
+          20,
+          20,
+          21,
+          29,
+          22,
+          19,
+          16,
+          17,
+          15,
+          23,
+          25,
+          24,
+          21,
+          17,
+          18,
+          14,
+          23,
+          14,
+          13,
+          12,
+          12,
+          14,
+          19,
+          20,
+          10,
+          34,
+          8,
+          17,
+          25,
+          16,
+          17,
+          18,
+          18,
+          24,
+          13,
+          27,
+          23,
+          21,
+          30,
+          22,
+          27,
+          21,
+          28,
+          19,
+          24,
+          34,
+          21,
+          21,
+          22,
+          19,
+          14,
+          19,
+          19,
+          17,
+          12,
+          18,
+          18,
+          17,
+          21,
+          19,
+          22,
+          17,
+          12,
+          25,
+          20,
+          15,
+          23,
+          13,
+          20,
+          18,
+          19,
+          14,
+          16,
+          25,
+          26,
+          19,
+          21,
+          24,
+          12,
+          18,
+          12,
+          20,
+          10,
+          14,
+          15,
+          17,
+          25,
+          24,
+          27,
+          13,
+          27,
+          17,
+          15,
+          13,
+          18,
+          19,
+          13,
+          20,
+          26,
+          27,
+          16,
+          18,
+          17,
+          24,
+          19,
+          28,
+          20,
+          20,
+          17,
+          19,
+          20,
+          31,
+          21,
+          19,
+          25,
+          20,
+          24,
+          21,
+          16,
+          20,
+          23,
+          18,
+          21,
+          25,
+          12,
+          16,
+          24,
+          14,
+          23,
+          20,
+          23,
+          17,
+          25,
+          23,
+          23,
+          22,
+          24,
+          31,
+          19,
+          18,
+          17,
+          25,
+          22,
+          21,
+          38,
+          28,
+          25,
+          23,
+          31,
+          32,
+          34,
+          34,
+          41,
+          52,
+          32,
+          35,
+          37,
+          29,
+          38,
+          38,
+          28,
+          36,
+          41,
+          38,
+          48,
+          38,
+          38,
+          42,
+          44,
+          54,
+          44,
+          57,
+          59,
+          55,
+          65,
+          99,
+          156,
+          165,
+          202,
+          187,
+          201,
+          315,
+          337,
+          488,
+          594,
+          825,
+          1272,
+          2052,
+          4210,
+          10640,
+          166137,
+          63992,
+          660
+        ],
+        "alphaNonzeroBoundsPx": [
+          0,
+          73,
+          1226,
+          1254
+        ],
+        "alphaAtLeast16BoundsPx": [
+          350,
+          241,
+          829,
+          1062
+        ],
+        "mainComponentAlphaAtLeast4BoundsPx": [
+          349,
+          240,
+          829,
+          1062
+        ],
+        "cleanBoundsPx": [
+          348,
+          239,
+          830,
+          1063
+        ],
+        "removedNonzeroAlpha": {
+          "1": 4015,
+          "2": 804,
+          "3": 321,
+          "4": 165,
+          "5": 100,
+          "6": 63,
+          "7": 83,
+          "8": 24,
+          "9": 14,
+          "10": 2,
+          "14": 1
+        },
+        "isolatedComponentSizesAtAlpha4": {
+          "1": 21,
+          "2": 15,
+          "3": 3,
+          "4": 4,
+          "5": 1,
+          "6": 1,
+          "7": 3,
+          "8": 3,
+          "10": 1,
+          "11": 1,
+          "13": 1,
+          "14": 1,
+          "16": 1,
+          "20": 2,
+          "21": 1,
+          "28": 1,
+          "32": 1,
+          "34": 1,
+          "42": 1,
+          "59": 1
+        },
+        "isolatedSinglePixelsAtAlpha4": 21,
+        "headBoundsPx": [
+          350,
+          241,
+          817,
+          687
+        ],
+        "headBoundsAlphaThreshold": 16,
+        "neutralHeadBoundsPx": [
+          114,
+          64,
+          282,
+          214
+        ],
+        "sourceFootOriginPx": [
+          623.75,
+          1061
+        ],
+        "sourceSoles": {
+          "near": {
+            "x": 760.5,
+            "y": 1061,
+            "xSpanPx": [
+              705,
+              816
+            ],
+            "contactPixels": 111
+          },
+          "far": {
+            "x": 487.0,
+            "y": 1059,
+            "xSpanPx": [
+              424,
+              550
+            ],
+            "contactPixels": 126
+          }
+        },
+        "landmarkPx": {
+          "torso": {
+            "x": 652,
+            "y": 756
+          },
+          "nearShoulder": {
+            "x": 625,
+            "y": 703
+          },
+          "nearElbow": {
+            "x": 602,
+            "y": 783
+          },
+          "nearWrist": {
+            "x": 542,
+            "y": 804
+          },
+          "mainHand": {
+            "x": 502,
+            "y": 812
+          },
+          "farShoulder": {
+            "x": 680,
+            "y": 686
+          },
+          "farElbow": {
+            "x": 703,
+            "y": 717
+          },
+          "farWrist": {
+            "x": 703,
+            "y": 731
+          },
+          "offHand": {
+            "x": 705,
+            "y": 745
+          },
+          "nearHip": {
+            "x": 671,
+            "y": 865
+          },
+          "nearKnee": {
+            "x": 703,
+            "y": 944
+          },
+          "nearAnkle": {
+            "x": 753,
+            "y": 1007
+          },
+          "farHip": {
+            "x": 571,
+            "y": 862
+          },
+          "farKnee": {
+            "x": 510,
+            "y": 922
+          },
+          "farAnkle": {
+            "x": 483,
+            "y": 1010
+          }
+        },
+        "sourceTorsoShoulderToHipPx": 168.404,
+        "sourceArmSegmentsPx": {
+          "near": [
+            83.241,
+            63.569
+          ],
+          "far": [
+            38.601,
+            14.0
+          ]
+        },
+        "sourceLegSegmentsPx": {
+          "near": [
+            85.235,
+            80.43
+          ],
+          "far": [
+            85.563,
+            92.049
+          ]
+        },
+        "sourceHeadToLogicalScale": 0.336322869955157,
+        "headTranslationFromIdlePx": [
+          -20,
+          -26
+        ],
+        "logicalSoles": {
+          "near": {
+            "x": 238.0,
+            "y": 320,
+            "xSpanPx": [
+              219,
+              257
+            ],
+            "contactPixels": 38
+          },
+          "far": {
+            "x": 146.0,
+            "y": 319,
+            "xSpanPx": [
+              125,
+              167
+            ],
+            "contactPixels": 42
+          }
+        },
+        "headReplacementBoundsPx": [
+          94,
+          38,
+          262,
+          188
+        ],
+        "normalizedOriginalBoundsPx": [
+          100,
+          44,
+          261,
+          320
+        ],
+        "normalizedBoundsPx": [
+          94,
+          38,
+          262,
+          320
+        ],
+        "shoulderJoinRetouchPixels": 72,
+        "path": "art/source/characters/beginner/attack/one-hand-slash-02/recovery.png",
+        "sha256": "98ccf7e67728af4958063cd9da0c5029c8cad58ccc36df6d4429eb6d5678b27b",
+        "sizePx": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "hiddenParts": [
+          "farArm"
+        ]
+      },
+      "attachments": {
+        "head": {
+          "x": 176.2,
+          "y": 100.78,
+          "rotationDeg": 0
+        },
+        "face": {
+          "x": 131.99,
+          "y": 131.29,
+          "rotationDeg": 0
+        },
+        "torso": {
+          "x": 201.501121,
+          "y": 217.421525,
+          "rotationDeg": 355
+        },
+        "mainHand": {
+          "x": 151.052691,
+          "y": 236.255605,
+          "rotationDeg": 169
+        },
+        "offHand": {
+          "x": 219.326233,
+          "y": 213.721973,
+          "rotationDeg": 82
+        },
+        "foot": {
+          "x": 192,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "nearSole": {
+          "x": 238.0,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "farSole": {
+          "x": 146.0,
+          "y": 319,
+          "rotationDeg": 0
+        }
+      },
+      "fit": {
+        "calibration": {
+          "xPx": -1,
+          "yPx": 2,
+          "scale": 1.03,
+          "rotationDeg": -13,
+          "lengthWorldUnits": 64,
+          "slot": "weaponBack"
+        },
+        "gripPx": {
+          "x": 150.052691,
+          "y": 238.255605
+        },
+        "tipPx": {
+          "x": -9.445476,
+          "y": 309.268764
+        },
+        "bladeBearingDeg": 156,
+        "spriteRotationDeg": 246.134418,
+        "gripNearArmAlpha": 253,
+        "weaponBoundsPx": [
+          -11,
+          209,
+          188,
+          318
+        ],
+        "canvasOffsetPx": [
+          16,
+          16
+        ]
+      },
+      "drawOrder": [
+        "backHair",
+        "farLeg",
+        "nearLeg",
+        "torso",
+        "weaponBack",
+        "nearArm",
+        "head",
+        "face",
+        "frontHair",
+        "weaponFront"
+      ],
+      "trim": {
+        "baseBody": {
+          "spriteId": "beginner-one-hand-slash-02-f2-base-body",
+          "offsetPx": {
+            "x": 92,
+            "y": 36
+          },
+          "rectPx": {
+            "x": 2,
+            "y": 553,
+            "width": 172,
+            "height": 286
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "sourceBody": {
+          "spriteId": "beginner-one-hand-slash-02-f2-source-body",
+          "offsetPx": {
+            "x": 98,
+            "y": 42
+          },
+          "rectPx": {
+            "x": 180,
+            "y": 553,
+            "width": 165,
+            "height": 280
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "farLeg": {
+          "spriteId": "beginner-one-hand-slash-02-f2-far-leg",
+          "offsetPx": {
+            "x": 122,
+            "y": 250
+          },
+          "rectPx": {
+            "x": 351,
+            "y": 553,
+            "width": 72,
+            "height": 70
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "nearLeg": {
+          "spriteId": "beginner-one-hand-slash-02-f2-near-leg",
+          "offsetPx": {
+            "x": 193,
+            "y": 248
+          },
+          "rectPx": {
+            "x": 429,
+            "y": 553,
+            "width": 68,
+            "height": 72
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "torso": {
+          "spriteId": "beginner-one-hand-slash-02-f2-torso",
+          "offsetPx": {
+            "x": 148,
+            "y": 167
+          },
+          "rectPx": {
+            "x": 503,
+            "y": 553,
+            "width": 93,
+            "height": 96
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "nearArm": {
+          "spriteId": "beginner-one-hand-slash-02-f2-near-arm",
+          "offsetPx": {
+            "x": 138,
+            "y": 192
+          },
+          "rectPx": {
+            "x": 602,
+            "y": 553,
+            "width": 71,
+            "height": 59
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        },
+        "head": {
+          "spriteId": "beginner-one-hand-slash-02-f2-head",
+          "offsetPx": {
+            "x": 94,
+            "y": 38
+          },
+          "rectPx": {
+            "x": 679,
+            "y": 553,
+            "width": 168,
+            "height": 150
+          },
+          "atlasId": "beginner-one-hand-slash-02-atlas"
+        }
+      }
+    }
+  ]
+}

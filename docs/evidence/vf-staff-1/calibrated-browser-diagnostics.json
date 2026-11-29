@@ -1,0 +1,309 @@
+{
+  "diagnostics": {
+    "left": [
+      {
+        "index": 0,
+        "name": "Windup",
+        "label": "F0 Windup",
+        "slot": "weaponBack",
+        "mainHand": {
+          "x": 300,
+          "y": 140,
+          "rotationDeg": -74
+        },
+        "foot": {
+          "x": 640,
+          "y": 704
+        },
+        "grip": {
+          "x": 673.75,
+          "y": 647.75
+        },
+        "castOrigin": {
+          "x": 680.7838362521827,
+          "y": 621.2752882157581
+        },
+        "bottom": {
+          "x": 657.442799691496,
+          "y": 704.6199658944837
+        },
+        "axisEnd": {
+          "x": 685.0065352731959,
+          "y": 608.4937963006519
+        },
+        "groundPenetration": 0.8913013284521867,
+        "lengthWorldUnits": 100,
+        "textureUid": 10,
+        "order": "backHair → head → farArm → farLeg → nearLeg → torso → face → frontHair → weaponBack → nearArm"
+      },
+      {
+        "index": 1,
+        "name": "Release",
+        "label": "F1 Release",
+        "slot": "weaponBack",
+        "mainHand": {
+          "x": 79,
+          "y": 205,
+          "rotationDeg": -160
+        },
+        "foot": {
+          "x": 640,
+          "y": 704
+        },
+        "grip": {
+          "x": 604.6875,
+          "y": 668.0625
+        },
+        "castOrigin": {
+          "x": 578.767934896896,
+          "y": 659.1990152819475
+        },
+        "bottom": {
+          "x": 660.281400725679,
+          "y": 688.2970250708973
+        },
+        "axisEnd": {
+          "x": 566.3121386470881,
+          "y": 654.0950107383305
+        },
+        "groundPenetration": 0,
+        "lengthWorldUnits": 100,
+        "textureUid": 10,
+        "order": "backHair → head → farArm → farLeg → nearLeg → torso → face → frontHair → weaponBack → nearArm"
+      },
+      {
+        "index": 2,
+        "name": "Recovery",
+        "label": "F2 Recovery",
+        "slot": "weaponBack",
+        "mainHand": {
+          "x": 167,
+          "y": 230,
+          "rotationDeg": -156
+        },
+        "foot": {
+          "x": 640,
+          "y": 704
+        },
+        "grip": {
+          "x": 632.1875,
+          "y": 675.875
+        },
+        "castOrigin": {
+          "x": 606.9493590937907,
+          "y": 665.2250488226696
+        },
+        "bottom": {
+          "x": 686.234487660818,
+          "y": 699.9382692611126
+        },
+        "axisEnd": {
+          "x": 594.8799418965579,
+          "y": 659.2646049535326
+        },
+        "groundPenetration": 0,
+        "lengthWorldUnits": 100,
+        "textureUid": 10,
+        "order": "backHair → head → farArm → farLeg → nearLeg → torso → face → frontHair → weaponBack → nearArm"
+      }
+    ],
+    "right": [
+      {
+        "index": 0,
+        "name": "Windup",
+        "label": "F0 Windup",
+        "slot": "weaponBack",
+        "mainHand": {
+          "x": 300,
+          "y": 140,
+          "rotationDeg": -74
+        },
+        "foot": {
+          "x": 640,
+          "y": 704
+        },
+        "grip": {
+          "x": 606.25,
+          "y": 647.75
+        },
+        "castOrigin": {
+          "x": 599.2161637478173,
+          "y": 621.2752882157581
+        },
+        "bottom": {
+          "x": 622.557200308504,
+          "y": 704.6199658944837
+        },
+        "axisEnd": {
+          "x": 594.9934647268041,
+          "y": 608.4937963006519
+        },
+        "groundPenetration": 0.8913013284521867,
+        "lengthWorldUnits": 100,
+        "textureUid": 10,
+        "order": "backHair → head → farArm → farLeg → nearLeg → torso → face → frontHair → weaponBack → nearArm"
+      },
+      {
+        "index": 1,
+        "name": "Release",
+        "label": "F1 Release",
+        "slot": "weaponBack",
+        "mainHand": {
+          "x": 79,
+          "y": 205,
+          "rotationDeg": -160
+        },
+        "foot": {
+          "x": 640,
+          "y": 704
+        },
+        "grip": {
+          "x": 675.3125,
+          "y": 668.0625
+        },
+        "castOrigin": {
+          "x": 701.232065103104,
+          "y": 659.1990152819475
+        },
+        "bottom": {
+          "x": 619.718599274321,
+          "y": 688.2970250708973
+        },
+        "axisEnd": {
+          "x": 713.6878613529119,
+          "y": 654.0950107383305
+        },
+        "groundPenetration": 0,
+        "lengthWorldUnits": 100,
+        "textureUid": 10,
+        "order": "backHair → head → farArm → farLeg → nearLeg → torso → face → frontHair → weaponBack → nearArm"
+      },
+      {
+        "index": 2,
+        "name": "Recovery",
+        "label": "F2 Recovery",
+        "slot": "weaponBack",
+        "mainHand": {
+          "x": 167,
+          "y": 230,
+          "rotationDeg": -156
+        },
+        "foot": {
+          "x": 640,
+          "y": 704
+        },
+        "grip": {
+          "x": 647.8125,
+          "y": 675.875
+        },
+        "castOrigin": {
+          "x": 673.0506409062093,
+          "y": 665.2250488226696
+        },
+        "bottom": {
+          "x": 593.765512339182,
+          "y": 699.9382692611126
+        },
+        "axisEnd": {
+          "x": 685.1200581034421,
+          "y": 659.2646049535326
+        },
+        "groundPenetration": 0,
+        "lengthWorldUnits": 100,
+        "textureUid": 10,
+        "order": "backHair → head → farArm → farLeg → nearLeg → torso → face → frontHair → weaponBack → nearArm"
+      }
+    ]
+  },
+  "idle": {
+    "left": {
+      "index": "idle",
+      "name": "Idle",
+      "label": "Idle 持杖",
+      "slot": "weaponBack",
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": -165
+      },
+      "foot": {
+        "x": 640,
+        "y": 704
+      },
+      "grip": {
+        "x": 650.846875,
+        "y": 684.38125
+      },
+      "castOrigin": {
+        "x": 624.2534380735095,
+        "y": 677.8105324655162
+      },
+      "bottom": {
+        "x": 707.9927792108604,
+        "y": 699.6934488840463
+      },
+      "axisEnd": {
+        "x": 611.4001965819535,
+        "y": 673.8115443737943
+      },
+      "groundPenetration": 0,
+      "lengthWorldUnits": 100,
+      "textureUid": 10,
+      "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearSleeve → head → face → frontHair → weaponBack → nearArm"
+    },
+    "right": {
+      "index": "idle",
+      "name": "Idle",
+      "label": "Idle 持杖",
+      "slot": "weaponBack",
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": -165
+      },
+      "foot": {
+        "x": 640,
+        "y": 704
+      },
+      "grip": {
+        "x": 629.153125,
+        "y": 684.38125
+      },
+      "castOrigin": {
+        "x": 655.7465619264905,
+        "y": 677.8105324655162
+      },
+      "bottom": {
+        "x": 572.0072207891396,
+        "y": 699.6934488840463
+      },
+      "axisEnd": {
+        "x": 668.5998034180465,
+        "y": 673.8115443737943
+      },
+      "groundPenetration": 0,
+      "lengthWorldUnits": 100,
+      "textureUid": 10,
+      "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearSleeve → head → face → frontHair → weaponBack → nearArm"
+    }
+  },
+  "beyondBodyCanvas": 89,
+  "atlasRequests": [
+    "http://127.0.0.1:4175/game-assets/beginner-staff-cast-01-atlas.09b20c661bfee9a8.png",
+    "http://127.0.0.1:4175/game-assets/thorn-staff-01-atlas.41a03db6d4b590ea.png"
+  ],
+  "assets": {
+    "bitmaps": [
+      "beginner",
+      "beginner-staff-cast-01-atlas",
+      "thorn-staff-01-atlas",
+      "village"
+    ],
+    "textures": [
+      "beginner",
+      "beginner-staff-cast-01-atlas",
+      "thorn-staff-01-atlas",
+      "village"
+    ]
+  }
+}

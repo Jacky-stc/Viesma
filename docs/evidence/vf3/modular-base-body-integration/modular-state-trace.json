@@ -1,0 +1,3070 @@
+[
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 3,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 125.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 156.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 232.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 256.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 256.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "left",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "left",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "left",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "left",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "left",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "run",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "jump",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "fall",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "attack",
+    "facing": "right",
+    "pose": "neutral",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  },
+  {
+    "renderState": "idle",
+    "facing": "right",
+    "pose": "idle",
+    "frameIndex": 0,
+    "backHairVisible": true,
+    "faceVisible": true,
+    "frontHairVisible": true,
+    "order": "backHair → farArm → farSleeve → farLeg → nearLeg → torso → upperClothing → nearArm → nearSleeve → head → face → frontHair",
+    "attachments": {
+      "head": {
+        "x": 196.2,
+        "y": 126.78,
+        "rotationDeg": 0
+      },
+      "face": {
+        "x": 151.99,
+        "y": 157.29,
+        "rotationDeg": 0
+      },
+      "torso": {
+        "x": 190.89,
+        "y": 233.78,
+        "rotationDeg": 0
+      },
+      "mainHand": {
+        "x": 226.71,
+        "y": 257.22,
+        "rotationDeg": 61
+      },
+      "offHand": {
+        "x": 159.5,
+        "y": 257.22,
+        "rotationDeg": 129
+      },
+      "foot": {
+        "x": 192,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "nearSole": {
+        "x": 213.44,
+        "y": 320,
+        "rotationDeg": 0
+      },
+      "farSole": {
+        "x": 168.79,
+        "y": 320,
+        "rotationDeg": 0
+      }
+    }
+  }
+]

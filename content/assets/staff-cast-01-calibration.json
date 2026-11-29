@@ -1,0 +1,11 @@
+{
+  "weaponAppearanceId": "thorn-staff-01",
+  "lengthWorldUnits": 100,
+  "gripPx": { "x": 234.785575, "y": 41.481481 },
+  "castOriginPx": { "x": 277.426901, "y": 39.766082 },
+  "frames": [
+    { "index": 0, "mainHand": { "x": 300, "y": 140, "rotationDeg": -74 }, "slot": "weaponBack" },
+    { "index": 1, "mainHand": { "x": 79, "y": 205, "rotationDeg": -160 }, "slot": "weaponBack" },
+    { "index": 2, "mainHand": { "x": 167, "y": 230, "rotationDeg": -156 }, "slot": "weaponBack" }
+  ]
+}

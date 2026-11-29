@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "atlases": [
+    {
+      "id": "training-sword-01-atlas",
+      "type": "atlas",
+      "source": "images/training-sword-01.png",
+      "output": "game-assets/training-sword-01-atlas.png",
+      "sha256": "d5bc75af2f7d0e605f6ca5c7a2956f24a3e4bea5e783ee7d70dae9ba2b5300ec",
+      "width": 68,
+      "height": 158,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma \u00b7 Training Sword 01",
+        "evidence": "provenance/training-sword-01.md",
+        "generator": "derive-training-sword-01.py"
+      },
+      "sprites": [
+        {
+          "id": "training-sword-01",
+          "type": "player",
+          "renderWidth": 20,
+          "renderHeight": 48,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 2,
+                  "width": 64,
+                  "height": 154
+                }
+              ]
+            }
+          },
+          "weaponAppearance": {
+            "appearanceId": "training-sword-01",
+            "label": "Training Sword 01",
+            "attachment": "mainHand",
+            "poseSetId": "beginner",
+            "poseVersion": 1,
+            "defaultSlot": "weaponBack",
+            "lengthWorldUnits": 48,
+            "defaultLengthWorldUnits": 64,
+            "originPx": {
+              "x": 32.062136,
+              "y": 127.353786
+            },
+            "bladeTipPx": {
+              "x": 31.763883,
+              "y": 0.223689
+            },
+            "defaultCalibration": {
+              "xPx": 8,
+              "yPx": 0.5,
+              "scale": 1.03,
+              "rotationDeg": 107
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

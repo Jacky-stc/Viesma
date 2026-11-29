@@ -7,67 +7,14 @@ import { clearTimeout, setTimeout } from 'node:timers'
 import { URL } from 'node:url'
 import { joinSmokePeer, startBrowserFixtureServer } from '../../apps/server/test/browser-fixture-server.mjs'
 import { movementSmokeMaxPlayerX } from '../../apps/server/test/movement-smoke-fixture.mjs'
+import { routeFixtureRoom, routeFixtureTravel } from './fixture-room-routes.mjs'
 import { installMovementRecorder, startMobileJumpTrace } from './mobile-jump-trace.mjs'
+import { delayRoomTraffic } from './room-latency.mjs'
 
 function monsterProjection(page) {
   return page
     .locator('.playground-canvas')
     .evaluate(({ dataset }) => ({ tick: Number(dataset.remoteSnapshotTick), monsters: JSON.parse(dataset.sharedMonsters ?? '[]') }))
-}
-
-async function routeFixtureRoom(page, fixture) {
-  let seat
-  await page.route('**/multiplayer/matchmake/joinOrCreate/map', async (route) => {
-    seat = await fixture.reserve(route.request().postDataJSON())
-    await route.fulfill({ json: seat })
-  })
-  return () => seat
-}
-
-async function routeFixtureTravel(page, fixture, beforeJoin = () => {}, onReserved) {
-  let seat
-  await page.route('**/multiplayer/matchmake/joinById/*', async (route) => {
-    await beforeJoin(route.request().postDataJSON())
-    const pathname = new URL(route.request().url()).pathname
-    const response = await route.fetch({ url: `http://${fixture.address}${pathname.slice('/multiplayer'.length)}` })
-    if (!response.ok()) return route.fulfill({ response })
-    seat = { ...(await response.json()), publicAddress: fixture.address }
-    onReserved?.(seat)
-    await route.fulfill({ json: seat })
-  })
-  return () => seat
-}
-
-async function delayRoomTraffic(page, fixtureAddress, oneWayMilliseconds) {
-  const upstream = []
-  const downstream = []
-  await page.routeWebSocket(
-    ({ host }) => host === fixtureAddress,
-    (socket) => {
-      const server = socket.connectToServer()
-      const pending = new Set()
-      function relay(message, destination, samples) {
-        const start = performance.now()
-        const timer = setTimeout(() => {
-          pending.delete(timer)
-          const deliveredAt = performance.now()
-          samples.push({ deliveredAt, delay: deliveredAt - start, bytes: Buffer.byteLength(message) })
-          destination.send(message)
-        }, oneWayMilliseconds)
-        pending.add(timer)
-      }
-      function close(destination, code, reason) {
-        for (const timer of pending) clearTimeout(timer)
-        pending.clear()
-        destination.close({ code, reason })
-      }
-      socket.onClose((code, reason) => close(server, code, reason))
-      server.onClose((code, reason) => close(socket, code, reason))
-      socket.onMessage((message) => relay(message, server, upstream))
-      server.onMessage((message) => relay(message, socket, downstream))
-    }
-  )
-  return { upstream, downstream }
 }
 
 function percentile(samples, fraction) {

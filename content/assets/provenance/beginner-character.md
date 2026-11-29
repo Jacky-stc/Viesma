@@ -15,3 +15,19 @@ VF.3.1 的原圖由 Viesma 專案擁有者提供，供專案角色外觀預覽�
 ## VF.3.4a.1 Face 01
 
 五官原稿由 Viesma 專案擁有者提供，沿用角色素材的 `project-owned` 登錄，署名 `Viesma · Beginner Face 01`。1536 × 1024、8-bit RGBA 原稿的 SHA-256 為 `771c19f33dd188690b46bf78b810fc22ea75a7f3a65324477df2761f3b752dbe`。衍生器保留五官筆畫周圍的原始 Alpha，再以等比縮小和裁切產生開發專用圖集。 [五官原稿](../../../art/source/characters/beginner/appearance/face/face-01/face-source.png) · [衍生器](../derive-beginner-character.py) · [稽核](../../../docs/evidence/VF3.md#vf34a1-face-asset-integration)
+
+## VF.3.4a.2a Back Hair 01
+
+Hair 01（`red-01`）後髮原稿由 Viesma 專案擁有者交付，以 `project-owned` 登錄，署名 `Viesma · Beginner Hair 01 red-01 · Back Hair`。1536 × 1024、8-bit RGBA 原稿的 SHA-256 為 `57cf579d27a62a1385eef17ad92aa03ee805de27995ca4c277db256536a12574`。使用 `python content/assets/derive-beginner-character.py --back-hair-only` 重建開發圖集。 [後髮原稿](../../../art/source/characters/beginner/appearance/hair/red-01/back-hair-source.png) · [衍生器](../derive-beginner-character.py) · [稽核](../../../docs/evidence/VF3.md#vf34a2a-back-hair-01-integration)
+
+## VF.3.4a.2b Front Hair 01
+
+Hair 01（`red-01`）前髮原稿由 Viesma 專案擁有者交付，以 `project-owned` 登錄，署名 `Viesma · Beginner Hair 01 red-01 · Front Hair`。1154 × 1363、8-bit RGBA 原稿的 SHA-256 為 `3bf1084e45e57beb69b798ce6afa49acb15c12bb89adc74848b22766bb204300`。使用 `python content/assets/derive-beginner-character.py --front-hair-only` 重建前髮圖集。 [前髮原稿](../../../art/source/characters/beginner/appearance/hair/red-01/front-hair-source.png) · [稽核](../../../docs/evidence/VF3.md#vf34a2b-front-hair-01-integration--hair-set-calibration)
+
+## VF.3.4b.1b 六片素體與診斷上衣
+
+`beginner-modular-body.png` 採 `project-owned`，署名 `Viesma · Beginner modular body and diagnostic shirt`。六片素體的來源是已驗收的四幀 Idle PNG。診斷上衣的三個純色圖層由衍生器按同幀輪廓生成。開發圖集保留每片 trim offset、2 px 擠邊及 2 px 間距。 [重建與雜湊](../../../docs/evidence/VF3.md#vf34b1b-modular-base-body-integration) · [衍生器](../derive-modular-beginner.py)
+
+## VF.3.4b.2 Hoodie 01
+
+原稿由 Viesma 專案擁有者提供，以 `project-owned` 登錄，署名 `Viesma · Beginner Hoodie 01`。1536 × 1024 RGBA 原稿 SHA-256 為 `3f07980c2e75d0899d21e690b339ce466b0c6bd4c9160afc087a066cf00c5e00`。衍生器保留主要描邊附近的半透明像素，依同一比例試貼，按人工描記的袖身交界分派像素，並沿用既有四幀呼吸位移。 [原稿](../../../art/source/characters/beginner/clothing/hoodie-01/master.png) · [衍生器](../derive-hoodie-01.py) · [驗證](../../../docs/evidence/VF3.md#vf34b2-hoodie-01-integration)

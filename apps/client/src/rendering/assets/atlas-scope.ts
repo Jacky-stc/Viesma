@@ -50,7 +50,8 @@ export function createAtlasScope(
       if (!entry || requested.has(entry.atlas.id) || controller.signal.aborted) return
       const { atlas, sprite } = entry
       requested.add(atlas.id)
-      const pending = load ? load(atlas, baseUrl, controller.signal) : loadAtlas(atlas, baseUrl, controller.signal, scaleMode)
+      const sampling = atlas.sprites.some(({ poseClothing }) => poseClothing) ? 'nearest' : scaleMode
+      const pending = load ? load(atlas, baseUrl, controller.signal) : loadAtlas(atlas, baseUrl, controller.signal, sampling)
       void pending
         .then((resource) => {
           if (controller.signal.aborted) {

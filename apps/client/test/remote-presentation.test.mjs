@@ -27,6 +27,25 @@ const slime = (x, hp = 71) => ({
 })
 const peerAt = (view, milliseconds) => view.sample(milliseconds).peers.get('peer')
 
+test('bounds attack onset from snapshots and drops the phase on hurt, death and room reset', () => {
+  const view = createRemotePresentation(true)
+  const local = (state) => runner(40, { characterId: 'local', state })
+  view.receive(source, 0, 1000, [runner(0, { state: 'idle' })], [], local('idle'))
+  view.receive(source, 3, 1100, [runner(0, { state: 'attack' })], [], local('attack'))
+  view.receive(source, 6, 1200, [runner(0, { state: 'hurt' })], [], local('hurt'))
+  const strike = view.sample(1270, 'local')
+  expect(strike.tick).toBeCloseTo(5.1)
+  expect(strike.peers.get('peer').attackElapsedTicks).toBeCloseTo(4.1)
+  expect(strike.peers.has('local')).toBe(false)
+  expect(strike.localAttackStartedTick).toBeUndefined()
+  expect(peerAt(view, 1300)).toMatchObject({ state: 'hurt' })
+  expect(peerAt(view, 1300).attackElapsedTicks).toBeUndefined()
+  view.receive(source, 9, 1300, [runner(0, { state: 'death' })], [])
+  expect(peerAt(view, 1310)).toMatchObject({ state: 'death' })
+  view.receive({ ...source, mapEpoch: 1 }, 20, 1700, [runner(0, { state: 'idle', mapEpoch: 1 })], [])
+  expect(peerAt(view, 1750).attackElapsedTicks).toBeUndefined()
+})
+
 test('interpolates presentation in server ticks without changing the authoritative samples', () => {
   const view = createRemotePresentation()
   const first = Object.freeze(runner(0, { state: 'idle' }))

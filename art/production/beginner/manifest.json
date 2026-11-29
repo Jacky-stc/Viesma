@@ -1,0 +1,1483 @@
+{
+  "schemaVersion": 1,
+  "sourceFiles": [
+    "content/assets/experimental-character.json",
+    "content/assets/experimental-modular-character.json",
+    "content/assets/images/beginner-base-body.png",
+    "content/assets/images/beginner-base-body-idle.png",
+    "content/assets/images/beginner-modular-body.png"
+  ],
+  "poseSetId": "beginner",
+  "poseVersion": 1,
+  "modularPoseVersion": 2,
+  "sourceFacing": "left",
+  "logicalSizePx": {
+    "width": 384,
+    "height": 384
+  },
+  "footOriginPx": {
+    "x": 192,
+    "y": 320
+  },
+  "worldUnitsPerPixel": 0.3125,
+  "neutralHeightWorldUnits": 80.0,
+  "neutralBoundsPx": [
+    114,
+    64,
+    282,
+    320
+  ],
+  "neutralTrim": {
+    "atlasId": "beginner-base-body-atlas",
+    "rectPx": {
+      "x": 0,
+      "y": 0,
+      "width": 180,
+      "height": 256
+    },
+    "offsetPx": {
+      "x": 102,
+      "y": 64
+    }
+  },
+  "appearanceCalibration": {
+    "face": {
+      "atlasId": "beginner-face-01-atlas",
+      "spriteId": "beginner-face-01",
+      "appearanceId": "face-01",
+      "label": "Face 01",
+      "slot": "face",
+      "attachment": "face",
+      "poseSetId": "beginner",
+      "poseVersion": 1,
+      "defaultCalibration": {
+        "xPx": 5.5,
+        "yPx": 27.5,
+        "scale": 1.3
+      },
+      "offsetPx": {
+        "x": 128,
+        "y": 119
+      },
+      "originPx": {
+        "x": 23.99,
+        "y": 38.29
+      }
+    },
+    "backHair": {
+      "atlasId": "beginner-back-hair-red-01-atlas",
+      "spriteId": "beginner-back-hair-red-01",
+      "appearanceId": "red-01",
+      "label": "Red 01",
+      "slot": "backHair",
+      "attachment": "head",
+      "poseSetId": "beginner",
+      "poseVersion": 1,
+      "defaultCalibration": {
+        "xPx": -37.5,
+        "yPx": 6.5,
+        "scale": 1.18
+      },
+      "offsetPx": {
+        "x": 143,
+        "y": 60
+      },
+      "originPx": {
+        "x": 53.2,
+        "y": 66.78
+      }
+    },
+    "frontHair": {
+      "atlasId": "beginner-front-hair-red-01-atlas",
+      "spriteId": "beginner-front-hair-red-01",
+      "appearanceId": "red-01",
+      "label": "Red 01",
+      "slot": "frontHair",
+      "attachment": "head",
+      "poseSetId": "beginner",
+      "poseVersion": 1,
+      "defaultCalibration": {
+        "xPx": 1.5,
+        "yPx": 0.5,
+        "scale": 1.1
+      },
+      "offsetPx": {
+        "x": 89,
+        "y": 22
+      },
+      "originPx": {
+        "x": 107.2,
+        "y": 104.78
+      }
+    }
+  },
+  "idle": {
+    "loop": true,
+    "frames": [
+      {
+        "index": 0,
+        "sheetOriginPx": {
+          "x": 0,
+          "y": 0
+        },
+        "durationTicks": 6,
+        "attachments": {
+          "head": {
+            "x": 196.2,
+            "y": 126.78,
+            "rotationDeg": 0
+          },
+          "face": {
+            "x": 151.99,
+            "y": 157.29,
+            "rotationDeg": 0
+          },
+          "torso": {
+            "x": 190.89,
+            "y": 233.78,
+            "rotationDeg": 0
+          },
+          "mainHand": {
+            "x": 226.71,
+            "y": 257.22,
+            "rotationDeg": 61
+          },
+          "offHand": {
+            "x": 159.5,
+            "y": 257.22,
+            "rotationDeg": 129
+          },
+          "foot": {
+            "x": 192,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "nearSole": {
+            "x": 213.44,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "farSole": {
+            "x": 168.79,
+            "y": 320,
+            "rotationDeg": 0
+          }
+        },
+        "drawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "baseBody",
+          "lowerClothing",
+          "shoes",
+          "upperClothing",
+          "face",
+          "frontHair",
+          "upperClothingFront",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "modularDrawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "farArm",
+          "farSleeve",
+          "farLeg",
+          "nearLeg",
+          "torso",
+          "upperClothing",
+          "nearArm",
+          "nearSleeve",
+          "head",
+          "face",
+          "frontHair",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "trim": {
+          "baseBody": {
+            "atlasId": "beginner-base-body-idle-atlas",
+            "rectPx": {
+              "x": 8,
+              "y": 8,
+              "width": 368,
+              "height": 368
+            },
+            "offsetPx": {
+              "x": 8,
+              "y": 8
+            }
+          },
+          "farArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 252,
+              "y": 2,
+              "width": 40,
+              "height": 62
+            },
+            "spriteId": "beginner-modular-far-arm",
+            "offsetPx": {
+              "x": 140,
+              "y": 212
+            }
+          },
+          "farLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 350,
+              "y": 2,
+              "width": 44,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-far-leg",
+            "offsetPx": {
+              "x": 147,
+              "y": 268
+            }
+          },
+          "nearLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 400,
+              "y": 2,
+              "width": 46,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-near-leg",
+            "offsetPx": {
+              "x": 191,
+              "y": 268
+            }
+          },
+          "torso": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 176,
+              "y": 2,
+              "width": 70,
+              "height": 68
+            },
+            "spriteId": "beginner-modular-torso",
+            "offsetPx": {
+              "x": 169,
+              "y": 208
+            }
+          },
+          "nearArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 298,
+              "y": 2,
+              "width": 46,
+              "height": 63
+            },
+            "spriteId": "beginner-modular-near-arm",
+            "offsetPx": {
+              "x": 208,
+              "y": 211
+            }
+          },
+          "head": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 2,
+              "y": 2,
+              "width": 168,
+              "height": 150
+            },
+            "spriteId": "beginner-modular-head",
+            "offsetPx": {
+              "x": 114,
+              "y": 64
+            }
+          }
+        },
+        "visibleRecompositionDifferences": 0
+      },
+      {
+        "index": 1,
+        "sheetOriginPx": {
+          "x": 384,
+          "y": 0
+        },
+        "durationTicks": 6,
+        "attachments": {
+          "head": {
+            "x": 196.2,
+            "y": 125.78,
+            "rotationDeg": 0
+          },
+          "face": {
+            "x": 151.99,
+            "y": 156.29,
+            "rotationDeg": 0
+          },
+          "torso": {
+            "x": 190.89,
+            "y": 232.78,
+            "rotationDeg": 0
+          },
+          "mainHand": {
+            "x": 226.71,
+            "y": 256.22,
+            "rotationDeg": 61
+          },
+          "offHand": {
+            "x": 159.5,
+            "y": 256.22,
+            "rotationDeg": 129
+          },
+          "foot": {
+            "x": 192,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "nearSole": {
+            "x": 213.44,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "farSole": {
+            "x": 168.79,
+            "y": 320,
+            "rotationDeg": 0
+          }
+        },
+        "drawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "baseBody",
+          "lowerClothing",
+          "shoes",
+          "upperClothing",
+          "face",
+          "frontHair",
+          "upperClothingFront",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "modularDrawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "farArm",
+          "farSleeve",
+          "farLeg",
+          "nearLeg",
+          "torso",
+          "upperClothing",
+          "nearArm",
+          "nearSleeve",
+          "head",
+          "face",
+          "frontHair",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "trim": {
+          "baseBody": {
+            "atlasId": "beginner-base-body-idle-atlas",
+            "rectPx": {
+              "x": 392,
+              "y": 8,
+              "width": 368,
+              "height": 368
+            },
+            "offsetPx": {
+              "x": 8,
+              "y": 8
+            }
+          },
+          "farArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 252,
+              "y": 158,
+              "width": 40,
+              "height": 63
+            },
+            "spriteId": "beginner-modular-far-arm",
+            "offsetPx": {
+              "x": 140,
+              "y": 211
+            }
+          },
+          "farLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 350,
+              "y": 158,
+              "width": 44,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-far-leg",
+            "offsetPx": {
+              "x": 147,
+              "y": 268
+            }
+          },
+          "nearLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 400,
+              "y": 158,
+              "width": 46,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-near-leg",
+            "offsetPx": {
+              "x": 191,
+              "y": 268
+            }
+          },
+          "torso": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 176,
+              "y": 158,
+              "width": 70,
+              "height": 69
+            },
+            "spriteId": "beginner-modular-torso",
+            "offsetPx": {
+              "x": 169,
+              "y": 207
+            }
+          },
+          "nearArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 298,
+              "y": 158,
+              "width": 46,
+              "height": 64
+            },
+            "spriteId": "beginner-modular-near-arm",
+            "offsetPx": {
+              "x": 208,
+              "y": 210
+            }
+          },
+          "head": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 2,
+              "y": 158,
+              "width": 168,
+              "height": 150
+            },
+            "spriteId": "beginner-modular-head",
+            "offsetPx": {
+              "x": 114,
+              "y": 63
+            }
+          }
+        },
+        "visibleRecompositionDifferences": 0
+      },
+      {
+        "index": 2,
+        "sheetOriginPx": {
+          "x": 768,
+          "y": 0
+        },
+        "durationTicks": 6,
+        "attachments": {
+          "head": {
+            "x": 196.2,
+            "y": 123.78,
+            "rotationDeg": 0
+          },
+          "face": {
+            "x": 151.99,
+            "y": 154.29,
+            "rotationDeg": 0
+          },
+          "torso": {
+            "x": 190.89,
+            "y": 230.78,
+            "rotationDeg": 0
+          },
+          "mainHand": {
+            "x": 226.71,
+            "y": 254.22,
+            "rotationDeg": 61
+          },
+          "offHand": {
+            "x": 159.5,
+            "y": 254.22,
+            "rotationDeg": 129
+          },
+          "foot": {
+            "x": 192,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "nearSole": {
+            "x": 213.44,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "farSole": {
+            "x": 168.79,
+            "y": 320,
+            "rotationDeg": 0
+          }
+        },
+        "drawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "baseBody",
+          "lowerClothing",
+          "shoes",
+          "upperClothing",
+          "face",
+          "frontHair",
+          "upperClothingFront",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "modularDrawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "farArm",
+          "farSleeve",
+          "farLeg",
+          "nearLeg",
+          "torso",
+          "upperClothing",
+          "nearArm",
+          "nearSleeve",
+          "head",
+          "face",
+          "frontHair",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "trim": {
+          "baseBody": {
+            "atlasId": "beginner-base-body-idle-atlas",
+            "rectPx": {
+              "x": 776,
+              "y": 8,
+              "width": 368,
+              "height": 368
+            },
+            "offsetPx": {
+              "x": 8,
+              "y": 8
+            }
+          },
+          "farArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 252,
+              "y": 314,
+              "width": 40,
+              "height": 64
+            },
+            "spriteId": "beginner-modular-far-arm",
+            "offsetPx": {
+              "x": 140,
+              "y": 209
+            }
+          },
+          "farLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 350,
+              "y": 314,
+              "width": 44,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-far-leg",
+            "offsetPx": {
+              "x": 147,
+              "y": 268
+            }
+          },
+          "nearLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 400,
+              "y": 314,
+              "width": 46,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-near-leg",
+            "offsetPx": {
+              "x": 191,
+              "y": 268
+            }
+          },
+          "torso": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 176,
+              "y": 314,
+              "width": 70,
+              "height": 71
+            },
+            "spriteId": "beginner-modular-torso",
+            "offsetPx": {
+              "x": 169,
+              "y": 205
+            }
+          },
+          "nearArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 298,
+              "y": 314,
+              "width": 46,
+              "height": 65
+            },
+            "spriteId": "beginner-modular-near-arm",
+            "offsetPx": {
+              "x": 208,
+              "y": 208
+            }
+          },
+          "head": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 2,
+              "y": 314,
+              "width": 168,
+              "height": 150
+            },
+            "spriteId": "beginner-modular-head",
+            "offsetPx": {
+              "x": 114,
+              "y": 61
+            }
+          }
+        },
+        "visibleRecompositionDifferences": 0
+      },
+      {
+        "index": 3,
+        "sheetOriginPx": {
+          "x": 1152,
+          "y": 0
+        },
+        "durationTicks": 6,
+        "attachments": {
+          "head": {
+            "x": 196.2,
+            "y": 125.78,
+            "rotationDeg": 0
+          },
+          "face": {
+            "x": 151.99,
+            "y": 156.29,
+            "rotationDeg": 0
+          },
+          "torso": {
+            "x": 190.89,
+            "y": 232.78,
+            "rotationDeg": 0
+          },
+          "mainHand": {
+            "x": 226.71,
+            "y": 256.22,
+            "rotationDeg": 61
+          },
+          "offHand": {
+            "x": 159.5,
+            "y": 256.22,
+            "rotationDeg": 129
+          },
+          "foot": {
+            "x": 192,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "nearSole": {
+            "x": 213.44,
+            "y": 320,
+            "rotationDeg": 0
+          },
+          "farSole": {
+            "x": 168.79,
+            "y": 320,
+            "rotationDeg": 0
+          }
+        },
+        "drawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "baseBody",
+          "lowerClothing",
+          "shoes",
+          "upperClothing",
+          "face",
+          "frontHair",
+          "upperClothingFront",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "modularDrawOrder": [
+          "accessoryBack",
+          "backHair",
+          "weaponBack",
+          "farArm",
+          "farSleeve",
+          "farLeg",
+          "nearLeg",
+          "torso",
+          "upperClothing",
+          "nearArm",
+          "nearSleeve",
+          "head",
+          "face",
+          "frontHair",
+          "weaponFront",
+          "bodyForeground",
+          "accessoryFront"
+        ],
+        "trim": {
+          "baseBody": {
+            "atlasId": "beginner-base-body-idle-atlas",
+            "rectPx": {
+              "x": 1160,
+              "y": 8,
+              "width": 368,
+              "height": 368
+            },
+            "offsetPx": {
+              "x": 8,
+              "y": 8
+            }
+          },
+          "farArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 252,
+              "y": 470,
+              "width": 40,
+              "height": 63
+            },
+            "spriteId": "beginner-modular-far-arm",
+            "offsetPx": {
+              "x": 140,
+              "y": 211
+            }
+          },
+          "farLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 350,
+              "y": 470,
+              "width": 44,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-far-leg",
+            "offsetPx": {
+              "x": 147,
+              "y": 268
+            }
+          },
+          "nearLeg": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 400,
+              "y": 470,
+              "width": 46,
+              "height": 52
+            },
+            "spriteId": "beginner-modular-near-leg",
+            "offsetPx": {
+              "x": 191,
+              "y": 268
+            }
+          },
+          "torso": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 176,
+              "y": 470,
+              "width": 70,
+              "height": 69
+            },
+            "spriteId": "beginner-modular-torso",
+            "offsetPx": {
+              "x": 169,
+              "y": 207
+            }
+          },
+          "nearArm": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 298,
+              "y": 470,
+              "width": 46,
+              "height": 64
+            },
+            "spriteId": "beginner-modular-near-arm",
+            "offsetPx": {
+              "x": 208,
+              "y": 210
+            }
+          },
+          "head": {
+            "atlasId": "beginner-modular-body-atlas",
+            "rectPx": {
+              "x": 2,
+              "y": 470,
+              "width": 168,
+              "height": 150
+            },
+            "spriteId": "beginner-modular-head",
+            "offsetPx": {
+              "x": 114,
+              "y": 63
+            }
+          }
+        },
+        "visibleRecompositionDifferences": 0
+      }
+    ]
+  },
+  "weapon": {
+    "referenceIdleFrame": 0,
+    "leftGrip": {
+      "x": 226.71,
+      "y": 257.22,
+      "rotationDeg": 61
+    },
+    "rightGrip": {
+      "x": 157.29,
+      "y": 257.22,
+      "rotationDeg": 119
+    },
+    "workingBoundsPx": [
+      8,
+      8,
+      376,
+      376
+    ],
+    "leftHandDetailBoundsPx": [
+      203,
+      237,
+      251,
+      277
+    ]
+  },
+  "attack": {
+    "candidatePoses": [
+      {
+        "pose": "Windup",
+        "sheetOriginPx": {
+          "x": 0,
+          "y": 0
+        },
+        "attachments": null,
+        "drawOrder": null,
+        "durationTicks": null
+      },
+      {
+        "pose": "Strike",
+        "sheetOriginPx": {
+          "x": 384,
+          "y": 0
+        },
+        "attachments": null,
+        "drawOrder": null,
+        "durationTicks": null
+      },
+      {
+        "pose": "Follow-through",
+        "sheetOriginPx": {
+          "x": 768,
+          "y": 0
+        },
+        "attachments": null,
+        "drawOrder": null,
+        "durationTicks": null
+      }
+    ]
+  },
+  "sheets": {
+    "character": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "ora": "character/layers.ora",
+      "layersBottomToTop": [
+        {
+          "name": "guide_character",
+          "file": "character/clean.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": false
+        },
+        {
+          "name": "editable_asset_farArm",
+          "file": "character/layers/farArm.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_farLeg",
+          "file": "character/layers/farLeg.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_nearLeg",
+          "file": "character/layers/nearLeg.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_torso",
+          "file": "character/layers/torso.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_nearArm",
+          "file": "character/layers/nearArm.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_head",
+          "file": "character/layers/head.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_grid",
+          "file": "character/guide_grid.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_origin",
+          "file": "character/guide_origin.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_anchors",
+          "file": "character/guide_anchors.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        }
+      ],
+      "annotated": "character/annotated.png"
+    },
+    "idle": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "ora": "idle/layers.ora",
+      "layersBottomToTop": [
+        {
+          "name": "guide_character",
+          "file": "idle/clean.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": false
+        },
+        {
+          "name": "editable_asset_farArm",
+          "file": "idle/layers/farArm.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_farLeg",
+          "file": "idle/layers/farLeg.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_nearLeg",
+          "file": "idle/layers/nearLeg.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_torso",
+          "file": "idle/layers/torso.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_nearArm",
+          "file": "idle/layers/nearArm.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset_head",
+          "file": "idle/layers/head.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_grid",
+          "file": "idle/guide_grid.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_origin",
+          "file": "idle/guide_origin.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_anchors",
+          "file": "idle/guide_anchors.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        }
+      ],
+      "annotated": "idle/annotated.png"
+    },
+    "weapon": {
+      "sizePx": [
+        768,
+        384
+      ],
+      "ora": "weapon/layers.ora",
+      "layersBottomToTop": [
+        {
+          "name": "guide_character",
+          "file": "weapon/guide_character.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_grid",
+          "file": "weapon/guide_grid.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_origin",
+          "file": "weapon/guide_origin.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_anchors",
+          "file": "weapon/guide_anchors.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset",
+          "file": "weapon/editable_asset.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        }
+      ],
+      "annotated": "weapon/annotated.png"
+    },
+    "attack": {
+      "sizePx": [
+        1152,
+        384
+      ],
+      "ora": "attack/layers.ora",
+      "layersBottomToTop": [
+        {
+          "name": "guide_grid",
+          "file": "attack/guide_grid.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "guide_origin",
+          "file": "attack/guide_origin.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        },
+        {
+          "name": "editable_asset",
+          "file": "attack/editable_asset.png",
+          "offsetPx": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": true
+        }
+      ],
+      "annotated": "attack/annotated.png"
+    }
+  },
+  "files": {
+    "character/clean.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "80eef99397434a9deb4a22410a753cbf6f1f77b001fcba69d08c75ee965f4096"
+    },
+    "character/recomposed.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "cba6b4e1ff66ddb8aafe887cf0a92589f0865292102879118553a4e669c529a7"
+    },
+    "character/silhouette.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "3bf7ddb95e41aa967e6d77e71d2a7a74d5a91300d5b1d29109af1934ac890563"
+    },
+    "idle/clean.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "65b15865a21b13553401dbb1121f8bee628edbe887e7de9e512b9ab23d19aa4c"
+    },
+    "character/layers/farArm.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "153202b94684e1320297f725e1021866e9218cd991e1609f138fbac8eb0e2294"
+    },
+    "character/layers/farLeg.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "1c924d94acc2ac344d041f27e32ebc496691961720a87b6e7bd2d91251202d60"
+    },
+    "character/layers/nearLeg.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "4e7afa3fcc8774c53591eb0041219ad1f20a7bed0ffbd8b303f8a0e4959902a6"
+    },
+    "character/layers/torso.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "0b4657e29c55f643a7853dfd7966deaefc2b7e3659e7e9632f8112c4ebecbcfd"
+    },
+    "character/layers/nearArm.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "64c6139dc3751d45dcf4a4228c5f608ce6c540284ad387f9cde831be577180d3"
+    },
+    "character/layers/head.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "69de143ff3c48bfc7aecc6a2a2e9eb7b1cddd54e46040db260d4fa74709917e0"
+    },
+    "character/guide_grid.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "e73314b6dc3d4d9a1133ff9774b20aae64aada82240f040f1f2f859ca9f2423a"
+    },
+    "character/guide_origin.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "689dd53576c5e890fdfd2b5a2dd0e46595ed8b22a6aa883e5708c56f08fd6f8c"
+    },
+    "character/guide_anchors.png": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "93aaf1a10aa5d2ccf7fe76cc94fc30233fb5322ec332df93e1f32b8c87e245c8"
+    },
+    "character/annotated.png": {
+      "sizePx": [
+        1152,
+        755
+      ],
+      "sha256": "1574e6ec6e6fd3a4e1f5a393b042ffe68e86f9ab86e7eabab884d3e44c06ddb1"
+    },
+    "idle/layers/farArm.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "8095f4fdd485118f9c36cc3cb74b128e7f4b9a8bd49d3f92fd23696374c49a61"
+    },
+    "idle/layers/farLeg.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "53a2af51dbc91a39564ffc18f5c286043b9ad75053b87e6b933e0afba580e37f"
+    },
+    "idle/layers/nearLeg.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "67d7c5fbe5ae170d56bf4e765d27cdd65983eab9b362b0d5298ea1f2e2317473"
+    },
+    "idle/layers/torso.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "eca08689b6db3c4bd802a8079ad3f380079c832094bd4a188b9bcea76698845b"
+    },
+    "idle/layers/nearArm.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "177fda1f4420d4bdd12150696ad58a0ed4ca35e49407dad1665f60f9989066e7"
+    },
+    "idle/layers/head.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "959ed6f8bf9844bdcf66b506d30bd5084a330f240fb9d9dab76a8603226b3c87"
+    },
+    "idle/guide_grid.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "0cf7e227845bab95bc9578f4b3b9759cf9b12f7f9f40137a9281f37f5846db0f"
+    },
+    "idle/guide_origin.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "a00dcec825a619e118b7eaab65f9410488617b1fb1e5dcf61293e8736d0d0f6c"
+    },
+    "idle/guide_anchors.png": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "817d3208d7b538e714a484689d25316a5ad78bbac6fc3a2a7b2252b6d2e8fe99"
+    },
+    "idle/annotated.png": {
+      "sizePx": [
+        1536,
+        892
+      ],
+      "sha256": "e1ec7ecb7ec3a9dcc86e19680f461441f232929fbf116520dd3b51a96f40effb"
+    },
+    "weapon/guide_character.png": {
+      "sizePx": [
+        768,
+        384
+      ],
+      "sha256": "50045dac7cb0f70ce47b293cbc250ee2db0050b9313c1f2ccfdda70f42213955"
+    },
+    "weapon/guide_hand_detail.png": {
+      "sizePx": [
+        96,
+        40
+      ],
+      "sha256": "6d870bbb4ea9cc3b544c103cf175443eac75998abfd58108a0f89c76fabf9055"
+    },
+    "weapon/editable_asset.png": {
+      "sizePx": [
+        768,
+        384
+      ],
+      "sha256": "2fd16bf57acbef734f5f1155259e5b7d2847153010d33d165981b765e44cce5e"
+    },
+    "weapon/guide_grid.png": {
+      "sizePx": [
+        768,
+        384
+      ],
+      "sha256": "f1a8f80b1374cb544e30f6e365955f8e583fd10f302c45e6423fe20dac112df0"
+    },
+    "weapon/guide_origin.png": {
+      "sizePx": [
+        768,
+        384
+      ],
+      "sha256": "f3791374875f67c43c3e29e1ad3e6ae85e448ddc78626d0da8cc5ed3c78fa9fd"
+    },
+    "weapon/guide_anchors.png": {
+      "sizePx": [
+        768,
+        384
+      ],
+      "sha256": "836c4705083772f54b31c0b9b0e8248de596be378301b36ffabf7fc0575b2627"
+    },
+    "weapon/annotated.png": {
+      "sizePx": [
+        768,
+        703
+      ],
+      "sha256": "8b33c4583bf33ec8b7dcfa297c31cf76ee83f646bf243156e2d3429df6f5f967"
+    },
+    "attack/editable_asset.png": {
+      "sizePx": [
+        1152,
+        384
+      ],
+      "sha256": "51f4adb7e64adf6170093fbc18e61975aff327ae73199e91953a148c857e8414"
+    },
+    "attack/guide_grid.png": {
+      "sizePx": [
+        1152,
+        384
+      ],
+      "sha256": "63326e03e054cbca9aca85d37397a478f76e913ffc76836760aeac0e092f9565"
+    },
+    "attack/guide_origin.png": {
+      "sizePx": [
+        1152,
+        384
+      ],
+      "sha256": "bcd1ba5f2f778736d08d3ee16e1ffcff26704409bd34df823ced767b2c665d7e"
+    },
+    "attack/annotated.png": {
+      "sizePx": [
+        1152,
+        492
+      ],
+      "sha256": "2b8149741df53722ba10ddbb6ea1011b8e98521342ac05ff30b571337b53397c"
+    },
+    "character/layers.ora": {
+      "sizePx": [
+        384,
+        384
+      ],
+      "sha256": "099e7a67f2632358fb220fbd437f1f478acbc7033d2d65e6862243247f55e8ef"
+    },
+    "idle/layers.ora": {
+      "sizePx": [
+        1536,
+        384
+      ],
+      "sha256": "e471c5acea31bd008f33006b04592b582138ca56d2f0833cb1312dd21a24e7ed"
+    },
+    "weapon/layers.ora": {
+      "sizePx": [
+        768,
+        384
+      ],
+      "sha256": "51fa6bd3a48adcad466c809ef4a559d3a18b8a4e99ab145af47e5f34a24cb995"
+    },
+    "attack/layers.ora": {
+      "sizePx": [
+        1152,
+        384
+      ],
+      "sha256": "4c90ff9e27dd65d595f3be83623ed2020774d9b43d34791118a2db8859471cd6"
+    }
+  }
+}

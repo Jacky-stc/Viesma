@@ -1,0 +1,227 @@
+{
+  "samples": [
+    {
+      "renderState": "idle",
+      "facing": "right",
+      "pose": "attack",
+      "frameIndex": 0,
+      "backHairVisible": true,
+      "faceVisible": true,
+      "frontHairVisible": true,
+      "order": "backHair → farArm → farLeg → nearLeg → torso → weaponBack → nearArm → head → face → frontHair",
+      "attachments": {
+        "head": {
+          "x": 172.2,
+          "y": 95.78,
+          "rotationDeg": 0
+        },
+        "face": {
+          "x": 127.99,
+          "y": 126.29,
+          "rotationDeg": 0
+        },
+        "torso": {
+          "x": 184.215402,
+          "y": 218.883929,
+          "rotationDeg": 5
+        },
+        "mainHand": {
+          "x": 282.987723,
+          "y": 119.441964,
+          "rotationDeg": 278
+        },
+        "offHand": {
+          "x": 149.059152,
+          "y": 225.580357,
+          "rotationDeg": 157
+        },
+        "foot": {
+          "x": 192,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "nearSole": {
+          "x": 248.5,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "farSole": {
+          "x": 135.5,
+          "y": 318,
+          "rotationDeg": 0
+        }
+      },
+      "weapon": {
+        "grip": {
+          "x": 93.98772300000002,
+          "y": -201.55803600000002
+        },
+        "tip": {
+          "x": 156.55607218919852,
+          "y": -364.5541582687242
+        }
+      }
+    },
+    {
+      "renderState": "idle",
+      "facing": "right",
+      "pose": "attack",
+      "frameIndex": 1,
+      "backHairVisible": true,
+      "faceVisible": true,
+      "frontHairVisible": true,
+      "order": "backHair → farLeg → nearLeg → torso → weaponBack → nearArm → head → face → frontHair",
+      "attachments": {
+        "head": {
+          "x": 127.2,
+          "y": 138.78,
+          "rotationDeg": 0
+        },
+        "face": {
+          "x": 82.99,
+          "y": 169.29,
+          "rotationDeg": 0
+        },
+        "torso": {
+          "x": 190.004435,
+          "y": 246.16408,
+          "rotationDeg": 345
+        },
+        "mainHand": {
+          "x": 83.241685,
+          "y": 248.824834,
+          "rotationDeg": 162
+        },
+        "offHand": {
+          "x": 217.277162,
+          "y": 237.849224,
+          "rotationDeg": 342
+        },
+        "foot": {
+          "x": 192,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "nearSole": {
+          "x": 239,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "farSole": {
+          "x": 145,
+          "y": 319,
+          "rotationDeg": 0
+        }
+      },
+      "weapon": {
+        "grip": {
+          "x": -111.758315,
+          "y": -70.17516599999999
+        },
+        "tip": {
+          "x": -285.39435947512084,
+          "y": -88.42504966911466
+        }
+      }
+    },
+    {
+      "renderState": "idle",
+      "facing": "right",
+      "pose": "attack",
+      "frameIndex": 2,
+      "backHairVisible": true,
+      "faceVisible": true,
+      "frontHairVisible": true,
+      "order": "backHair → farLeg → nearLeg → torso → weaponBack → nearArm → head → face → frontHair",
+      "attachments": {
+        "head": {
+          "x": 176.2,
+          "y": 100.78,
+          "rotationDeg": 0
+        },
+        "face": {
+          "x": 131.99,
+          "y": 131.29,
+          "rotationDeg": 0
+        },
+        "torso": {
+          "x": 201.501121,
+          "y": 217.421525,
+          "rotationDeg": 355
+        },
+        "mainHand": {
+          "x": 151.052691,
+          "y": 236.255605,
+          "rotationDeg": 169
+        },
+        "offHand": {
+          "x": 219.326233,
+          "y": 213.721973,
+          "rotationDeg": 82
+        },
+        "foot": {
+          "x": 192,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "nearSole": {
+          "x": 238,
+          "y": 320,
+          "rotationDeg": 0
+        },
+        "farSole": {
+          "x": 146,
+          "y": 319,
+          "rotationDeg": 0
+        }
+      },
+      "weapon": {
+        "grip": {
+          "x": -41.94730899999999,
+          "y": -81.744395
+        },
+        "tip": {
+          "x": -201.4454763626566,
+          "y": -10.73123563600359
+        }
+      }
+    }
+  ],
+  "requests": [
+    "http://127.0.0.1:4196/game-assets/beginner-one-hand-slash-02-atlas.397b3fd2c917b8d0.png"
+  ],
+  "resource": {
+    "bitmaps": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "field",
+      "parallax",
+      "parallax",
+      "parallax",
+      "parallax",
+      "slash-02",
+      "terrain",
+      "training-sword"
+    ],
+    "textures": [
+      "beginner",
+      "character",
+      "character",
+      "character",
+      "character",
+      "character",
+      "field",
+      "parallax",
+      "parallax",
+      "parallax",
+      "parallax",
+      "slash-02",
+      "terrain",
+      "training-sword"
+    ]
+  }
+}

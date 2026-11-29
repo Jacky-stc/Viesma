@@ -4,11 +4,11 @@ import type { CombatDamage, GroundLootView } from '@viesma/protocol'
 import { Application, Container, Graphics, Text, type WebGLRenderer } from 'pixi.js'
 import catalog from 'virtual:viesma-assets'
 import { createAtlasScope } from './assets/atlas-scope'
-import { face01SpriteId, indexSprites, visualIds } from './assets/catalog'
-import { diagnosticSpriteId, type PaperDollLayers } from './assets/paper-doll-view'
+import { indexSprites, visualIds } from './assets/catalog'
+import { createAppearanceCatalog, defaultAppearance, resolveAppearanceLayers, resolveWeaponLayers } from './assets/character-appearance'
 import { createBeginnerView, createMapSpriteView, createSharedMonsterView, type MonsterVisualFrame } from './assets/sprite-views'
 import { followCamera, viewportScale, type ViewportSize } from './camera'
-import { characterPreviewModes, type CharacterPreviewRef } from './character-preview'
+import { characterPreviewModes, diagnosticSpriteId, type CharacterPreviewRef } from './character-preview'
 import { experimentalMapParallax, forestForegroundBands, organicForestParallax } from './forest-parallax'
 import { createForestTerrainView, type ForestRenderMode } from './forest-terrain'
 import type { ParallaxLayer } from './parallax-layout'
@@ -132,15 +132,29 @@ export async function createWorldRenderer(
     const characterAssets =
       import.meta.env.DEV && characterPreview ? createAtlasScope(sprites, import.meta.env.BASE_URL, undefined, 'linear') : undefined
     const idlePose = characterAssets ? sprites.get(visualIds.beginnerIdle)?.sprite.idlePose : undefined
+    const modularPose = characterAssets ? sprites.get(visualIds.beginnerModular)?.sprite.modularIdlePose : undefined
+    const attack = import.meta.env.DEV && characterAssets ? catalog.beginnerAttack : undefined
     const appearanceDiagnostics =
       import.meta.env.DEV &&
       characterPreview &&
       new URLSearchParams(host.ownerDocument.location.search).get('appearanceDiagnostics') === '1'
-    const face = import.meta.env.DEV && characterAssets ? sprites.get(face01SpriteId)?.sprite.attachedFace : undefined
-    const faceLayers: PaperDollLayers | undefined = face
-      ? { face: { kind: 'attached', spriteId: face01SpriteId, attachment: 'face', originPx: face.originPx } }
-      : undefined
-    const player = createBeginnerView(body, entityAssets, characterAssets, idlePose, faceLayers)
+    const appearances = import.meta.env.DEV && characterAssets ? createAppearanceCatalog(catalog) : undefined
+    const staffClip = appearances && catalog.staffCast
+    const staffWeapon = staffClip && appearances?.selectStaff(staffClip.weaponAppearanceId)
+    const staffCast = staffClip && staffWeapon ? { clip: staffClip, weapon: staffWeapon } : undefined
+    const peerParts = appearances?.select(defaultAppearance)
+    const defaultPeerAppearance = peerParts && resolveAppearanceLayers(peerParts)
+    let peerAppearance = defaultPeerAppearance
+    let lastSelection: CharacterPreviewRef['current']['appearance'] | undefined
+    let lastOverrides: CharacterPreviewRef['current']['appearanceOverrides'] | undefined
+    let lastWeapon: CharacterPreviewRef['current']['weapon'] | undefined
+    let weaponLayers: ReturnType<typeof resolveWeaponLayers>
+    let localAppearance: typeof peerAppearance
+    let localStaffAppearance: typeof peerAppearance
+    let localAttackLayers: readonly NonNullable<typeof peerAppearance>[] | undefined
+    let peerAttackLayers: typeof localAttackLayers
+    let lastAttackOverrides: CharacterPreviewRef['current']['attack']['weapon'] | undefined
+    const player = createBeginnerView(body, entityAssets, characterAssets, idlePose, modularPose, attack, staffCast)
     const peers = new Container()
     const peerViews = new Map<string, ReturnType<typeof createBeginnerView>>()
     const monsters = new Container()
@@ -186,6 +200,7 @@ export async function createWorldRenderer(
       }
       characterAssets?.destroy()
       if (import.meta.env.DEV) delete host.dataset.paperDollOrder
+      if (import.meta.env.DEV) delete host.dataset.staffDiagnostics
       if (appearanceDiagnostics) delete host.dataset.appearance
       entityAssets.destroy()
     }
@@ -216,13 +231,62 @@ export async function createWorldRenderer(
       render(frame, preview) {
         if (disposed || size.width < 1 || size.height < 1) return
         const character = import.meta.env.DEV ? characterPreview?.current : undefined
+        const useAttack = character?.mode === 'paper-doll' && character.pose === 'attack' && attack
+        const useStaffCast = character?.mode === 'paper-doll' && character.pose === 'staff-cast' && staffCast
         const characterSpriteId = character && characterPreviewModes[character.mode].spriteId
         if (characterSpriteId) characterAssets?.prepare(characterSpriteId)
         if (character?.mode === 'animated-base-body' || character?.mode === 'paper-doll')
           characterAssets?.prepare(visualIds.beginnerBaseBody)
-        if (import.meta.env.DEV && character?.mode === 'paper-doll') {
-          if (character.showDiagnosticLayers) characterAssets?.prepare(diagnosticSpriteId, true)
-          else if (character.showFace && faceLayers) characterAssets?.prepare(face01SpriteId, true)
+        if (character?.mode === 'paper-doll' && appearances) {
+          if (character.showDiagnosticLayers && !useAttack) characterAssets?.prepare(diagnosticSpriteId, true)
+          const weaponChanged = lastWeapon !== character.weapon
+          if (weaponChanged) {
+            lastWeapon = character.weapon
+            weaponLayers = resolveWeaponLayers(appearances.selectWeapon(lastWeapon.id), lastWeapon)
+            peerAppearance = { ...defaultPeerAppearance, ...weaponLayers }
+          }
+          if (useAttack) {
+            const first = useAttack[0]
+            if (first) characterAssets?.prepare(first.baseSpriteId, true)
+            const part = appearances.selectWeapon(character.weapon.id)
+            if (part) characterAssets?.prepare(part.spriteId, true)
+            if (
+              weaponChanged ||
+              lastAttackOverrides !== character.attack.weapon ||
+              lastSelection !== character.appearance ||
+              lastOverrides !== character.appearanceOverrides ||
+              !localAttackLayers
+            ) {
+              lastAttackOverrides = character.attack.weapon
+              const local = resolveAppearanceLayers(appearances.select(character.appearance), character.appearanceOverrides)
+              localAttackLayers = useAttack.map((pose) => {
+                const overrides = character.attack.weapon.get(pose.index)
+                const { lengthWorldUnits, slot, ...calibration } = pose.weaponCalibration
+                return {
+                  ...local,
+                  ...resolveWeaponLayers(part, {
+                    ...character.weapon,
+                    lengthWorldUnits: overrides?.lengthWorldUnits ?? lengthWorldUnits,
+                    slot: overrides?.slot ?? slot,
+                    calibration: overrides?.calibration ?? calibration,
+                  }),
+                }
+              })
+              peerAttackLayers = useAttack.map(({ weaponCalibration: { lengthWorldUnits, slot, ...calibration } }) => ({
+                ...defaultPeerAppearance,
+                ...resolveWeaponLayers(part, { ...character.weapon, lengthWorldUnits, slot, calibration }),
+              }))
+            }
+          } else localAttackLayers = peerAttackLayers = undefined
+          if (weaponChanged || lastSelection !== character.appearance || lastOverrides !== character.appearanceOverrides) {
+            lastSelection = character.appearance
+            lastOverrides = character.appearanceOverrides
+            localStaffAppearance = resolveAppearanceLayers(appearances.select(lastSelection), lastOverrides)
+            localAppearance = {
+              ...localStaffAppearance,
+              ...weaponLayers,
+            }
+          }
         }
         const { map } = frame
         const mapChanged = map !== activeMap
@@ -375,30 +439,66 @@ export async function createWorldRenderer(
             peerViews.delete(id)
           }
         }
+        const localPose = Boolean(useStaffCast || (useAttack && character.attack.playback !== 'gameplay'))
+        const peerPreview =
+          character && (character.showDiagnosticLayers || localPose)
+            ? {
+                ...character,
+                showDiagnosticLayers: false,
+                ...(localPose && { pose: 'idle' as const }),
+              }
+            : character
         for (const [id, peer] of frame.peers ?? []) {
           let view = peerViews.get(id)
           if (!view) {
-            view = createBeginnerView(body, entityAssets, characterAssets, idlePose, faceLayers)
+            view = createBeginnerView(body, entityAssets, characterAssets, idlePose, modularPose, attack)
             peerViews.set(id, view)
             peers.addChild(view.root)
           }
-          view.draw(peer, character)
+          view.draw(peer, peerPreview, peer.facing, peerAppearance, undefined, undefined, peerAttackLayers)
         }
         if (diagnostics && frame.peers) {
           const spriteCount = String(peerViews.size)
           if (host.dataset.peerSprites !== spriteCount) host.dataset.peerSprites = spriteCount
         }
-        player.draw(frame, character, character && character.facing !== 'gameplay' ? character.facing : frame.facing)
+        const clothingId = useAttack ? null : (character?.clothingId ?? null)
+        player.draw(
+          frame,
+          character,
+          character && character.facing !== 'gameplay' ? character.facing : frame.facing,
+          useStaffCast ? localStaffAppearance : localAppearance,
+          appearances?.selectClothing(clothingId),
+          clothingId === null ? undefined : character?.clothingCalibrations.get(clothingId),
+          localAttackLayers
+        )
+        const staff = useStaffCast ? player.staffDiagnostics : undefined
         if (appearanceDiagnostics) {
           const sample = JSON.stringify({
             mode: character?.mode,
-            faceTextureAvailable: Boolean(characterAssets?.textureAt(face01SpriteId, 'idle', 0)),
+            frontHairTextureAvailable: Boolean(peerParts?.frontHair && characterAssets?.textureAt(peerParts.frontHair.spriteId, 'idle', 0)),
+            backHairTextureAvailable: Boolean(peerParts?.backHair && characterAssets?.textureAt(peerParts.backHair.spriteId, 'idle', 0)),
+            faceTextureAvailable: Boolean(peerParts?.face && characterAssets?.textureAt(peerParts.face.spriteId, 'idle', 0)),
             local: player.appearance,
+            ...(staff && { staff }),
             remote: [...peerViews.values()].map((view) => view.appearance),
           })
           if (host.dataset.appearance !== sample) host.dataset.appearance = sample
         }
         if (import.meta.env.DEV && characterPreview) {
+          const staffStatus =
+            useStaffCast && character.staffCast.showAnchors
+              ? staff?.castOrigin
+                ? [
+                    `${staff.label} · ${staff.lengthWorldUnits} WU`,
+                    `Cast Origin (WU)  ${staff.castOrigin.x.toFixed(2)}, ${staff.castOrigin.y.toFixed(2)}`,
+                    staff.groundPenetration > 0 ? `長杖低於腳底基準 ${staff.groundPenetration.toFixed(2)} WU` : '長杖高於或貼齊腳底基準',
+                  ].join('\n')
+                : (staff?.label ?? '正在載入 Staff Cast…')
+              : undefined
+          if (staffStatus !== host.dataset.staffDiagnostics) {
+            if (staffStatus === undefined) delete host.dataset.staffDiagnostics
+            else host.dataset.staffDiagnostics = staffStatus
+          }
           const order = character?.mode === 'paper-doll' && character.showLayerOrder ? player.layerOrder : undefined
           if (order !== host.dataset.paperDollOrder) {
             if (order === undefined) delete host.dataset.paperDollOrder

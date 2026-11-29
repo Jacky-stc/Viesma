@@ -24,8 +24,16 @@ test('Village lazily loads its atlases within the cold-load budget and publishes
   await expect(page.getByLabel('目前地圖')).toHaveText('Village')
   await expect(page.getByText('角色預覽', { exact: true })).toHaveCount(0)
   expect(
-    [...responses.keys()].some((url) => /\/beginner-(?:static|base-body(?:-idle)?|paper-doll-diagnostics|face-01)-atlas\./.test(url))
+    [...responses.keys()].some((url) =>
+      /\/beginner-(?:static|base-body(?:-idle)?|modular-body|hoodie-01|paper-doll-diagnostics|face-01|(?:back|front)-hair-red-01)-atlas\./.test(
+        url
+      )
+    )
   ).toBe(false)
+  expect([...responses.keys()].some((url) => url.includes('training-sword-01-atlas'))).toBe(false)
+  expect([...responses.keys()].some((url) => url.includes('beginner-staff-cast-01'))).toBe(false)
+  expect([...responses.keys()].some((url) => url.includes('thorn-staff-01'))).toBe(false)
+  expect([...responses.keys()].some((url) => url.includes('beginner-one-hand-slash-02'))).toBe(false)
   const firstScene = ['beginner', 'village']
   await expect.poll(() => readAtlasAudit(page)).toEqual({ bitmaps: firstScene, textures: firstScene })
   expect(
@@ -60,8 +68,16 @@ test('Village lazily loads its atlases within the cold-load budget and publishes
   expect(await credits.text()).toContain('village-guide')
   const attribution = await credits.text()
   expect(attribution).not.toContain('beginner-base-body-idle')
+  expect(attribution).not.toContain('beginner-modular')
+  expect(attribution).not.toContain('beginner-hoodie')
   expect(attribution).not.toContain('beginner-paper-doll-diagnostics')
   expect(attribution).not.toContain('beginner-face-01')
+  expect(attribution).not.toContain('beginner-back-hair-red-01')
+  expect(attribution).not.toContain('beginner-front-hair-red-01')
+  expect(attribution).not.toContain('training-sword-01')
+  expect(attribution).not.toContain('beginner-staff-cast-01')
+  expect(attribution).not.toContain('thorn-staff-01')
+  expect(attribution).not.toContain('beginner-one-hand-slash-02')
   expect(errors).toEqual([])
 })
 
