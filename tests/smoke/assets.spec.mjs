@@ -3,10 +3,21 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { URL } from 'node:url'
 import { gzipSync } from 'node:zlib'
-import { installAtlasAudit, readAtlasAudit } from './atlas-audit.mjs'
+import { installAtlasAudit, paperDollAtlasDimensions, readAtlasAudit } from './atlas-audit.mjs'
 
 const canvasName = 'Beginner 平台場景'
-const atlasUrl = /\/game-assets\/(beginner|village|field)-atlas\.[a-f0-9]{16}\.png$/
+const atlasUrl = /\/game-assets\/([a-z0-9-]+)-atlas\.[a-f0-9]{16}\.png$/
+
+const characterAtlases = [
+  'beginner-base-body',
+  'beginner-base-body-idle',
+  'beginner-modular-body',
+  'beginner-face-01',
+  'beginner-back-hair-red-01',
+  'beginner-front-hair-red-01',
+]
+
+const firstScene = [...characterAtlases, 'village'].sort()
 
 test('Village lazily loads its atlases within the cold-load budget and publishes credits', async ({ page, context, browser }, testInfo) => {
   const responses = new Map()
@@ -19,23 +30,38 @@ test('Village lazily loads its atlases within the cold-load budget and publishes
   const session = await context.newCDPSession(page)
   await session.send('Network.enable')
   await session.send('Network.setCacheDisabled', { cacheDisabled: true })
-  await installAtlasAudit(page)
+  await installAtlasAudit(page, paperDollAtlasDimensions)
   await page.goto('/?parallax=1&character=1')
   await expect(page.getByLabel('目前地圖')).toHaveText('Village')
   await expect(page.getByText('角色預覽', { exact: true })).toHaveCount(0)
-  expect(
-    [...responses.keys()].some((url) =>
-      /\/beginner-(?:static|base-body(?:-idle)?|modular-body|hoodie-01|paper-doll-diagnostics|face-01|(?:back|front)-hair-red-01)-atlas\./.test(
-        url
-      )
-    )
-  ).toBe(false)
+
   expect([...responses.keys()].some((url) => url.includes('training-sword-01-atlas'))).toBe(false)
   expect([...responses.keys()].some((url) => url.includes('beginner-staff-cast-01'))).toBe(false)
   expect([...responses.keys()].some((url) => url.includes('thorn-staff-01'))).toBe(false)
   expect([...responses.keys()].some((url) => url.includes('beginner-one-hand-slash-02'))).toBe(false)
-  const firstScene = ['beginner', 'village']
-  await expect.poll(() => readAtlasAudit(page)).toEqual({ bitmaps: firstScene, textures: firstScene })
+  const expectedBitmaps = [...Object.values(paperDollAtlasDimensions), 'village'].sort()
+
+  const requiredTextures = ['modular-body', 'face-01', 'back-hair-red-01', 'front-hair-red-01', 'village']
+
+  await expect
+    .poll(async () => {
+      const { bitmaps, textures } = await readAtlasAudit(page)
+
+      return {
+        bitmaps,
+        requiredTexturesReady: requiredTextures.every((id) => textures.includes(id)),
+      }
+    })
+    .toEqual({
+      bitmaps: expectedBitmaps,
+      requiredTexturesReady: true,
+    })
+
+  const { textures } = await readAtlasAudit(page)
+
+  expect(new Set(textures).size).toBe(textures.length)
+
+  expect(textures.every((id) => expectedBitmaps.includes(id))).toBe(true)
   expect(
     [...responses.keys()]
       .map((url) => atlasUrl.exec(url)?.[1])
@@ -67,13 +93,13 @@ test('Village lazily loads its atlases within the cold-load budget and publishes
   expect(credits.ok()).toBe(true)
   expect(await credits.text()).toContain('village-guide')
   const attribution = await credits.text()
-  expect(attribution).not.toContain('beginner-base-body-idle')
-  expect(attribution).not.toContain('beginner-modular')
+  expect(attribution).toContain('beginner-base-body-idle')
+  expect(attribution).toContain('beginner-modular')
   expect(attribution).not.toContain('beginner-hoodie')
   expect(attribution).not.toContain('beginner-paper-doll-diagnostics')
-  expect(attribution).not.toContain('beginner-face-01')
-  expect(attribution).not.toContain('beginner-back-hair-red-01')
-  expect(attribution).not.toContain('beginner-front-hair-red-01')
+  expect(attribution).toContain('beginner-face-01')
+  expect(attribution).toContain('beginner-back-hair-red-01')
+  expect(attribution).toContain('beginner-front-hair-red-01')
   expect(attribution).not.toContain('training-sword-01')
   expect(attribution).not.toContain('beginner-staff-cast-01')
   expect(attribution).not.toContain('thorn-staff-01')
@@ -81,28 +107,78 @@ test('Village lazily loads its atlases within the cold-load budget and publishes
   expect(errors).toEqual([])
 })
 
-test('a missing optional atlas and an undecodable Beginner atlas leave the graybox playable', async ({ page }, testInfo) => {
+test('unavailable Paper Doll and Village atlases leave the graybox playable', async ({ page }, testInfo) => {
   const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  const missing = page.waitForResponse((response) => atlasUrl.exec(response.url())?.[1] === 'village' && response.status() === 404)
-  const corrupt = page.waitForResponse((response) => atlasUrl.exec(response.url())?.[1] === 'beginner')
+  const failedAtlases = new Set()
+
+  page.on('pageerror', (error) => {
+    errors.push(error.message)
+  })
+
+  page.on('response', (response) => {
+    const atlas = atlasUrl.exec(response.url())?.[1]
+
+    if (atlas && firstScene.includes(atlas) && (response.status() === 404 || atlas === 'beginner-base-body-idle')) {
+      failedAtlases.add(atlas)
+    }
+  })
+
   await page.route(atlasUrl, (route) => {
     const atlas = atlasUrl.exec(route.request().url())?.[1]
-    if (atlas === 'village') return route.fulfill({ status: 404, body: 'Asset unavailable' })
-    if (atlas === 'beginner') return route.fulfill({ contentType: 'image/png', body: 'Decode failure fixture' })
+
+    if (atlas === 'beginner-base-body-idle') {
+      return route.fulfill({
+        contentType: 'image/png',
+        body: 'Decode failure fixture',
+      })
+    }
+
+    if (firstScene.includes(atlas)) {
+      return route.fulfill({
+        status: 404,
+        body: 'Asset unavailable',
+      })
+    }
+
     return route.continue()
   })
-  await installAtlasAudit(page)
+
+  await installAtlasAudit(page, paperDollAtlasDimensions)
+
   await page.goto('/')
-  await Promise.all([missing, corrupt])
+
   await expect(page.getByLabel('目前地圖')).toHaveText('Village')
-  const canvas = page.getByRole('img', { name: canvasName })
+
+  const canvas = page.getByRole('img', {
+    name: canvasName,
+  })
+
   await expect(canvas).toBeVisible()
-  await canvas.screenshot({ path: testInfo.outputPath('village-fallback.png') })
-  await page.getByRole('region', { name: '平台測試場' }).focus()
+
+  await expect.poll(() => [...failedAtlases].sort()).toEqual(firstScene)
+
+  await canvas.screenshot({
+    path: testInfo.outputPath('village-fallback.png'),
+  })
+
+  await page
+    .getByRole('region', {
+      name: '平台測試場',
+    })
+    .focus()
+
   await page.keyboard.down('ArrowRight')
-  await expect(page.getByLabel('Beginner 狀態')).toContainText('跑步')
-  await page.keyboard.up('ArrowRight')
-  expect(await readAtlasAudit(page)).toEqual({ bitmaps: [], textures: [] })
+
+  try {
+    await expect(page.getByLabel('Beginner 狀態')).toContainText('跑步')
+  } finally {
+    await page.keyboard.up('ArrowRight')
+  }
+
+  expect(await readAtlasAudit(page)).toEqual({
+    bitmaps: [],
+    textures: [],
+  })
+
   expect(errors).toEqual([])
 })

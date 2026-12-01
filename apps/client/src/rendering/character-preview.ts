@@ -24,7 +24,6 @@ export const characterPreviewModes = {
   'animated-base-body': { defaultHeight: 80, spriteId: visualIds.beginnerIdle, sourceFacing: 'left' },
   'paper-doll': { defaultHeight: 80, spriteId: visualIds.beginnerIdle, sourceFacing: 'left' },
   'character-master': { defaultHeight: 64, spriteId: visualIds.beginnerStatic, sourceFacing: 'left' },
-  legacy: { defaultHeight: 64, spriteId: undefined, sourceFacing: 'right' },
 } as const satisfies Record<
   string,
   { readonly defaultHeight: PreviewHeight; readonly spriteId: string | undefined; readonly sourceFacing: PlayerVisualFrame['facing'] }
@@ -88,6 +87,13 @@ export const defaultCharacterPreview: CharacterPreviewOptions = {
   showLayerOrder: false,
   facing: 'gameplay',
   idle: { playing: true, frame: null, speed: 0.5, showAttachments: false },
+}
+
+export const defaultGameplayCharacter: CharacterPreviewOptions = {
+  ...defaultCharacterPreview,
+  mode: 'paper-doll',
+  height: characterPreviewModes['paper-doll'].defaultHeight,
+  modularBody: true,
 }
 
 export const diagnosticSpriteId = 'beginner-diagnostic-back'

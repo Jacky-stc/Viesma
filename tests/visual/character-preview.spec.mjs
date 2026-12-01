@@ -1199,9 +1199,7 @@ async function recordLiveFps(page, browser, testInfo, name) {
   await writeFile(testInfo.outputPath(name + '.json'), JSON.stringify({ chromium: browser.version(), ...sample }, null, 2) + '\n')
 }
 
-test('compares the three modes in Village and Base Body facing and footing in Forest Entrance across three round trips', async ({
-  page,
-}, testInfo) => {
+test('compares character modes and preserves Base Body facing and footing across three round trips', async ({ page }, testInfo) => {
   const draw = await installFrameClock(page)
   await installAtlasAudit(page, atlasDimensions)
   const requested = []
@@ -1271,13 +1269,8 @@ test('compares the three modes in Village and Base Body facing and footing in Fo
   await previewButton(page).click()
   await capture(page, testInfo, 'village-character-master')
   await previewButton(page).click()
-  await mode.selectOption('legacy')
-  await expect(height).toBeDisabled()
-  await expect(height.locator('option:checked')).toHaveText('原始尺寸')
-  await draw(0)
-  await previewButton(page).click()
-  await capture(page, testInfo, 'village-legacy')
-  await previewButton(page).click()
+
+  // Restore Base Body before testing gameplay.
   await mode.selectOption('base-body')
   await expect(height).toHaveValue('80')
   await previewButton(page).click()
@@ -1355,53 +1348,82 @@ test('compares the three modes in Village and Base Body facing and footing in Fo
   expect(errors).toEqual([])
 })
 
-test('loads only on opt-in and failed preview PNGs leave the legacy sprite visible', async ({ page }) => {
+test('loads default Paper Doll assets without preview and remains playable when body atlases are unavailable', async ({ page }) => {
   const draw = await installFrameClock(page)
-  await installAtlasAudit(page, atlasDimensions)
-  let requests = 0
-  await page.route(texturePattern, (route) => {
-    requests++
-    return route.fulfill({ status: 404 })
+  const requests = new Set()
+  const errors = []
+
+  page.on('pageerror', (error) => {
+    errors.push(error.message)
   })
+
+  const bodyAtlasPattern = /\/game-assets\/beginner-(?:base-body(?:-idle)?|modular-body)-atlas\.[a-f0-9]{16}\.png$/
+
+  await page.route(bodyAtlasPattern, (route) => {
+    requests.add(new URL(route.request().url()).pathname)
+
+    return route.fulfill({
+      status: 404,
+      body: 'Asset unavailable',
+    })
+  })
+
+  // 正常遊戲即使沒有開啟 Preview，也應嘗試載入角色素材。
   await page.goto('/?parallax=1')
+
   await expect(canvas(page)).toBeVisible()
-  await draw(0)
   await expect(previewButton(page)).toHaveCount(0)
-  expect(requests).toBe(0)
-  await page.goto(previewUrl)
-  await expect(canvas(page)).toBeVisible()
+
   await expect
     .poll(async () => {
       await draw(0)
-      return (await readAtlasAudit(page)).textures
-    })
-    .toEqual(['beginner', 'village'])
-  const fallback = await canvas(page).screenshot()
-  await previewButton(page).click()
-  const mode = page.getByLabel('角色素材')
-  await mode.selectOption('character-master')
-  await expect
-    .poll(async () => {
-      await draw(0)
-      return requests
-    })
-    .toBe(2)
-  await mode.selectOption('animated-base-body')
-  await expect
-    .poll(async () => {
-      await draw(0)
-      return requests
+
+      return requests.size
     })
     .toBe(3)
+
+  // 開啟診斷功能，確認載入失敗後使用 Vector Fallback。
+  requests.clear()
+
+  await page.goto(previewUrl + '&appearanceDiagnostics=1')
+
+  await expect(canvas(page)).toBeVisible()
   await previewButton(page).click()
-  await draw(0)
-  expect((await canvas(page).screenshot()).equals(fallback)).toBe(true)
+
+  await page.getByLabel('角色素材').selectOption('paper-doll')
+
+  await page.getByLabel('六片素體').check()
+
   await previewButton(page).click()
-  await mode.selectOption('legacy')
-  await previewButton(page).click()
-  await draw(0)
-  expect((await canvas(page).screenshot()).equals(fallback)).toBe(true)
-  expect(requests).toBe(3)
+
+  await expect
+    .poll(async () => {
+      await draw(0)
+
+      return requests.size
+    })
+    .toBe(3)
+
+  await expect
+    .poll(async () => {
+      await draw(0)
+
+      return (await appearance(page))?.local?.pose
+    })
+    .toBe('vector')
+
+  // 確認素材載入失敗不影響玩家操作。
+  await stage(page).focus()
+  await page.keyboard.down('ArrowRight')
+
+  try {
+    await draw(5)
+    await expect(hud(page)).toContainText('跑步')
+  } finally {
+    await page.keyboard.up('ArrowRight')
+  }
+
+  expect(errors).toEqual([])
 })
 
 test('Animated Base Body defaults to 0.5x and exposes pause, frame, speed and attachment controls', async ({ page }, testInfo) => {

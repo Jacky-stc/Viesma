@@ -1,6 +1,5 @@
 export const beginnerStates = ['idle', 'run', 'jump', 'fall', 'attack', 'hurt', 'death'] as const
 export const visualIds = {
-  beginner: 'beginner',
   beginnerStatic: 'beginner-static',
   beginnerBaseBody: 'beginner-base-body',
   beginnerIdle: 'beginner-base-body-idle',

@@ -1,7 +1,7 @@
 import { Rectangle, Texture, TextureSource } from 'pixi.js'
 import { expect, test, vi } from 'vitest'
 import { createAtlasScope } from '../src/rendering/assets/atlas-scope.ts'
-import { beginnerStates, indexSprites, resolveFrame, visualIds } from '../src/rendering/assets/catalog.ts'
+import { beginnerStates, indexSprites, visualIds } from '../src/rendering/assets/catalog.ts'
 import {
   createAppearanceCatalog,
   defaultAppearance,
@@ -25,8 +25,8 @@ test('Training Sword shares one trimmed texture and draws between the torso and 
   const createFrame = vi.fn(() => texture)
   const load = vi.fn(async ({ id }) => (id === atlas.id ? { frame: createFrame, destroy } : { frame: () => Texture.WHITE, destroy() {} }))
   const scope = createAtlasScope(registered, '/', load)
-  const local = createBeginnerView({ width: 24, height: 48 }, scope, scope, idlePose, modularIdlePose)
-  const remote = createBeginnerView({ width: 24, height: 48 }, scope, scope, idlePose, modularIdlePose)
+  const local = createBeginnerView({ width: 24, height: 48 }, scope, idlePose, modularIdlePose)
+  const remote = createBeginnerView({ width: 24, height: 48 }, scope, idlePose, modularIdlePose)
   for (const id of [visualIds.beginnerIdle, visualIds.beginnerBaseBody, visualIds.beginnerModular, part.spriteId]) scope.prepare(id, true)
   await vi.waitFor(() => expect(scope.textureAt(part.spriteId, 'idle', 0)).toBe(texture))
   const weapon = { ...defaultCharacterPreview.weapon, id: part.appearanceId }
@@ -123,7 +123,7 @@ test('Thorn Staff is above the cached body and clothing and only below the separ
       },
     }
   })
-  const view = createBeginnerView({ width: 24, height: 48 }, scope, scope, idlePose, modularIdlePose, undefined, {
+  const view = createBeginnerView({ width: 24, height: 48 }, scope, idlePose, modularIdlePose, undefined, {
     clip: catalog.staffCast,
     weapon,
   })
@@ -164,7 +164,7 @@ test('Hoodie 01 calibrates every part together and stays hidden if a required sl
   const load = vi.fn(async () => ({ frame: () => Texture.WHITE, destroy() {} }))
   const scope = createAtlasScope(development, '/', load)
   scope.prepare(visualIds.beginnerIdle)
-  const view = createBeginnerView({ width: 24, height: 48 }, scope, scope, idlePose, modularIdlePose)
+  const view = createBeginnerView({ width: 24, height: 48 }, scope, idlePose, modularIdlePose)
   const frame = { state: 'idle', facing: 'left', visualTick: 0, position: { x: 100, y: 250 } }
   const preview = { ...defaultCharacterPreview, mode: 'paper-doll', modularBody: true, idle: { ...defaultCharacterPreview.idle, frame: 2 } }
   view.draw(frame, preview, 'left', undefined, hoodie)
@@ -203,7 +203,7 @@ test('Hoodie 01 calibrates every part together and stays hidden if a required sl
   expect(view.appearance).toMatchObject({ frameIndex: 0, pose: 'neutral' })
   expect(read).toHaveBeenCalledWith('beginner-hoodie-01-near-sleeve', 'idle', 0)
   expect(dirty).toHaveBeenCalledTimes(1)
-  const peer = createBeginnerView({ width: 24, height: 48 }, scope, scope, idlePose, modularIdlePose)
+  const peer = createBeginnerView({ width: 24, height: 48 }, scope, idlePose, modularIdlePose)
   peer.draw({ ...frame, state: 'run' }, preview, 'left', undefined, hoodie)
   expect(peer.appearance).toMatchObject({ frameIndex: 0, pose: 'neutral', order: view.appearance.order })
   expect(load.mock.calls.filter(([atlas]) => atlas.id === 'beginner-hoodie-01-atlas')).toHaveLength(1)
@@ -225,7 +225,7 @@ test('the modular body and shirt share the selected Idle index and fall back as 
   const resolve = vi.spyOn(scope, 'textureAt')
   const frame = { state: 'idle', facing: 'left', visualTick: 0, position: { x: 100, y: 250 } }
   const preview = { ...defaultCharacterPreview, mode: 'paper-doll', modularBody: true, idle: { ...defaultCharacterPreview.idle, frame: 2 } }
-  const view = createBeginnerView({ width: 24, height: 48 }, scope, scope, idlePose, modularIdlePose)
+  const view = createBeginnerView({ width: 24, height: 48 }, scope, idlePose, modularIdlePose)
   scope.prepare(visualIds.beginnerIdle)
   scope.prepare(visualIds.beginnerBaseBody)
   view.draw(frame, preview, 'left', layers, shirt)
@@ -254,14 +254,6 @@ test('the modular body and shirt share the selected Idle index and fall back as 
   expect(view.appearance.order).toContain('upperClothing → nearArm → head')
   view.root.destroy({ children: true })
   scope.destroy()
-})
-
-test('Beginner has a frame for each presentation state and supports loops and held frames', () => {
-  const { clips } = sprites.get(visualIds.beginner).sprite
-  expect(beginnerStates.map((state) => resolveFrame(clips[state], 0))).not.toContain(undefined)
-  expect(resolveFrame(clips.run, 4)).toBe(clips.run.frames[1])
-  expect(resolveFrame(clips.run, 8)).toBe(clips.run.frames[0])
-  expect(resolveFrame(clips.attack, 40)).toBe(clips.attack.frames[1])
 })
 
 test('a scope loads each atlas once and resolves only its registered sprites and animations', async () => {
@@ -307,36 +299,94 @@ test('an unavailable atlas leaves the existing Beginner vector fallback visible 
   const load = vi.fn(async () => {
     throw new Error('offline')
   })
+
   const scope = createAtlasScope(sprites, '/', load)
+
   const view = createBeginnerView({ width: 24, height: 48 }, scope)
-  const frame = { state: 'run', position: { x: 100, y: 250 }, facing: 'left', visualTick: 8 }
-  view.draw(frame)
+
+  const preview = {
+    ...defaultCharacterPreview,
+    mode: 'base-body',
+  }
+
+  const frame = {
+    state: 'run',
+    position: { x: 100, y: 250 },
+    facing: 'left',
+    visualTick: 8,
+  }
+
+  scope.prepare(visualIds.beginnerBaseBody)
+
+  view.draw(frame, preview)
+
   expect(view.root.children.map(({ visible }) => visible)).toEqual([true, false])
+
   await Promise.resolve()
-  view.draw(frame)
+
+  view.draw(frame, preview)
+
   const [fallback, sprite] = view.root.children
+
   expect(fallback.visible).toBe(true)
   expect(sprite.visible).toBe(false)
-  expect({ x: fallback.x, y: fallback.y, facing: fallback.scale.x }).toEqual({ x: 112, y: 298, facing: -1 })
+
+  expect({
+    x: fallback.x,
+    y: fallback.y,
+    facing: fallback.scale.x,
+  }).toEqual({
+    x: 112,
+    y: 298,
+    facing: -1,
+  })
+
   expect(load).toHaveBeenCalledTimes(1)
-  expect(frame.position).toEqual({ x: 100, y: 250 })
-  view.root.destroy({ children: true, context: true })
+
+  expect(frame.position).toEqual({
+    x: 100,
+    y: 250,
+  })
+
+  view.root.destroy({
+    children: true,
+    context: true,
+  })
+
   scope.destroy()
 })
 
 test.each([
-  [visualIds.beginnerStatic, 64],
-  [visualIds.beginnerBaseBody, 80],
-])('%s is development-only and declares a single frame at height %i', (id, height) => {
+  [visualIds.beginnerStatic, 64, false],
+  [visualIds.beginnerBaseBody, 80, true],
+])('%s declares a single frame at height %i with production availability %s', (id, height, inProduction) => {
   const { catalog, files } = loadProjectAssets(false, true)
+
   const { atlas, sprite } = indexSprites(catalog).get(id)
+
   expect(atlas.height).toBe(256)
   expect(sprite.renderHeight).toBe(height)
-  expect(sprite.clips).toMatchObject({ idle: { frames: [{ x: 0, y: 0, width: atlas.width, height: atlas.height }] } })
+
+  expect(sprite.clips).toMatchObject({
+    idle: {
+      frames: [
+        {
+          x: 0,
+          y: 0,
+          width: atlas.width,
+          height: atlas.height,
+        },
+      ],
+    },
+  })
+
   expect(Object.keys(sprite.clips)).toEqual(['idle'])
+
   expect(files.has(atlas.output)).toBe(true)
-  expect(sprites.has(id)).toBe(false)
-  expect(loadProjectAssets().files.has(atlas.output)).toBe(false)
+
+  expect(sprites.has(id)).toBe(inProduction)
+
+  expect(loadProjectAssets().files.has(atlas.output)).toBe(inProduction)
 })
 
 test.each([
@@ -346,12 +396,11 @@ test.each([
   const catalog = indexSprites(loadProjectAssets(false, true).catalog)
   const { atlas } = catalog.get(id)
   const texture = new Texture({ source: new TextureSource({ width: atlas.width, height: atlas.height }) })
-  const legacy = createAtlasScope(sprites, '/', async () => ({ frame: () => Texture.WHITE, destroy: () => {} }))
   const load = vi.fn(async () => ({ frame: () => texture, destroy: () => texture.destroy(true) }))
   const experiment = createAtlasScope(catalog, '/', load, 'linear')
   const body = { width: 24, height: 48 }
-  const local = createBeginnerView(body, legacy, experiment)
-  const peer = createBeginnerView(body, legacy, experiment)
+  const local = createBeginnerView(body, experiment)
+  const peer = createBeginnerView(body, experiment)
   const frame = { state: 'idle', position: { x: 100, y: 250 }, facing: 'right', visualTick: 0 }
   const preview = { ...defaultCharacterPreview, mode, showCollision: true, showFootAnchor: true }
 
@@ -376,31 +425,23 @@ test.each([
     }
     local.draw(frame, preview, 'left')
     expect(local.root.children[1].scale.x).toBe(preview.height / atlas.height)
-    local.draw(frame, { ...defaultCharacterPreview, mode: 'legacy' })
-    const [, sprite, collision, foot] = local.root.children
-    expect(sprite.texture).toBe(Texture.WHITE)
-    expect(sprite.width).toBe(64)
-    expect(sprite.height).toBe(56)
-    expect(sprite.scale.x).toBeGreaterThan(0)
-    expect([collision.visible, foot.visible]).toEqual([false, false])
     expect(load).toHaveBeenCalledTimes(1)
   } finally {
     for (const { root } of [local, peer]) root.destroy({ children: true, context: true })
     experiment.destroy()
-    legacy.destroy()
   }
   expect(texture.destroyed).toBe(true)
 })
 
-test('the development Idle sheet prewarms shared frames and local and peer playback keep separate phases', async () => {
+test('the Idle sheet prewarms shared frames and local and peer playback keep separate phases', async () => {
   const { catalog, files } = loadProjectAssets(false, true)
   const experimentSprites = indexSprites(catalog)
   const { atlas, sprite: definition } = experimentSprites.get(visualIds.beginnerIdle)
   const { idlePose, clips } = definition
   expect({ width: atlas.width, height: atlas.height, frames: clips.idle.frames.length }).toEqual({ width: 1536, height: 384, frames: 4 })
   expect(files.has(atlas.output)).toBe(true)
-  expect(sprites.has(visualIds.beginnerIdle)).toBe(false)
-  expect(loadProjectAssets().files.has(atlas.output)).toBe(false)
+  expect(sprites.has(visualIds.beginnerIdle)).toBe(true)
+  expect(loadProjectAssets().files.has(atlas.output)).toBe(true)
   const { head, foot } = idlePose.frames[0].attachments
   expect(idlePose.frames.map(({ attachments }) => attachments.head.y - head.y)).toEqual([0, -1, -3, -1])
   expect(idlePose.frames.map(({ attachments }) => attachments.foot)).toEqual([foot, foot, foot, foot])
@@ -419,12 +460,11 @@ test('the development Idle sheet prewarms shared frames and local and peer playb
     },
     destroy: id === atlas.id ? cleanup : () => {},
   }))
-  const legacy = createAtlasScope(sprites, '/', load)
   const experiment = createAtlasScope(experimentSprites, '/', load)
   experiment.prepare(visualIds.beginnerIdle)
   experiment.prepare(visualIds.beginnerBaseBody)
-  const local = createBeginnerView({ width: 24, height: 48 }, legacy, experiment, idlePose)
-  const peer = createBeginnerView({ width: 24, height: 48 }, legacy, experiment, idlePose)
+  const local = createBeginnerView({ width: 24, height: 48 }, experiment, idlePose)
+  const peer = createBeginnerView({ width: 24, height: 48 }, experiment, idlePose)
   const sprite = local.root.children[1]
   const remote = peer.root.children[1]
   const preview = { ...defaultCharacterPreview, mode: 'animated-base-body' }
@@ -487,7 +527,6 @@ test('the development Idle sheet prewarms shared frames and local and peer playb
   } finally {
     for (const { root } of [local, peer]) root.destroy({ children: true, context: true })
     experiment.destroy()
-    legacy.destroy()
   }
   expect(cleanup).toHaveBeenCalledOnce()
   expect([...textures.values()].every((texture) => texture.destroyed)).toBe(true)
@@ -512,8 +551,8 @@ test('Paper Doll composes a single phase with shared textures, per-frame order, 
     destroy: () => cleanup(atlas.id),
   }))
   const assets = createAtlasScope(development, '/', load)
-  const local = createBeginnerView({ width: 24, height: 48 }, assets, assets, idlePose)
-  const peer = createBeginnerView({ width: 24, height: 48 }, assets, assets, idlePose)
+  const local = createBeginnerView({ width: 24, height: 48 }, assets, idlePose)
+  const peer = createBeginnerView({ width: 24, height: 48 }, assets, idlePose)
   for (const id of [visualIds.beginnerIdle, visualIds.beginnerBaseBody, diagnosticSpriteId]) assets.prepare(id, true)
   await Promise.resolve()
   const textureFor = (id, index = 0) => textures.get(development.get(id).sprite.clips.idle.frames[index])
@@ -600,29 +639,80 @@ test('pose-specific parts reuse the shared frame index and a missing split part 
   scope.destroy()
 })
 
-test('Paper Doll falls back to static and legacy bodies when the Idle sheet is unavailable', async () => {
+test('Paper Doll falls back to the current static body and vector graphics when its textures are unavailable', async () => {
   const development = indexSprites(loadProjectAssets(false, true).catalog)
+
   const { idlePose } = development.get(visualIds.beginnerIdle).sprite
-  const legacy = createAtlasScope(sprites, '/', async () => ({ frame: () => Texture.WHITE, destroy() {} }))
-  const preview = { ...defaultCharacterPreview, mode: 'paper-doll', idle: { ...defaultCharacterPreview.idle, showAttachments: true } }
-  const frame = { state: 'idle', position: { x: 100, y: 250 }, facing: 'left', visualTick: 0 }
+
+  const preview = {
+    ...defaultCharacterPreview,
+    mode: 'paper-doll',
+    modularBody: false,
+    idle: {
+      ...defaultCharacterPreview.idle,
+      showAttachments: true,
+    },
+  }
+
+  const frame = {
+    state: 'idle',
+    position: { x: 100, y: 250 },
+    facing: 'left',
+    visualTick: 0,
+  }
+
   for (const hasStaticBody of [true, false]) {
-    const assets = createAtlasScope(development, '/', async ({ id }) => {
-      if (id === 'beginner-base-body-idle-atlas' || (id === 'beginner-base-body-atlas' && !hasStaticBody)) throw new Error('offline')
-      return { frame: () => Texture.EMPTY, destroy() {} }
+    const load = vi.fn(async ({ id }) => {
+      if (id === 'beginner-base-body-idle-atlas' || (id === 'beginner-base-body-atlas' && !hasStaticBody)) {
+        throw new Error('offline')
+      }
+
+      return {
+        frame: () => Texture.EMPTY,
+        destroy() {},
+      }
     })
-    const view = createBeginnerView({ width: 24, height: 48 }, legacy, assets, idlePose)
-    for (const id of [visualIds.beginnerIdle, visualIds.beginnerBaseBody, diagnosticSpriteId]) assets.prepare(id)
+
+    const assets = createAtlasScope(development, '/', load)
+
+    const view = createBeginnerView({ width: 24, height: 48 }, assets, idlePose)
+
+    for (const id of [visualIds.beginnerIdle, visualIds.beginnerBaseBody, diagnosticSpriteId]) {
+      assets.prepare(id)
+    }
+
     await Promise.resolve()
+
     view.draw(frame, preview)
+
     expect(view.layerOrder).toBeUndefined()
     expect(view.root.children).toHaveLength(2)
-    expect(view.root.children[1].visible).toBe(true)
-    expect(view.root.children[1].texture).toBe(hasStaticBody ? Texture.EMPTY : Texture.WHITE)
-    view.root.destroy({ children: true, context: true })
+
+    const [fallback, sprite] = view.root.children
+
+    expect(fallback.visible).toBe(!hasStaticBody)
+    expect(sprite.visible).toBe(hasStaticBody)
+
+    if (hasStaticBody) {
+      expect(sprite.texture).toBe(Texture.EMPTY)
+    } else {
+      expect(fallback.position).toMatchObject({
+        x: 112,
+        y: 298,
+      })
+    }
+
+    expect(load.mock.calls.some(([atlas]) => atlas.id === 'beginner-base-body-idle-atlas')).toBe(true)
+
+    expect(load.mock.calls.some(([atlas]) => atlas.id === 'beginner-base-body-atlas')).toBe(true)
+
+    view.root.destroy({
+      children: true,
+      context: true,
+    })
+
     assets.destroy()
   }
-  legacy.destroy()
 })
 
 test('Hair 01 and Face 01 follow each Idle anchor and mirror the calibrated local transform around the feet', async () => {
@@ -666,8 +756,8 @@ test('Hair 01 and Face 01 follow each Idle anchor and mirror the calibrated loca
     return { frame: () => Texture.WHITE, destroy() {} }
   })
   const assets = createAtlasScope(development, '/', load)
-  const local = createBeginnerView({ width: 24, height: 48 }, assets, assets, idlePose)
-  const peer = createBeginnerView({ width: 24, height: 48 }, assets, assets, idlePose)
+  const local = createBeginnerView({ width: 24, height: 48 }, assets, idlePose)
+  const peer = createBeginnerView({ width: 24, height: 48 }, assets, idlePose)
   assets.prepare(visualIds.beginnerIdle)
   assets.prepare(face01SpriteId, true)
   assets.prepare(backHair01SpriteId, true)

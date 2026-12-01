@@ -4,7 +4,6 @@ import { dirname, resolve } from 'node:path'
 import { crc32, inflateSync } from 'node:zlib'
 import {
   appearanceSlots,
-  beginnerStates,
   beginnerWorldUnitsPerPixel,
   clothingOffsetLimit,
   clothingScaleRange,
@@ -1025,7 +1024,6 @@ function validateCoverage(atlases: readonly AssetAtlas[], staffCast?: StaffCastC
     fail('INVALID_REFERENCE', staffCast.weaponAppearanceId, 'Staff Cast requires the shared Beginner pivot and a registered staff weapon')
   }
   const required = [
-    { id: visualIds.beginner, type: 'player', clips: beginnerStates },
     { id: visualIds.guide, type: 'npc', clips: ['idle'] },
     { id: visualIds.trailTile, type: 'tile', clips: ['idle'] },
     { id: visualIds.loot, type: 'loot', clips: ['idle'] },

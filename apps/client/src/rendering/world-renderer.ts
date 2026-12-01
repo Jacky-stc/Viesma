@@ -8,7 +8,7 @@ import { indexSprites, visualIds } from './assets/catalog'
 import { createAppearanceCatalog, defaultAppearance, resolveAppearanceLayers, resolveWeaponLayers } from './assets/character-appearance'
 import { createBeginnerView, createMapSpriteView, createSharedMonsterView, type MonsterVisualFrame } from './assets/sprite-views'
 import { followCamera, viewportScale, type ViewportSize } from './camera'
-import { characterPreviewModes, diagnosticSpriteId, type CharacterPreviewRef } from './character-preview'
+import { characterPreviewModes, defaultGameplayCharacter, diagnosticSpriteId, type CharacterPreviewRef } from './character-preview'
 import { experimentalMapParallax, forestForegroundBands, organicForestParallax } from './forest-parallax'
 import { createForestTerrainView, type ForestRenderMode } from './forest-terrain'
 import type { ParallaxLayer } from './parallax-layout'
@@ -129,18 +129,17 @@ export async function createWorldRenderer(
       return createParallaxRenderer(supported ?? [], import.meta.env.BASE_URL)
     })()
     const entityAssets = createAtlasScope(sprites, import.meta.env.BASE_URL)
-    const characterAssets =
-      import.meta.env.DEV && characterPreview ? createAtlasScope(sprites, import.meta.env.BASE_URL, undefined, 'linear') : undefined
-    const idlePose = characterAssets ? sprites.get(visualIds.beginnerIdle)?.sprite.idlePose : undefined
-    const modularPose = characterAssets ? sprites.get(visualIds.beginnerModular)?.sprite.modularIdlePose : undefined
-    const attack = import.meta.env.DEV && characterAssets ? catalog.beginnerAttack : undefined
+    const characterAssets = createAtlasScope(sprites, import.meta.env.BASE_URL, undefined, 'linear')
+    const idlePose = sprites.get(visualIds.beginnerIdle)?.sprite.idlePose
+    const modularPose = sprites.get(visualIds.beginnerModular)?.sprite.modularIdlePose
+    const attack = import.meta.env.DEV ? catalog.beginnerAttack : undefined
     const appearanceDiagnostics =
       import.meta.env.DEV &&
       characterPreview &&
       new URLSearchParams(host.ownerDocument.location.search).get('appearanceDiagnostics') === '1'
-    const appearances = import.meta.env.DEV && characterAssets ? createAppearanceCatalog(catalog) : undefined
-    const staffClip = appearances && catalog.staffCast
-    const staffWeapon = staffClip && appearances?.selectStaff(staffClip.weaponAppearanceId)
+    const appearances = createAppearanceCatalog(catalog)
+    const staffClip = catalog.staffCast
+    const staffWeapon = staffClip && appearances.selectStaff(staffClip.weaponAppearanceId)
     const staffCast = staffClip && staffWeapon ? { clip: staffClip, weapon: staffWeapon } : undefined
     const peerParts = appearances?.select(defaultAppearance)
     const defaultPeerAppearance = peerParts && resolveAppearanceLayers(peerParts)
@@ -154,7 +153,7 @@ export async function createWorldRenderer(
     let localAttackLayers: readonly NonNullable<typeof peerAppearance>[] | undefined
     let peerAttackLayers: typeof localAttackLayers
     let lastAttackOverrides: CharacterPreviewRef['current']['attack']['weapon'] | undefined
-    const player = createBeginnerView(body, entityAssets, characterAssets, idlePose, modularPose, attack, staffCast)
+    const player = createBeginnerView(body, characterAssets, idlePose, modularPose, attack, staffCast)
     const peers = new Container()
     const peerViews = new Map<string, ReturnType<typeof createBeginnerView>>()
     const monsters = new Container()
@@ -230,7 +229,7 @@ export async function createWorldRenderer(
       terrainStats: () => mapTerrain?.stats(),
       render(frame, preview) {
         if (disposed || size.width < 1 || size.height < 1) return
-        const character = import.meta.env.DEV ? characterPreview?.current : undefined
+        const character = (import.meta.env.DEV ? characterPreview?.current : undefined) ?? defaultGameplayCharacter
         const useAttack = character?.mode === 'paper-doll' && character.pose === 'attack' && attack
         const useStaffCast = character?.mode === 'paper-doll' && character.pose === 'staff-cast' && staffCast
         const characterSpriteId = character && characterPreviewModes[character.mode].spriteId
@@ -451,7 +450,7 @@ export async function createWorldRenderer(
         for (const [id, peer] of frame.peers ?? []) {
           let view = peerViews.get(id)
           if (!view) {
-            view = createBeginnerView(body, entityAssets, characterAssets, idlePose, modularPose, attack)
+            view = createBeginnerView(body, characterAssets, idlePose, modularPose, attack)
             peerViews.set(id, view)
             peers.addChild(view.root)
           }

@@ -195,13 +195,32 @@ describe('registered assets', () => {
     )
   })
 
-  test('resolves the three atlases and all seven visual IDs', () => {
+  test('registers the production Paper Doll and world assets', () => {
     const { catalog, files } = loadProjectAssets()
+    const sprites = indexSprites(catalog)
+
     expect(catalog.schemaVersion).toBe(1)
-    expect(catalog.atlases).toHaveLength(3)
-    expect([...indexSprites(catalog).keys()].sort()).toEqual(
-      [visualIds.beginner, visualIds.guide, visualIds.trailTile, visualIds.loot, ...Object.values(visualIds.monsters)].sort()
-    )
+    expect(catalog.atlases).toHaveLength(8)
+
+    const requiredIds = [
+      visualIds.beginnerBaseBody,
+      visualIds.beginnerIdle,
+      visualIds.beginnerModular,
+      visualIds.guide,
+      visualIds.trailTile,
+      visualIds.loot,
+      ...Object.values(visualIds.monsters),
+      'beginner-face-01',
+      'beginner-back-hair-red-01',
+      'beginner-front-hair-red-01',
+    ]
+
+    for (const id of requiredIds) {
+      expect(sprites.has(id), id).toBe(true)
+    }
+
+    expect(sprites.has('beginner')).toBe(false)
+
     expect(files.get(attributionPath).toString()).toContain('Generator: draw-graybox.mjs')
   })
 
@@ -240,7 +259,7 @@ describe('registered assets', () => {
     }
   })
 
-  test('validates the Face 01 anchor and restricts its atlas to development', () => {
+  test('validates the Face 01 anchor and restricts its atlas in production', () => {
     const development = JSON.parse(readFileSync(join(root, 'experimental-character.json'), 'utf8'))
     const atlas = development.atlases.find(({ id }) => id === 'beginner-face-01-atlas')
     const { attachedAppearance } = atlas.sprites[0]
@@ -251,7 +270,7 @@ describe('registered assets', () => {
     attachedAppearance.defaultCalibration.xPx = 5.25
     expect(() => buildAssetCatalog(input, root, true, development)).toThrow(expect.objectContaining({ code: 'INVALID_MANIFEST' }))
     attachedAppearance.defaultCalibration.xPx = 5.5
-    expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === atlas.id)).toBe(false)
+    expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === atlas.id)).toBe(true)
     expect(() => buildAssetCatalog({ ...input, atlases: [...input.atlases, atlas] }, root)).toThrow(
       expect.objectContaining({ code: 'INVALID_MANIFEST' })
     )
@@ -266,7 +285,7 @@ describe('registered assets', () => {
   test.each([
     ['back', 'backHair', { xPx: -37.5, yPx: 6.5, scale: 1.18 }, { x: 143, y: 60 }, { x: 53.2, y: 66.78 }],
     ['front', 'frontHair', { xPx: 1.5, yPx: 0.5, scale: 1.1 }, { x: 89, y: 22 }, { x: 107.2, y: 104.78 }],
-  ])('validates the %s hair anchor and restricts its atlas to development', (part, slot, defaultCalibration, offsetPx, originPx) => {
+  ])('validates the %s hair anchor and restricts its atlas in production', (part, slot, defaultCalibration, offsetPx, originPx) => {
     const development = JSON.parse(readFileSync(join(root, 'experimental-character.json'), 'utf8'))
     const hairAtlas = development.atlases.find(({ id }) => id === 'beginner-' + part + '-hair-red-01-atlas')
     const hair = hairAtlas.sprites[0]
@@ -281,7 +300,7 @@ describe('registered assets', () => {
       originPx,
     })
     expect(validated.clips.idle.frames).toHaveLength(1)
-    expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === hairAtlas.id)).toBe(false)
+    expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === hairAtlas.id)).toBe(true)
     expect(() => buildAssetCatalog({ ...input, atlases: [...input.atlases, hairAtlas] }, root)).toThrow(
       expect.objectContaining({ code: 'INVALID_MANIFEST' })
     )
@@ -371,7 +390,7 @@ describe('registered assets', () => {
       'source traversal',
       'INVALID_PATH',
       (atlas) => {
-        atlas.source = 'images/../beginner.png'
+        atlas.source = 'images/../village.png'
       },
     ],
     [
@@ -413,7 +432,10 @@ describe('registered assets', () => {
       'missing animation',
       'INVALID_REFERENCE',
       (atlas) => {
-        delete atlas.sprites[0].clips.hurt
+        const sprite = atlas.sprites[0]
+
+        sprite.clips.run = sprite.clips.idle
+        delete sprite.clips.idle
       },
     ],
   ])('rejects %s', (_label, code, mutate) => {

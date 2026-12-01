@@ -47,45 +47,7 @@ function drawAtlas(file, width, height, scale, frames) {
 
 const outline = '172638'
 const skin = 'f5ce9b'
-const hat = '316c79'
-const gold = 'ffbc67'
 const boots = '485771'
-
-function beginner(state, phase, rect) {
-  if (state === 'death') {
-    rect(5, 21, 21, 6, outline)
-    rect(6, 22, 6, 4, boots)
-    rect(12, 22, 9, 4, '91afc4')
-    rect(21, 22, 4, 4, skin)
-    rect(24, 22, 2, 4, hat)
-    return
-  }
-  const lift = state === 'jump' || (state === 'run' && phase) ? 1 : 0
-  const lean = state === 'hurt' ? -2 : 0
-  const torso = state === 'attack' ? 'f9e7ae' : state === 'hurt' ? 'ff8b91' : gold
-  const rightFoot = state === 'fall' || (state === 'run' && phase) ? 2 : 0
-  const leftFoot = state === 'run' && !phase ? -2 : 0
-  rect(11 + leftFoot, 22 - lift, 5, 6, outline)
-  rect(11 + leftFoot, 23 - lift, 4, 4, boots)
-  rect(16 + rightFoot, 22, 5, 6, outline)
-  rect(17 + rightFoot, 23, 3, 4, '8397aa')
-  rect(10 + lean, 12 - lift, 12, 12, outline)
-  rect(11 + lean, 13 - lift, 10, 9, torso)
-  rect(12 + lean, 20 - lift, 8, 1, 'a86043')
-  rect(12 + lean, 13 - lift, 5, 2, '55b6a8')
-  rect(11 + lean, 5 - lift, 10, 9, outline)
-  rect(12 + lean, 8 - lift, 8, 5, skin)
-  rect(18 + lean, 9 - lift, 1, 2, outline)
-  rect(12 + lean, 5 - lift, 8, 3, hat)
-  rect(11 + lean, 7 - lift, 12, 1, hat)
-  rect(13 + lean, 5 - lift, 5, 1, '55b6a8')
-  if (state === 'attack') {
-    const height = phase ? 17 : 13
-    rect(20, height - 1, 12, 4, outline)
-    rect(22, height, 10, 2, 'fff2d7')
-    rect(23, height - 2, 1, 6, 'b8784a')
-  }
-}
 
 function trail(rect) {
   rect(0, 11, 16, 5, '493f52')
@@ -147,14 +109,6 @@ function loot(rect) {
 }
 
 mkdirSync(images, { recursive: true })
-const states = ['idle', 'run', 'run', 'jump', 'fall', 'attack', 'attack', 'hurt', 'death']
-drawAtlas(
-  'beginner.png',
-  192,
-  168,
-  2,
-  states.map((state, index) => [(index % 3) * 64, Math.floor(index / 3) * 56, (rect) => beginner(state, index === 2 || index === 6, rect)])
-)
 drawAtlas('village.png', 64, 48, 2, [
   [0, 0, trail],
   [32, 0, guide],
