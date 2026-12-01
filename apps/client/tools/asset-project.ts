@@ -18,11 +18,37 @@ const characterManifests = [characterManifest, modularCharacterManifest, hoodieM
 export const characterManifestPaths = characterManifests.map((file) => fileURLToPath(file))
 const parallaxRoot = fileURLToPath(new URL('../../../art/source/environments/', import.meta.url))
 
+const productionCharacterAtlasIds = new Set([
+  'beginner-base-body-atlas',
+  'beginner-base-body-idle-atlas',
+  'beginner-modular-body-atlas',
+  'beginner-face-01-atlas',
+  'beginner-back-hair-red-01-atlas',
+  'beginner-front-hair-red-01-atlas',
+])
+
 export function loadProjectAssets(development = false, experimental = development) {
   const experimentalAtlases = experimental
     ? [terrainManifest, organicTerrainManifest, ...characterManifests].map((file) => readJson(readFileSync(file), file.pathname))
-    : []
+    : [characterManifest, modularCharacterManifest].map((file) => {
+        const manifest = JSON.parse(readFileSync(file, 'utf8')) as {
+          schemaVersion: number
+          atlases: { id: string }[]
+        }
+
+        return {
+          ...manifest,
+          atlases: manifest.atlases.filter(({ id }) => productionCharacterAtlasIds.has(id)),
+        }
+      })
   const assets = buildAssetCatalog(readJson(readFileSync(manifestFile), 'manifest.json'), assetRoot, development, ...experimentalAtlases)
+  const registeredAtlasIds = new Set(assets.catalog.atlases.map(({ id }) => id))
+
+  for (const id of productionCharacterAtlasIds) {
+    if (!registeredAtlasIds.has(id)) {
+      throw new Error(`Missing required character atlas: ${id}`)
+    }
+  }
   const mapFiles = readdirSync(mapsRoot)
     .filter((file) => /^(?:village|m[1-6])\.json$/.test(file))
     .sort()

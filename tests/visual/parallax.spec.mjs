@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { followCamera, viewportScale } from '../../apps/client/src/rendering/camera.ts'
 import { forestOrganicTerrainCells, forestTerrainCells } from '../../apps/client/src/rendering/forest-terrain.ts'
 import { bodySize, mapById, planGrayboxTour } from '../../packages/simulation/test/graybox-walkthrough.mjs'
-import { installAtlasAudit, readAtlasAudit } from '../smoke/atlas-audit.mjs'
+import { installAtlasAudit, paperDollAtlasDimensions, readAtlasAudit } from '../smoke/atlas-audit.mjs'
 import { installFrameClock } from '../smoke/frame-clock.mjs'
 
 const forestPng = /\/game-assets\/forest-[a-z-]+\.[a-f0-9]{16}\.png$/
@@ -14,6 +14,10 @@ const portalHint = (page) => page.getByText('按 ↑／W 或點觸控 ↑ 進入
 const stage = (page) => page.getByRole('region', { name: '平台測試場' })
 const landscape = { viewport: { width: 667, height: 375 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const forestTextures = { '2172x724': 'parallax', '108x108': 'rectangular', '1339x727': 'organic' }
+const gameplayTextures = {
+  ...forestTextures,
+  ...paperDollAtlasDimensions,
+}
 const forestMap = mapById.get('m1')
 const rectangularCellCount = forestTerrainCells(forestMap).length
 const organicCellCount = forestOrganicTerrainCells(forestMap).length
@@ -70,25 +74,77 @@ async function holdTowardPortal(page, draw, direction, touchSession) {
 async function assertForestPixels(canvas, withArt) {
   const { width, height } = await canvas.boundingBox()
   const map = mapById.get('m1')
+
   const { position } = map.spawns.find(({ id }) => id === 'spawn_from_village')
-  const feet = { x: position.x + bodySize.width / 2, y: position.y + bodySize.height }
-  const { origin, scale } = followCamera({ x: feet.x, y: feet.y - bodySize.height / 2 }, map.bounds, { width, height })
+
+  const feet = {
+    x: position.x + bodySize.width / 2,
+    y: position.y + bodySize.height,
+  }
+
+  const { origin, scale } = followCamera(
+    {
+      x: feet.x,
+      y: feet.y - bodySize.height / 2,
+    },
+    map.bounds,
+    { width, height }
+  )
+
   const png = await canvas.screenshot({ scale: 'css' })
+
   const colors = await canvas.evaluate(
-    async (_, { png, x, y }) => {
+    async (_, { png, x, y, scale }) => {
       const response = await globalThis.fetch(`data:image/png;base64,${png}`)
+
       const bitmap = await globalThis.createImageBitmap(await response.blob())
+
       const ctx = new globalThis.OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+
       ctx.drawImage(bitmap, 0, 0)
       bitmap.close()
+
       const [red, , blue] = ctx.getImageData(15, 15, 1, 1).data
-      const { data } = ctx.getImageData(Math.round(x) - 3, Math.round(y) - 3, 7, 7)
-      const player = data.some((r, i) => i % 4 === 0 && Math.abs(r - 255) + Math.abs(data[i + 1] - 188) + Math.abs(data[i + 2] - 103) < 45)
-      return { warm: red > blue + 35, player }
+
+      const { data } = ctx.getImageData(
+        x - Math.round(20 * scale),
+        y - Math.round(85 * scale),
+        Math.round(40 * scale),
+        Math.round(53 * scale)
+      )
+
+      let skinPixels = 0
+      let hairPixels = 0
+
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b] = data.subarray(i, i + 3)
+
+        if (r > 229 && g > 188 && r - g >= 6 && b > g - 24 && b <= g + 4) {
+          skinPixels++
+        }
+
+        if (r > 120 && r > g + 45 && b > g + 8) {
+          hairPixels++
+        }
+      }
+
+      return {
+        warm: red > blue + 35,
+        player: skinPixels > 25 && hairPixels > 25,
+      }
     },
-    { png: png.toString('base64'), x: (feet.x - origin.x) * scale, y: (feet.y - 21 - origin.y) * scale }
+    {
+      png: png.toString('base64'),
+      x: Math.round((feet.x - origin.x) * scale),
+      y: Math.round((feet.y - origin.y) * scale),
+      scale,
+    }
   )
-  expect(colors).toEqual({ warm: withArt, player: true })
+
+  expect(colors).toEqual({
+    warm: withArt,
+    player: true,
+  })
 }
 
 async function fillCamera(page, draw, { x, y, zoom }, terrain = organicStats) {
@@ -264,7 +320,7 @@ test('desktop keyboard completes three Forest Entrance round trips and frees par
 }, testInfo) => {
   const errors = pageErrors(page)
   const draw = await installFrameClock(page)
-  await installAtlasAudit(page, forestTextures)
+  await installAtlasAudit(page, gameplayTextures)
   const requested = []
   page.on('request', (request) => {
     if (forestPng.test(request.url())) requested.push(request.url())
@@ -350,7 +406,7 @@ test('terrain preview preserves the gap and aligns foreground and collision over
 test('organic terrain comparison preserves caps and complete repeats across the seven surfaces', async ({ page }, testInfo) => {
   const errors = pageErrors(page)
   const draw = await installFrameClock(page)
-  await installAtlasAudit(page, forestTextures)
+  await installAtlasAudit(page, gameplayTextures)
   await page.goto('/parallax.html')
   const canvas = worldCanvas(page)
   const gap = { x: 850, y: 605, zoom: 1.65 }
@@ -410,7 +466,7 @@ test('organic terrain comparison preserves caps and complete repeats across the 
 
 test('player, Slime and a projected loot item draw immediately above the imported ground surface', async ({ page }, testInfo) => {
   const errors = pageErrors(page)
-  await installAtlasAudit(page, forestTextures)
+  await installAtlasAudit(page, gameplayTextures)
   await page.route('**/parallax.html', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Forest footing fixture</title>' })
   )
@@ -443,50 +499,120 @@ test('player, Slime and a projected loot item draw immediately above the importe
           },
         ],
       ])
-      globalThis.drawFootingSample = () =>
+      globalThis.drawFootingSample = (lift = 0) =>
         renderer.render(
-          { map, position: spawn.position, state: 'idle', facing: spawn.facing, visualTick: 0, groundLoot },
+          {
+            map,
+            position: { ...spawn.position, y: spawn.position.y - lift },
+            state: 'idle',
+            facing: spawn.facing,
+            visualTick: 0,
+            groundLoot,
+          },
           { origin: { x: camera.x, y: camera.y }, zoom: camera.zoom, layers: organicForestParallax, mode: 'organic', showCollision: false }
         )
     },
     { map: forestMap, body: bodySize, spawn, camera, lootX, floor }
   )
+  const expectedBitmaps = [...Object.values(paperDollAtlasDimensions), 'field', 'organic', ...Array(4).fill('parallax')].sort()
+
+  const requiredTextures = expectedBitmaps.filter((id) => id !== 'base-body' && id !== 'base-body-idle')
+
   await expect
     .poll(async () => {
       await page.evaluate(() => globalThis.drawFootingSample())
-      return readAtlasAudit(page)
+
+      const { bitmaps, textures } = await readAtlasAudit(page)
+
+      return {
+        bitmaps,
+        textures: textures.filter((id) => id !== 'base-body' && id !== 'base-body-idle'),
+      }
     })
     .toEqual({
-      bitmaps: ['beginner', 'field', 'organic', ...Array(4).fill('parallax')],
-      textures: ['beginner', 'field', 'organic', ...Array(4).fill('parallax')],
+      bitmaps: expectedBitmaps,
+      textures: requiredTextures,
     })
   const canvas = worldCanvas(page)
   const screenshot = await canvas.screenshot({ path: testInfo.outputPath('forest-footing.png'), scale: 'css' })
+  await page.evaluate(() => globalThis.drawFootingSample(160))
+
+  const reference = await canvas.screenshot({
+    scale: 'css',
+  })
+
+  await page.evaluate(() => globalThis.drawFootingSample())
   const points = [
-    { worldX: spawn.position.x + bodySize.width / 2, rgb: [72, 87, 113], worldY: floor - 3 },
+    { worldX: spawn.position.x + bodySize.width / 2, rgb: null, worldY: floor - 3 },
     { worldX: slime.position.x, rgb: [86, 185, 144], worldY: floor - 5 },
     { worldX: lootX, rgb: [255, 209, 102], worldY: floor - 9 },
   ]
+
   const aligned = await canvas.evaluate(
-    async (_, { png, points, camera, floor }) => {
-      const response = await globalThis.fetch(`data:image/png;base64,${png}`)
-      const bitmap = await globalThis.createImageBitmap(await response.blob())
-      const ctx = new globalThis.OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
-      ctx.drawImage(bitmap, 0, 0)
-      bitmap.close()
+    async (_, { png, referencePng, points, camera, floor }) => {
+      async function createContext(source) {
+        const response = await globalThis.fetch(`data:image/png;base64,${source}`)
+        const bitmap = await globalThis.createImageBitmap(await response.blob())
+        const ctx = new globalThis.OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+
+        ctx.drawImage(bitmap, 0, 0)
+        bitmap.close()
+
+        return ctx
+      }
+
+      const ctx = await createContext(png)
+      const reference = await createContext(referencePng)
+
       return points.map(({ worldX, worldY, rgb }) => {
         const x = Math.round((worldX - camera.x) * camera.zoom)
         const y = Math.round((worldY - camera.y) * camera.zoom)
-        const { data } = ctx.getImageData(x - 9, y - 5, 18, 10)
-        const entity = data.some(
-          (r, i) => i % 4 === 0 && Math.abs(r - rgb[0]) + Math.abs(data[i + 1] - rgb[1]) + Math.abs(data[i + 2] - rgb[2]) < 24
-        )
+
+        let entity
+
+        if (rgb === null) {
+          const floorY = Math.round((floor - camera.y) * camera.zoom)
+
+          const region = [x - 30, floorY - 12, 60, 11]
+
+          const standing = ctx.getImageData(...region).data
+          const raised = reference.getImageData(...region).data
+
+          entity = standing.some(
+            (r, i) =>
+              i % 4 === 0 &&
+              Math.abs(r - raised[i]) + Math.abs(standing[i + 1] - raised[i + 1]) + Math.abs(standing[i + 2] - raised[i + 2]) > 24
+          )
+
+          // The character must not extend into the ground.
+          const below = [x - 30, floorY + 3, 60, 5]
+
+          const ground = ctx.getImageData(...below).data
+          const referenceGround = reference.getImageData(...below).data
+
+          entity = entity && ground.every((value, i) => value === referenceGround[i])
+        } else {
+          const { data } = ctx.getImageData(x - 9, y - 5, 18, 10)
+
+          entity = data.some(
+            (r, i) => i % 4 === 0 && Math.abs(r - rgb[0]) + Math.abs(data[i + 1] - rgb[1]) + Math.abs(data[i + 2] - rgb[2]) < 24
+          )
+        }
+
         const [red, green, blue] = ctx.getImageData(x, Math.ceil((floor - camera.y + 2) * camera.zoom), 1, 1).data
+
         return entity && red > green + 35 && green > blue + 20
       })
     },
-    { png: screenshot.toString('base64'), points, camera, floor }
+    {
+      png: screenshot.toString('base64'),
+      referencePng: reference.toString('base64'),
+      points,
+      camera,
+      floor,
+    }
   )
+
   expect(aligned).toEqual([true, true, true])
   expect(errors).toEqual([])
 })
@@ -495,7 +621,7 @@ test('keyboard jumps across the Forest Entrance gap and transfers through Deep F
   test.slow()
   const errors = pageErrors(page)
   const draw = await installFrameClock(page)
-  await installAtlasAudit(page, forestTextures)
+  await installAtlasAudit(page, gameplayTextures)
   await page.goto('/?parallax=1')
   const canvas = worldCanvas(page)
   await expect(canvas).toBeVisible()
@@ -560,7 +686,7 @@ test.describe('mobile landscape at DPR 2', () => {
   test('touch enters and exits Forest Entrance with one canvas and the existing HUD', async ({ page, context }, testInfo) => {
     const errors = pageErrors(page)
     const draw = await installFrameClock(page)
-    await installAtlasAudit(page, forestTextures)
+    await installAtlasAudit(page, gameplayTextures)
     await page.goto('/?parallax=1')
     await expect(worldCanvas(page)).toBeVisible()
     await draw(0)

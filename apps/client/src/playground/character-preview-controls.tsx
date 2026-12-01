@@ -41,7 +41,6 @@ const modes: readonly { readonly value: CharacterPreviewMode; readonly label: st
   { value: 'animated-base-body', label: 'Animated Base Body' },
   { value: 'paper-doll', label: 'Paper Doll' },
   { value: 'character-master', label: 'Character Master' },
-  { value: 'legacy', label: 'Legacy' },
 ]
 
 const calibrationFields = [
@@ -917,14 +916,13 @@ export function CharacterPreviewControls({ onChange }: { readonly onChange: (opt
         <label>
           角色高度
           <select
-            value={staffClip ? 80 : options.mode === 'legacy' ? '' : options.height}
-            disabled={options.mode === 'legacy' || Boolean(staffClip)}
+            value={staffClip ? 80 : options.height}
+            disabled={Boolean(staffClip)}
             onChange={(event) => {
               const height = characterPreviewHeights.find((value) => String(value) === event.target.value)
               if (height !== undefined) update({ height })
             }}
           >
-            {options.mode === 'legacy' && <option value="">原始尺寸</option>}
             {characterPreviewHeights.map((height) => (
               <option
                 key={height}

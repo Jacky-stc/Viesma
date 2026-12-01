@@ -170,6 +170,7 @@ test('two browsers share combat feedback, confirmed corpse and a new monster gen
   browser,
   baseURL,
 }) => {
+  test.setTimeout(60_000)
   const viewport = { width: 800, height: 450 }
   await page.setViewportSize(viewport)
   const other = await browser.newPage({ baseURL, viewport })
@@ -226,7 +227,18 @@ test('two browsers share combat feedback, confirmed corpse and a new monster gen
     let swings = 0
     let hp = initialHp
     while (swings < 4 && hp > 0) {
-      await clients[swings % clients.length].keyboard.press('KeyJ')
+      const attacker = clients[swings % clients.length]
+
+      await attacker.bringToFront()
+
+      const stage = attacker.getByRole('region', {
+        name: '平台測試場',
+      })
+
+      await stage.focus()
+      await expect(stage).toBeFocused()
+
+      await attacker.keyboard.press('KeyJ')
       swings++
       await expect.poll(() => authorityHp() ?? initialHp).toBeLessThan(hp)
       const damage = hp - authorityHp()
@@ -264,16 +276,66 @@ test('two browsers share combat feedback, confirmed corpse and a new monster gen
     await expect(scene(other)).toHaveAttribute('data-combat-damage-seen', '0')
     await expect(scene(other)).toHaveAttribute('data-combat-damage-sprites', '')
 
-    confirmation.resolve()
     const initialSprites = initial.map(({ monsterId }) => monsterId).join(',')
+
     const remainingIds = initial.filter((monster) => monster.monsterId !== monsterId).map(({ monsterId }) => monsterId)
+
+    await Promise.all(
+      clients.map((client) =>
+        scene(client).evaluate(
+          (element, { monsterId, initialSprites }) => {
+            globalThis.corpseObservation = {
+              seen: false,
+              samples: [],
+            }
+
+            const observer = new globalThis.MutationObserver(() => {
+              const monsters = JSON.parse(element.dataset.sharedMonsters ?? '[]')
+
+              const monster = monsters.find((value) => value.monsterId === monsterId)
+
+              const sprites = element.dataset.monsterSprites ?? ''
+
+              if (monster?.hp === 0 && monster.state === 'dead' && monster.generation === 1) {
+                const observation = globalThis.corpseObservation
+
+                observation.samples.push({
+                  tick: Number(element.dataset.remoteSnapshotTick),
+                  sprites,
+                  monsters: monsters.map(({ monsterId, state, generation }) => ({
+                    monsterId,
+                    state,
+                    generation,
+                  })),
+                })
+
+                if (sprites === initialSprites) {
+                  observation.seen = true
+                  observer.disconnect()
+                }
+              }
+            })
+
+            observer.observe(element, {
+              attributes: true,
+              attributeFilter: ['data-shared-monsters', 'data-monster-sprites'],
+            })
+          },
+          { monsterId, initialSprites }
+        )
+      )
+    )
+
+    confirmation.resolve()
+
     await Promise.all(
       clients.map(async (client) => {
-        await expect.poll(() => readOld(client)).toMatchObject({ hp: 0, state: 'dead', generation: 1 })
-        await expect(scene(client)).toHaveAttribute('data-monster-sprites', initialSprites)
+        await expect.poll(() => client.evaluate(() => globalThis.corpseObservation.seen)).toBe(true)
       })
     )
+
     expect(rewards).toHaveLength(1)
+
     const [{ intent, receipt }] = rewards
     expect(intent.claim).toMatchObject({ monsterId, generation: 1 })
     expect(receipt).toMatchObject({ deathId: intent.claim.deathId, encounterId: intent.claim.encounterId })

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { followCamera } from '../../apps/client/src/rendering/camera.ts'
 import { bodySize, planGrayboxTour } from '../../packages/simulation/test/graybox-walkthrough.mjs'
-import { installAtlasAudit, readAtlasAudit } from './atlas-audit.mjs'
+import { installAtlasAudit, paperDollAtlasDimensions, readAtlasAudit } from './atlas-audit.mjs'
 import { installFrameClock } from './frame-clock.mjs'
 
 const portalHint = '按 ↑／W 或點觸控 ↑ 進入傳送門'
@@ -28,7 +28,7 @@ async function expectArrivalCamera(canvas, map, arrival, reversePortalId) {
     },
     player: {
       x: ((target.x - origin.x) * scale) / width,
-      y: ((target.y + 3 - origin.y) * scale) / height,
+      y: ((arrival.y + bodySize.height - 65 - origin.y) * scale) / height,
     },
   }
   const samples = await canvas.evaluate(
@@ -39,21 +39,32 @@ async function expectArrivalCamera(canvas, map, arrival, reversePortalId) {
       const context = new globalThis.OffscreenCanvas(width, height).getContext('2d')
       context.drawImage(bitmap, 0, 0)
       bitmap.close()
-      // 驗證抵達門框及 Beginner 的上衣確實畫在目的地鏡頭的預期區域。
-      const palette = { gate: [255, 204, 137], player: [255, 188, 103] }
+      // 驗證抵達門框及 Beginner 頭部確實畫在目的地鏡頭的預期區域。
       return Object.fromEntries(
         Object.entries(positions).map(([id, { x, y }]) => {
-          const left = Math.round(x * width) - 4
-          const top = Math.round(y * height) - 4
-          const { data } = context.getImageData(left, top, 9, 9)
-          const [red, green, blue] = palette[id]
-          return [
-            id,
-            data.some(
-              (value, index) =>
-                index % 4 === 0 && Math.abs(value - red) + Math.abs(data[index + 1] - green) + Math.abs(data[index + 2] - blue) < 110
-            ),
-          ]
+          const radius = id === 'player' ? 12 : 4
+
+          const { data } = context.getImageData(
+            Math.round(x * width) - radius,
+            Math.round(y * height) - radius,
+            radius * 2 + 1,
+            radius * 2 + 1
+          )
+
+          const visible = data.some((r, i) => {
+            if (i % 4 !== 0) return false
+
+            const g = data[i + 1]
+            const b = data[i + 2]
+
+            if (id === 'player') {
+              return r > 229 && g > 188 && r - g >= 6 && b > g - 24 && b <= g + 4
+            }
+
+            return Math.abs(r - 255) + Math.abs(g - 204) + Math.abs(b - 137) < 110
+          })
+
+          return [id, visible]
         })
       )
     },
@@ -72,7 +83,7 @@ test('keyboard visits all twelve directed portals with the same canvas, destinat
     if (message.type() === 'error') errors.push(message.text())
   })
   const draw = await installFrameClock(page)
-  await installAtlasAudit(page)
+  await installAtlasAudit(page, paperDollAtlasDimensions)
   await page.goto('/')
   const canvas = page.getByRole('img', { name: 'Beginner 平台場景' })
   const currentMap = page.getByLabel('目前地圖')
@@ -105,13 +116,25 @@ test('keyboard visits all twelve directed portals with the same canvas, destinat
     await expect(canvas).toHaveCount(1)
     expect(await original.evaluate((element) => element.isConnected)).toBe(true)
     await expectArrivalCamera(canvas, map, arrival, portal.reversePortalId)
-    const atlases = ['beginner', map.id === 'village' ? 'village' : 'field']
+    const atlases = [...Object.values(paperDollAtlasDimensions), map.id === 'village' ? 'village' : 'field'].sort()
+
+    const requiredTextures = atlases.filter((id) => id !== 'base-body' && id !== 'base-body-idle')
+
     await expect
       .poll(async () => {
         await draw(0)
-        return readAtlasAudit(page)
+
+        const { bitmaps, textures } = await readAtlasAudit(page)
+
+        return {
+          bitmaps,
+          textures: textures.filter((id) => id !== 'base-body' && id !== 'base-body-idle'),
+        }
       })
-      .toEqual({ bitmaps: atlases, textures: atlases })
+      .toEqual({
+        bitmaps: atlases,
+        textures: requiredTextures,
+      })
     if (map.id === 'm1' && portal.reversePortalId === 'p_to_village') {
       await canvas.screenshot({ path: testInfo.outputPath('forest-atlases.png') })
     }

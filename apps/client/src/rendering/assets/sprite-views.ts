@@ -62,7 +62,6 @@ function drawSprite(sprite: Sprite, resolved: ReturnType<AtlasScope['resolve']>)
 
 export function createBeginnerView(
   body: BodySize,
-  assets: AtlasScope,
   characterAssets?: AtlasScope,
   idlePose?: BeginnerIdlePose,
   modularPose?: ModularIdlePose,
@@ -73,7 +72,6 @@ export function createBeginnerView(
   const fallback = createBeginnerGraphics(body.width, body.height)
   const sprite = new Sprite({ anchor: { x: 0.5, y: 1 }, visible: false })
   root.addChild(fallback.root, sprite)
-  assets.prepare(visualIds.beginner)
   const animation: CharacterAnimationState = {
     id: undefined,
     frameIndex: 0,
@@ -194,7 +192,7 @@ export function createBeginnerView(
       }
       animation.facing = facing
       const mode = preview && characterPreviewModes[preview.mode]
-      const usePaperDoll = import.meta.env.DEV && preview?.mode === 'paper-doll'
+      const usePaperDoll = preview?.mode === 'paper-doll'
       const playback = usePaperDoll && preview.pose === 'attack' && attackPreview ? preview.attack : undefined
       if (previewPlayback !== playback?.playback || previewSerial !== playback?.serial) {
         previewPlayback = playback?.playback
@@ -393,7 +391,7 @@ export function createBeginnerView(
         sprite.scale.set(idleScale * mirror, idleScale)
       } else {
         if (paperDoll) paperDoll.root.visible = false
-        const visual = previewVisual ?? assets.resolve(visualIds.beginner, frame.state, frame.visualTick - startedAt)
+        const visual = previewVisual
         drawSprite(sprite, visual)
         fallback.root.visible = !visual
         if (visual) {
