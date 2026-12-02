@@ -483,10 +483,7 @@ export function createBeginnerView(
         (showingStaff?.index === 0 || showingStaff?.index === 1) &&
         staffPreview
       ) {
-        const durations =
-          staffOptions.playRequest?.timing === 'candidate'
-            ? staffCandidateTiming
-            : staffPreview.clip.durationsTicks
+        const durations = staffOptions.playRequest?.timing === 'candidate' ? staffCandidateTiming : staffPreview.clip.durationsTicks
 
         const chargeDuration = durations[0] + durations[1]
 
@@ -497,16 +494,9 @@ export function createBeginnerView(
               ? 0
               : 1
 
-        const flameFrame = Math.min(
-          3,
-          Math.floor(progress * 4)
-        )
+        const flameFrame = Math.min(3, Math.floor(progress * 4))
 
-        const texture = characterAssets?.textureAt(
-          'staff-flame-01',
-          'charge',
-          flameFrame
-        )
+        const texture = characterAssets?.textureAt('staff-flame-01', 'charge', flameFrame)
 
         if (texture) {
           if (!staffFlame) {
