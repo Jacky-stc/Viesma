@@ -14,7 +14,7 @@
         "kind": "original",
         "creator": "Viesma",
         "license": "project-owned",
-        "attribution": "Viesma \u00b7 Thorn Staff 01",
+        "attribution": "Viesma · Thorn Staff 01",
         "evidence": "provenance/staff-cast-01.md",
         "generator": "derive-staff-cast-01.py"
       },
@@ -145,7 +145,7 @@
         "kind": "original",
         "creator": "Viesma",
         "license": "project-owned",
-        "attribution": "Viesma \u00b7 Beginner Staff Cast 01",
+        "attribution": "Viesma · Beginner Staff Cast 01",
         "evidence": "provenance/staff-cast-01.md",
         "generator": "derive-staff-cast-01.py"
       },
@@ -643,7 +643,7 @@
         },
         "sourceFacing": "left",
         "worldUnitsPerPixel": 0.3125,
-        "sourceFps": 3.0,
+        "sourceFps": 3,
         "frames": [
           {
             "index": 0,
@@ -654,7 +654,7 @@
             },
             "slot": "weaponBack",
             "name": "Windup",
-            "duration": 1.0,
+            "duration": 1,
             "layers": {
               "baseBody": {
                 "spriteId": "beginner-staff-cast-01-f0-base-body",
@@ -736,7 +736,7 @@
             },
             "slot": "weaponBack",
             "name": "Release",
-            "duration": 1.0,
+            "duration": 1,
             "layers": {
               "baseBody": {
                 "spriteId": "beginner-staff-cast-01-f1-base-body",
@@ -818,7 +818,7 @@
             },
             "slot": "weaponBack",
             "name": "Recovery",
-            "duration": 1.0,
+            "duration": 1,
             "layers": {
               "baseBody": {
                 "spriteId": "beginner-staff-cast-01-f2-base-body",
@@ -893,6 +893,63 @@
           }
         ]
       }
+    },
+    {
+      "id": "staff-flame-01-atlas",
+      "type": "atlas",
+      "source": "images/staff-flame-01.png",
+      "output": "game-assets/staff-flame-01-atlas.png",
+      "sha256": "844e02ee802fff09fa98ccaa03cfd980aaaddbcd1bfb0d74e5129a8295565898",
+      "width": 512,
+      "height": 128,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma - Staff Flame 01",
+        "evidence": "provenance/staff-flame-01.md"
+      },
+      "sprites": [
+        {
+          "id": "staff-flame-01",
+          "type": "effect",
+          "renderWidth": 24,
+          "renderHeight": 24,
+          "clips": {
+            "charge": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "width": 128,
+                  "height": 128
+                },
+                {
+                  "x": 128,
+                  "y": 0,
+                  "width": 128,
+                  "height": 128
+                },
+                {
+                  "x": 256,
+                  "y": 0,
+                  "width": 128,
+                  "height": 128
+                },
+                {
+                  "x": 384,
+                  "y": 0,
+                  "width": 128,
+                  "height": 128
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

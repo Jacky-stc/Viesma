@@ -924,7 +924,7 @@ function readSprite(input: unknown, path: string, width: number, height: number,
   const fields = record(input, path)
   const id = assetId(fields.id, `${path}.id`)
   const type = fields.type
-  if (type !== 'player' && type !== 'monster' && type !== 'tile' && type !== 'npc' && type !== 'loot') {
+  if (type !== 'player' && type !== 'monster' && type !== 'tile' && type !== 'npc' && type !== 'loot' && type !== 'effect') {
     fail('INVALID_MANIFEST', path, 'Unknown sprite type')
   }
   const clips = Object.fromEntries(

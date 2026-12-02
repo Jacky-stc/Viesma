@@ -135,7 +135,7 @@ export interface StaffCastClip {
 
 export interface SpriteAsset {
   readonly id: string
-  readonly type: 'player' | 'monster' | 'tile' | 'npc' | 'loot'
+  readonly type: 'player' | 'monster' | 'tile' | 'npc' | 'loot' | 'effect'
   readonly renderWidth: number
   readonly renderHeight: number
   readonly clips: Readonly<Record<string, SpriteClip>>
