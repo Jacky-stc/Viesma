@@ -106,6 +106,7 @@ export function createBeginnerView(
   let staffStarted: number | undefined
   let showingStaff: { index: number | 'idle'; name: string; label: string; boundsPx: AtlasFrame | undefined } | undefined
   let staffGuide: Graphics | undefined
+  let staffFlame: Sprite | undefined
   let guidedStaff: ReturnType<typeof createPaperDollView>['staff']
   let guidedBounds: AtlasFrame | undefined
 
@@ -216,6 +217,7 @@ export function createBeginnerView(
           if (staffOptions?.playRequest !== nextStaffOptions.playRequest) staffStarted = undefined
           staffPoses = bindStaffFrames(staffPreview.clip, staffPreview.weapon, idlePose, modularPose, nextStaffOptions, nextStaffAppearance)
           characterAssets?.prepare(staffPreview.clip.frames[0].body.spriteId, true)
+          characterAssets?.prepare('staff-flame-01', true)
           const idleBody = modularPose?.frames[0]?.layers.head.spriteId
           if (idleBody) characterAssets?.prepare(idleBody, true)
         } else staffPoses = undefined
@@ -473,6 +475,63 @@ export function createBeginnerView(
         weaponGuide.visible = false
       }
       const staff = showingStaff ? paperDoll?.staff : undefined
+
+      if (
+        staff &&
+        paperDoll?.root.visible &&
+        staffOptions?.showStaff &&
+        (showingStaff?.index === 0 || showingStaff?.index === 1) &&
+        staffPreview
+      ) {
+        const durations =
+          staffOptions.playRequest?.timing === 'candidate'
+            ? staffCandidateTiming
+            : staffPreview.clip.durationsTicks
+
+        const chargeDuration = durations[0] + durations[1]
+
+        const progress =
+          staffOptions.playRequest && staffStarted !== undefined
+            ? Math.max(0, (frame.visualTick - staffStarted) / chargeDuration)
+            : showingStaff.index === 0
+              ? 0
+              : 1
+
+        const flameFrame = Math.min(
+          3,
+          Math.floor(progress * 4)
+        )
+
+        const texture = characterAssets?.textureAt(
+          'staff-flame-01',
+          'charge',
+          flameFrame
+        )
+
+        if (texture) {
+          if (!staffFlame) {
+            staffFlame = new Sprite({
+              anchor: 0.5,
+              visible: false,
+            })
+
+            root.addChild(staffFlame)
+          }
+
+          const origin = paperDoll.toWorld(staff.castOrigin)
+
+          staffFlame.texture = texture
+          staffFlame.position.set(origin.x, origin.y)
+          staffFlame.width = 120
+          staffFlame.height = 120
+          staffFlame.visible = true
+        } else if (staffFlame) {
+          staffFlame.visible = false
+        }
+      } else if (staffFlame) {
+        staffFlame.visible = false
+      }
+
       if (showingStaff?.boundsPx && staffOptions?.showAnchors && idlePose) {
         if (!staffGuide) {
           staffGuide = new Graphics()
