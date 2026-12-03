@@ -133,6 +133,7 @@ export async function createWorldRenderer(
     const idlePose = sprites.get(visualIds.beginnerIdle)?.sprite.idlePose
     const modularPose = sprites.get(visualIds.beginnerModular)?.sprite.modularIdlePose
     const attack = import.meta.env.DEV ? catalog.beginnerAttack : undefined
+    const v2 = import.meta.env.DEV ? catalog.beginnerV2 : undefined
     const appearanceDiagnostics =
       import.meta.env.DEV &&
       characterPreview &&
@@ -153,7 +154,7 @@ export async function createWorldRenderer(
     let localAttackLayers: readonly NonNullable<typeof peerAppearance>[] | undefined
     let peerAttackLayers: typeof localAttackLayers
     let lastAttackOverrides: CharacterPreviewRef['current']['attack']['weapon'] | undefined
-    const player = createBeginnerView(body, characterAssets, idlePose, modularPose, attack, staffCast)
+    const player = createBeginnerView(body, characterAssets, idlePose, modularPose, attack, staffCast, v2)
     const peers = new Container()
     const peerViews = new Map<string, ReturnType<typeof createBeginnerView>>()
     const monsters = new Container()
@@ -450,7 +451,7 @@ export async function createWorldRenderer(
         for (const [id, peer] of frame.peers ?? []) {
           let view = peerViews.get(id)
           if (!view) {
-            view = createBeginnerView(body, characterAssets, idlePose, modularPose, attack)
+            view = createBeginnerView(body, characterAssets, idlePose, modularPose, attack, undefined, v2)
             peerViews.set(id, view)
             peers.addChild(view.root)
           }

@@ -56,7 +56,7 @@ const splitParts = [
   ['weaponBack', 'weaponFront'],
 ] as const
 
-export function createPaperDollView(assets: AtlasScope, pivotPx: PixelPoint, modularBounds?: AtlasFrame) {
+export function createPaperDollView(assets: AtlasScope, defaultPivotPx: PixelPoint, modularBounds?: AtlasFrame) {
   const root = new Container({ visible: false })
   const layersRoot = new Container()
   root.addChild(layersRoot)
@@ -68,6 +68,7 @@ export function createPaperDollView(assets: AtlasScope, pivotPx: PixelPoint, mod
   let lastLayers: PaperDollLayers | undefined
   let lastOrder: readonly ModularDrawSlot[] | undefined
   let lastModular: ModularBodyFrame | undefined
+  let lastPivotPx: PixelPoint | undefined
   let lastClothing: PoseClothing['frames'][number] | undefined
   let lastFitting: ClothingFitting | undefined
   let lastCalibration: AppearanceCalibration | undefined
@@ -111,7 +112,8 @@ export function createPaperDollView(assets: AtlasScope, pivotPx: PixelPoint, mod
       modular?: ModularBodyFrame,
       clothing?: PoseClothing['frames'][number],
       fitting?: ClothingFitting,
-      clothingCalibration?: AppearanceCalibration
+      clothingCalibration?: AppearanceCalibration,
+      pivotPx = defaultPivotPx
     ) {
       root.visible = true
       root.position.set(x, y)
@@ -124,6 +126,7 @@ export function createPaperDollView(assets: AtlasScope, pivotPx: PixelPoint, mod
         lastLayers !== layers ||
         lastOrder !== order ||
         lastModular !== modular ||
+        lastPivotPx !== pivotPx ||
         lastClothing !== clothing ||
         lastFitting !== fitting ||
         lastCalibration !== clothingCalibration ||
@@ -131,6 +134,7 @@ export function createPaperDollView(assets: AtlasScope, pivotPx: PixelPoint, mod
       ) {
         const bodyChanged =
           lastModular !== modular ||
+          lastPivotPx !== pivotPx ||
           lastFrameIndex !== frameIndex ||
           lastOrder !== order ||
           lastClothing !== clothing ||
@@ -143,6 +147,7 @@ export function createPaperDollView(assets: AtlasScope, pivotPx: PixelPoint, mod
         lastLayers = layers
         lastOrder = order
         lastModular = modular
+        lastPivotPx = pivotPx
         lastClothing = clothing
         lastFitting = fitting
         lastCalibration = clothingCalibration

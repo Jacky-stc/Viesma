@@ -17,6 +17,7 @@ import { createAppearanceCatalog } from '../rendering/assets/character-appearanc
 import {
   attackPreviewFrames,
   attackTimings,
+  beginnerV2PreviewHeights,
   characterPreviewHeights,
   characterPreviewModes,
   defaultCharacterPreview,
@@ -41,6 +42,7 @@ const modes: readonly { readonly value: CharacterPreviewMode; readonly label: st
   { value: 'animated-base-body', label: 'Animated Base Body' },
   { value: 'paper-doll', label: 'Paper Doll' },
   { value: 'character-master', label: 'Character Master' },
+  { value: 'modular-v2', label: 'Modular Body V2' },
 ]
 
 const calibrationFields = [
@@ -328,6 +330,7 @@ function StaffCastControls({
 
 export function CharacterPreviewControls({ onChange }: { readonly onChange: (options: CharacterPreviewOptions) => void }) {
   const [options, setOptions] = useState(defaultCharacterPreview)
+  const heights = options.mode === 'modular-v2' ? beginnerV2PreviewHeights : characterPreviewHeights
   const { appearance, appearanceOverrides } = options
   const attack = options.mode === 'paper-doll' && options.pose === 'attack' ? catalog.beginnerAttack?.[options.attack.frame] : undefined
   const staffClip = options.mode === 'paper-doll' && options.pose === 'staff-cast' ? catalog.staffCast : undefined
@@ -919,11 +922,11 @@ export function CharacterPreviewControls({ onChange }: { readonly onChange: (opt
             value={staffClip ? 80 : options.height}
             disabled={Boolean(staffClip)}
             onChange={(event) => {
-              const height = characterPreviewHeights.find((value) => String(value) === event.target.value)
+              const height = heights.find((value) => String(value) === event.target.value)
               if (height !== undefined) update({ height })
             }}
           >
-            {characterPreviewHeights.map((height) => (
+            {heights.map((height) => (
               <option
                 key={height}
                 value={height}

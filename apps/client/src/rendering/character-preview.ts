@@ -10,6 +10,7 @@ import type { PlayerVisualFrame } from './player-view'
 import { defaultStaffCastPreview, type StaffCastPreviewOptions } from './staff-cast-preview'
 
 export const characterPreviewHeights = [48, 56, 64, 72, 80, 90] as const
+export const beginnerV2PreviewHeights = [80, 100, 120, 150, 180] as const
 export const idlePreviewFrames = [0, 1, 2, 3] as const
 export const idlePreviewSpeeds = [0.5, 1, 2] as const
 export const weaponPreviewLengths = [36, 48, 64] as const
@@ -17,13 +18,14 @@ export const attackPreviewFrames = [0, 1, 2] as const
 export const attackTimings = { A: [4, 1, 9], B: [4, 3, 7] } as const
 type AttackFrameIndex = (typeof attackPreviewFrames)[number]
 export type WeaponFit = Pick<WeaponPreviewSelection, 'slot' | 'lengthWorldUnits' | 'calibration'>
-type PreviewHeight = (typeof characterPreviewHeights)[number]
+type PreviewHeight = (typeof characterPreviewHeights)[number] | (typeof beginnerV2PreviewHeights)[number]
 
 export const characterPreviewModes = {
   'base-body': { defaultHeight: 80, spriteId: visualIds.beginnerBaseBody, sourceFacing: 'left' },
   'animated-base-body': { defaultHeight: 80, spriteId: visualIds.beginnerIdle, sourceFacing: 'left' },
   'paper-doll': { defaultHeight: 80, spriteId: visualIds.beginnerIdle, sourceFacing: 'left' },
   'character-master': { defaultHeight: 64, spriteId: visualIds.beginnerStatic, sourceFacing: 'left' },
+  'modular-v2': { defaultHeight: 100, spriteId: undefined, sourceFacing: 'right' },
 } as const satisfies Record<
   string,
   { readonly defaultHeight: PreviewHeight; readonly spriteId: string | undefined; readonly sourceFacing: PlayerVisualFrame['facing'] }

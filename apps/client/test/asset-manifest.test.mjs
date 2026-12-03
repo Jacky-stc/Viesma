@@ -525,6 +525,8 @@ test('Vite skips unapproved public files and rejects additional emitted media', 
   const config = { configFile: false, root, logLevel: 'silent', build: { write: false } }
   const [result] = [await build({ ...config, plugins: [viesmaAssets()] })].flat()
   expect(result.output.some(({ fileName }) => fileName.endsWith('unapproved.png'))).toBe(false)
+  expect(result.output.some(({ fileName }) => fileName.includes('beginner-v2'))).toBe(false)
+  expect(result.output.some(({ fileName }) => fileName.includes('beginner-modular-body-atlas'))).toBe(true)
   await expect(
     build({
       ...config,

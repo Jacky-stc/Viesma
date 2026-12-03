@@ -6,6 +6,8 @@ Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 F
 
 VF.Staff.1 `LOCAL_VERIFIED`。已套用三幀人工校正並複驗施法後回持杖 Idle、長杖遮擋順序與左右朝向。Idle 和 F2 共用最新長杖掛載參數。 [實作與驗證](evidence/VF.Staff.1.md#idle-共用-f2-掛載)
 
+VF.Character.V2.01 `LOCAL_VERIFIED`。開發版可切換 V2 六片靜態素體，提供 80／100／120 WU、左右朝向與共用腳點。已在 Village 與 Forest Entrance 複驗，等待使用者評估比例。 [素材與驗證](evidence/VF.Character.V2.01.md)
+
 ## 1. 交付策略與 dependency graph
 
 Task ID 固定。圖中每條箭頭對應正式任務的直接 Dependencies，前置任務須完成並驗證。M3 以 Village／M1 graybox 提早驗證多人連線。每項 Required tests 是該任務的必要檢查。

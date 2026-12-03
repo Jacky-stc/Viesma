@@ -250,7 +250,7 @@ def appearance_and_weapon(reference, anchors, near_arm, blade_bearing, grip_offs
     }
 
 
-def pack_pose_row(atlas_layers, atlas_id, prefix, row_y=0):
+def pack_pose_row(atlas_layers, atlas_id, prefix, row_y=0, *, world_units_per_pixel=WU_PER_PX):
     bounds = {}
     tiles = {}
     for slot, image in atlas_layers.items():
@@ -269,7 +269,8 @@ def pack_pose_row(atlas_layers, atlas_id, prefix, row_y=0):
         rect = {**point(x + 2, row_y + 2), "width": tile.width, "height": tile.height}
         sprites.append({
             "id": sprite_id, "type": "player",
-            "renderWidth": max(1, round(tile.width * WU_PER_PX)), "renderHeight": max(1, round(tile.height * WU_PER_PX)),
+            "renderWidth": max(1, round(tile.width * world_units_per_pixel)),
+            "renderHeight": max(1, round(tile.height * world_units_per_pixel)),
             "clips": {"idle": {"loop": False, "ticksPerFrame": 1, "frames": [rect]}},
         })
         layers[slot] = {"spriteId": sprite_id, "offsetPx": point(*bounds[slot][:2])}
