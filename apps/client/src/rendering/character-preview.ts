@@ -25,7 +25,7 @@ export const characterPreviewModes = {
   'animated-base-body': { defaultHeight: 80, spriteId: visualIds.beginnerIdle, sourceFacing: 'left' },
   'paper-doll': { defaultHeight: 80, spriteId: visualIds.beginnerIdle, sourceFacing: 'left' },
   'character-master': { defaultHeight: 64, spriteId: visualIds.beginnerStatic, sourceFacing: 'left' },
-  'modular-v2': { defaultHeight: 100, spriteId: undefined, sourceFacing: 'right' },
+  'modular-v2': { defaultHeight: 180, spriteId: undefined, sourceFacing: 'right' },
 } as const satisfies Record<
   string,
   { readonly defaultHeight: PreviewHeight; readonly spriteId: string | undefined; readonly sourceFacing: PlayerVisualFrame['facing'] }
@@ -40,6 +40,7 @@ export interface CharacterPreviewOptions {
   readonly showFootAnchor: boolean
   readonly showDiagnosticLayers: boolean
   readonly modularBody: boolean
+  readonly showV2Hair: boolean
   readonly pose: 'idle' | 'attack' | 'staff-cast'
   readonly attackBody: 'source' | 'full' | 'modular'
   readonly clothingId: string | null
@@ -77,6 +78,7 @@ export const defaultCharacterPreview: CharacterPreviewOptions = {
   showFootAnchor: false,
   showDiagnosticLayers: false,
   modularBody: false,
+  showV2Hair: true,
   pose: 'idle',
   attackBody: 'modular',
   clothingId: null,

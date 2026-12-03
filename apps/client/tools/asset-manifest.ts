@@ -593,7 +593,6 @@ function readBeginnerV2(input: unknown, path: string, sprites: readonly SpriteAs
     return slot
   })
   if (
-    sprites.length !== modularBodySlots.length ||
     Object.keys(layers).length !== modularBodySlots.length ||
     new Set(Object.values(body).map(({ spriteId }) => spriteId)).size !== modularBodySlots.length ||
     drawOrder.length !== modularBodySlots.length ||
@@ -606,7 +605,24 @@ function readBeginnerV2(input: unknown, path: string, sprites: readonly SpriteAs
   const x = integer(pivot.x, `${path}.pivotPx.x`, boundsPx.x + 2, boundsPx.x + boundsPx.width - 2)
   const y = boundsPx.y + boundsPx.height - 2
   if (pivot.y !== y) fail('INVALID_MANIFEST', path, 'Expected the V2 pivot at the bottom edge of the body')
-  return { pivotPx: { x, y }, heightPx: boundsPx.height - 4, body: { boundsPx, drawOrder, layers: body } }
+
+  const hairPath = `${path}.hair`
+  const hair = record(pose.hair, hairPath)
+  const { label } = hair
+  if (typeof label !== 'string' || !label.trim()) fail('INVALID_MANIFEST', hairPath, 'Expected a hairstyle label')
+  const hairLayers = record(hair.layers, `${hairPath}.layers`)
+  const backHair = readLayer(hairLayers.backHair, `${hairPath}.layers.backHair`, 0)
+  const frontHair = readLayer(hairLayers.frontHair, `${hairPath}.layers.frontHair`, 0)
+  const spriteIds = new Set([...Object.values(body), backHair, frontHair].map(({ spriteId }) => spriteId))
+  if (Object.keys(hairLayers).length !== 2 || sprites.length !== modularBodySlots.length + 2 || spriteIds.size !== sprites.length) {
+    fail('INVALID_MANIFEST', hairPath, 'Expected two distinct hair sprites alongside the six body sprites')
+  }
+  return {
+    pivotPx: { x, y },
+    heightPx: boundsPx.height - 4,
+    body: { boundsPx, drawOrder: ['backHair', ...drawOrder, 'frontHair'], layers: body },
+    hair: { appearanceId: assetId(hair.appearanceId, hairPath), label, layers: { backHair, frontHair } },
+  }
 }
 
 function readBeginnerCanvas(fields: Record<string, unknown>, path: string) {

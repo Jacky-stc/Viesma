@@ -330,7 +330,9 @@ function StaffCastControls({
 
 export function CharacterPreviewControls({ onChange }: { readonly onChange: (options: CharacterPreviewOptions) => void }) {
   const [options, setOptions] = useState(defaultCharacterPreview)
-  const heights = options.mode === 'modular-v2' ? beginnerV2PreviewHeights : characterPreviewHeights
+  const isV2 = options.mode === 'modular-v2'
+  const heights = isV2 ? beginnerV2PreviewHeights : characterPreviewHeights
+  const v2Hair = isV2 ? catalog.beginnerV2?.hair : undefined
   const { appearance, appearanceOverrides } = options
   const attack = options.mode === 'paper-doll' && options.pose === 'attack' ? catalog.beginnerAttack?.[options.attack.frame] : undefined
   const staffClip = options.mode === 'paper-doll' && options.pose === 'staff-cast' ? catalog.staffCast : undefined
@@ -915,6 +917,19 @@ export function CharacterPreviewControls({ onChange }: { readonly onChange: (opt
               圖層順序
             </label>
           </>
+        )}
+        {v2Hair && (
+          <label>
+            Hair
+            <select
+              aria-label="Hair"
+              value={options.showV2Hair ? v2Hair.appearanceId : ''}
+              onChange={(event) => update({ showV2Hair: event.target.value === v2Hair.appearanceId })}
+            >
+              <option value="">None</option>
+              <option value={v2Hair.appearanceId}>{v2Hair.label}</option>
+            </select>
+          </label>
         )}
         <label>
           角色高度

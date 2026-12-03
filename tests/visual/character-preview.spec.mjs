@@ -1428,7 +1428,7 @@ test('loads default Paper Doll assets without preview and remains playable when 
 
 test('Modular Body V2 loads on selection and keeps its neutral pose in Village and Forest Entrance', async ({ page }, testInfo) => {
   const draw = await installFrameClock(page)
-  await installAtlasAudit(page, { '421x240': 'v2', '512x128': 'staff-flame' })
+  await installAtlasAudit(page, { '681x240': 'v2', '512x128': 'staff-flame' })
   const requests = []
   page.on('request', (request) => {
     if (/\/game-assets\/(?:beginner-.*|staff-flame-01|thorn-staff-01)-atlas\./.test(request.url())) {
@@ -1449,19 +1449,26 @@ test('Modular Body V2 loads on selection and keeps its neutral pose in Village a
   const mode = page.getByLabel('角色素材')
   const height = page.getByLabel('角色高度')
   const facing = page.getByLabel('本機角色朝向')
+  const hair = page.getByRole('combobox', { name: 'Hair', exact: true })
   await mode.selectOption('modular-v2')
-  await expect(height).toHaveValue('100')
-  await expect(height.locator('option')).toHaveText(['80', '100', '120'])
+  await expect(height).toHaveValue('180')
+  await expect(height.locator('option')).toHaveText(['80', '100', '120', '150', '180'])
+  await expect(hair).toHaveValue('lavender-long-01')
   await page.getByLabel('腳底錨點').check()
   await facing.selectOption('right')
-  const neutral = { pose: 'neutral', frameIndex: 0, order: 'head → farArm → farLeg → nearLeg → torso → nearArm' }
+  const bareOrder = 'head → farArm → farLeg → nearLeg → torso → nearArm'
+  const neutral = { pose: 'neutral', frameIndex: 0, order: `backHair → ${bareOrder} → frontHair`, faceVisible: false }
   async function sample(ticks = 0) {
     await draw(ticks)
     return (await appearance(page))?.local
   }
   await expect.poll(() => sample()).toMatchObject({ ...neutral, facing: 'right' })
+  await hair.selectOption('')
+  expect(await sample()).toMatchObject({ order: bareOrder, backHairVisible: false, frontHairVisible: false })
+  await hair.selectOption('lavender-long-01')
+  expect(await sample()).toMatchObject(neutral)
   await previewButton(page).click()
-  await capture(page, testInfo, 'v2-village-right-100')
+  await capture(page, testInfo, 'v2-village-right-180')
   expect(v2Requests()).toHaveLength(1)
   expect(requests.every((path) => /beginner-(?:base-body|v2)-atlas\./.test(path))).toBe(true)
 
@@ -1501,6 +1508,7 @@ test('Modular Body V2 loads on selection and keeps its neutral pose in Village a
   await previewButton(page).click()
   await mode.selectOption('paper-doll')
   await expect(height).toHaveValue('80')
+  await expect(hair).toHaveValue('red-01')
   await expect.poll(() => sample()).toMatchObject(completeAppearance)
   await page.getByRole('combobox', { name: '姿勢', exact: true }).selectOption('staff-cast')
   await page.getByLabel('Staff Frame').selectOption('0')
@@ -1511,7 +1519,7 @@ test('Modular Body V2 loads on selection and keeps its neutral pose in Village a
     })
     .toContain('staff-flame')
   await mode.selectOption('modular-v2')
-  await expect(height).toHaveValue('100')
+  await expect(height).toHaveValue('180')
   expect(await sample()).toMatchObject(neutral)
   expect(v2Requests()).toHaveLength(1)
   expect(await original.evaluate((element) => element.isConnected)).toBe(true)

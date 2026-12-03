@@ -69,6 +69,11 @@ export interface BeginnerV2Pose {
   readonly pivotPx: PixelPoint
   readonly heightPx: number
   readonly body: ModularBodyFrame
+  readonly hair: {
+    readonly appearanceId: string
+    readonly label: string
+    readonly layers: Readonly<Record<'backHair' | 'frontHair', PoseSpriteLayer>>
+  }
 }
 
 export interface PoseClothing {

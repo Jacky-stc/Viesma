@@ -35,3 +35,13 @@ PXO 的可見圖層由底至頂依序為 `head → farArm → farLeg → nearLeg
 - 原設定的 `pnpm format:check` 回報 9 個既有檔案的 CRLF 差異。此次新增與修改檔案通過原設定檢查，全庫另外以 `pnpm exec prettier --check . --end-of-line auto` 通過。
 - Playwright 1.65.1、Chromium 159.0.8154.6、SwiftShader。以 `pnpm exec playwright test --config playwright.parallax.config.mjs tests/visual/character-preview.spec.mjs --grep 'Modular Body V2'` 驗證兩項。桌面 1440 × 1000，使用鍵盤切圖、跳躍、攻擊，確認回到 V1 可渲染 Staff Flame，並驗證圖集僅載入一次且卸載釋放。橫向觸控 844 × 390，模擬 V2 圖集 404，確認向量角色仍可跳躍。桌面截圖由 Playwright 輸出 `v2-village-right-100.png`、`v2-forest-left-120.png`。
 - 同一 Playwright 設定下，`character-preview.spec.mjs` 的 `switches modular body`、`loads default Paper Doll` 與 `staff-cast.spec.mjs` 的兩項長杖回歸均通過。比例與美術方向待使用者評估。
+
+## VF.Character.V2.02 Lavender Long 01
+
+開發版 `/?character=1` 的 **Modular Body V2** 預設 180 WU 及 Lavender Long 01。Hair 選 None 可比較素體。後髮 `(168, 42, 151, 205)`、前髮 `(204, 31, 97, 147)` 以 `(x, y, 寬, 高)` 登錄。兩片分居六片素體之前與之後，沿用右向來源、腳點 `(256, 468)` 和 `預覽高度 / 425`。共享圖集為 681 × 240 px，原六片的圖集區域逐像素一致。 [來源與重現](../../content/assets/provenance/beginner-v2.md)
+
+`python -B content/assets/derive-beginner-v2.py --check` 通過。髮片還原至 512 × 512 後與匯出 PNG 的 RGBA 完全相同。與 PXO 相比，alpha 完全相同，後髮 12 個、前髮 7 個像素的 RGB 最大差 2。整體重組與 `hair.png` 的 alpha 外框相同，共 9 個像素不同，6 個來自既有素體分片，另 3 個的綠色通道差 1。來源檔沿用工作區的 `style-v2/hair/`。
+
+2026-12-04，Windows 11 build 26200、Node.js 24.18.0／24.22.3、pnpm 11.19.0、Python 3.12.3／Pillow 10.3.0。`pnpm typecheck`、`pnpm lint`、`pnpm validate:assets`、`pnpm build` 通過。`pnpm exec vitest run apps/client/test/asset-rendering.test.mjs apps/client/test/asset-manifest.test.mjs` 為 53／53。正式建置確認 V1 素體與紅髮圖集輸出，V2 atlas、髮片登錄與來源檔均不在輸出中。`pnpm format:check` 回報 9 個內容與 HEAD 相同的 CRLF 檔案。本次修改檔案通過原設定，全庫以 `pnpm exec prettier --check . --end-of-line auto` 通過。
+
+Playwright 1.65.1、Chromium 159.0.8154.6、SwiftShader。使用 `playwright.parallax.config.mjs` 執行 `character-preview.spec.mjs`、`staff-cast.spec.mjs`，以 `--grep 'Modular Body V2|switches modular body|loads default Paper Doll|Staff Cast'` 篩選，6／6 通過。檢視 1440 × 1000 桌面的 Village 180 WU 右向與 Forest Entrance 120 WU 左向，並驗證 None、鍵盤跳躍與攻擊、單次圖集請求及卸載釋放。844 × 390 觸控模擬驗證缺圖回退。此紀錄涵蓋本機環境。

@@ -8,6 +8,8 @@ VF.Staff.1 `LOCAL_VERIFIED`。已套用三幀人工校正並複驗施法後回�
 
 VF.Character.V2.01 `LOCAL_VERIFIED`。開發版可切換 V2 六片靜態素體，提供 80／100／120 WU、左右朝向與共用腳點。已在 Village 與 Forest Entrance 複驗，等待使用者評估比例。 [素材與驗證](evidence/VF.Character.V2.01.md)
 
+VF.Character.V2.02 `LOCAL_VERIFIED`。V2 預覽預設 180 WU 與 Lavender Long 01，可切換素體。已驗證來源座標、兩種朝向、圖集生命週期與 V1 回歸。 [驗證](evidence/VF.Character.V2.01.md#vfcharacterv202-lavender-long-01)
+
 ## 1. 交付策略與 dependency graph
 
 Task ID 固定。圖中每條箭頭對應正式任務的直接 Dependencies，前置任務須完成並驗證。M3 以 Village／M1 graybox 提早驗證多人連線。每項 Required tests 是該任務的必要檢查。

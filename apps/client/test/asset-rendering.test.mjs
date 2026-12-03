@@ -18,14 +18,20 @@ import {
 } from '../src/rendering/character-preview.ts'
 import { loadProjectAssets } from '../tools/asset-project.ts'
 
-test('V2 uses six static textures and mirrors around the same ground point at all preview heights', async () => {
+test('V2 draws Lavender Long 01 around the static body and shares its scale, movement and mirror', async () => {
   const { catalog } = loadProjectAssets(false, true)
   const { beginnerV2 } = catalog
   const entries = indexSprites(catalog)
   const { idlePose } = entries.get(visualIds.beginnerIdle).sprite
   const { modularIdlePose } = entries.get(visualIds.beginnerModular).sprite
   const order = ['head', 'farArm', 'farLeg', 'nearLeg', 'torso', 'nearArm']
-  expect(beginnerV2).toMatchObject({ pivotPx: { x: 256, y: 468 }, heightPx: 425, body: { drawOrder: order } })
+  const styledOrder = ['backHair', ...order, 'frontHair']
+  expect(beginnerV2).toMatchObject({
+    pivotPx: { x: 256, y: 468 },
+    heightPx: 425,
+    body: { drawOrder: styledOrder, boundsPx: { x: 191, y: 41, width: 117, height: 429 } },
+    hair: { appearanceId: 'lavender-long-01', label: 'Lavender Long 01' },
+  })
   expect(order.map((slot) => beginnerV2.body.layers[slot].offsetPx)).toEqual([
     { x: 201, y: 43 },
     { x: 256, y: 134 },
@@ -34,7 +40,7 @@ test('V2 uses six static textures and mirrors around the same ground point at al
     { x: 211, y: 126 },
     { x: 193, y: 137 },
   ])
-  const source = new TextureSource({ width: 421, height: 240 })
+  const source = new TextureSource({ width: 681, height: 240 })
   const textures = new Map()
   const destroy = vi.fn(() => {
     for (const texture of textures.values()) texture.destroy()
@@ -55,7 +61,7 @@ test('V2 uses six static textures and mirrors around the same ground point at al
   const assets = createAtlasScope(entries, '/', load)
   const view = createBeginnerView({ width: 24, height: 48 }, assets, idlePose, modularIdlePose, undefined, undefined, beginnerV2)
   const frame = { state: 'idle', position: { x: 100, y: 250 }, facing: 'right', visualTick: 0 }
-  const preview = { ...defaultCharacterPreview, mode: 'modular-v2', height: 100, modularBody: true, pose: 'staff-cast' }
+  const preview = { ...defaultCharacterPreview, mode: 'modular-v2', height: 180, modularBody: true, pose: 'staff-cast' }
   const appearance = resolveAppearanceLayers(createAppearanceCatalog(catalog).select(defaultAppearance))
   view.draw(frame, preview, 'right', appearance)
   expect(view.appearance.pose).toBe('vector')
@@ -63,24 +69,49 @@ test('V2 uses six static textures and mirrors around the same ground point at al
   for (const height of beginnerV2PreviewHeights) {
     for (const state of beginnerStates) {
       for (const facing of ['right', 'left']) {
-        view.draw({ ...frame, state, visualTick: 93 }, { ...preview, height }, facing, appearance)
+        const move = state === 'run' ? 32 : 0
+        const footX = 112 + move
+        const mirror = facing === 'right' ? 1 : -1
+        const scale = height / 425
+        view.draw(
+          { ...frame, position: { x: frame.position.x + move, y: frame.position.y }, state, visualTick: 93 },
+          { ...preview, height },
+          facing,
+          appearance
+        )
         const [doll] = view.root.children.slice(2)
         const [stack] = doll.children
-        const [parts] = stack.children
-        expect(view.appearance).toMatchObject({ pose: 'neutral', frameIndex: 0, order: order.join(' → '), facing })
-        expect(doll.position).toMatchObject({ x: 112, y: 298 })
-        expect(stack.scale).toMatchObject({ x: ((facing === 'right' ? 1 : -1) * height) / 425, y: height / 425 })
+        const [backHair, parts, frontHair] = stack.children
+        expect(view.appearance).toMatchObject({ pose: 'neutral', frameIndex: 0, order: styledOrder.join(' → '), facing })
+        expect(doll.position).toMatchObject({ x: footX, y: 298 })
+        expect(stack.scale).toMatchObject({ x: scale * mirror, y: scale })
         expect(parts.children.map(({ texture }) => texture)).toEqual(
           order.map((slot) => assets.textureAt(beginnerV2.body.layers[slot].spriteId, 'idle', 0))
         )
+        for (const [slot, sprite, x, y, width, height] of [
+          ['backHair', backHair, 168, 42, 151, 205],
+          ['frontHair', frontHair, 204, 31, 97, 147],
+        ]) {
+          expect(sprite.texture).toBe(assets.textureAt(beginnerV2.hair.layers[slot].spriteId, 'idle', 0))
+          expect(sprite.texture.frame).toMatchObject({ width, height })
+          const corner = sprite.toGlobal({ x: 0, y: 0 })
+          expect(corner.x).toBeCloseTo(footX + (x - 256) * scale * mirror, 8)
+          expect(corner.y).toBeCloseTo(298 + (y - 468) * scale, 8)
+        }
         const [head, , , nearLeg] = parts.children
         expect(head.toGlobal({ x: 0, y: 0 }).y).toBeCloseTo(298 - height, 8)
         const sole = nearLeg.toGlobal({ x: 46, y: nearLeg.texture.height })
-        expect(sole.x).toBeCloseTo(112, 8)
+        expect(sole.x).toBeCloseTo(footX, 8)
         expect(sole.y).toBeCloseTo(298, 8)
       }
     }
   }
+  view.draw(frame, { ...preview, showV2Hair: false })
+  expect(view.appearance.order).toBe(order.join(' → '))
+  const [bareDoll] = view.root.children.slice(2)
+  const [bareStack] = bareDoll.children
+  expect(bareDoll.position).toMatchObject({ x: 112, y: 298 })
+  expect(bareStack.scale).toMatchObject({ x: 180 / 425, y: 180 / 425 })
   expect(load.mock.calls.map(([atlas]) => atlas.id)).toEqual(['beginner-v2-atlas'])
   assets.prepare(visualIds.beginnerIdle)
   await vi.waitFor(() => expect(assets.textureAt(visualIds.beginnerIdle, 'idle', 0)).toBe(Texture.WHITE))
@@ -89,7 +120,7 @@ test('V2 uses six static textures and mirrors around the same ground point at al
   const [v1Body] = view.root.children[2].children[0].children
   expect(v1Body.position).toMatchObject({ x: -184, y: -312 })
   view.draw(frame, preview)
-  expect(view.appearance.order).toBe(order.join(' → '))
+  expect(view.appearance.order).toBe(styledOrder.join(' → '))
   view.root.destroy({ children: true, context: true })
   assets.destroy()
   expect(destroy).toHaveBeenCalledOnce()

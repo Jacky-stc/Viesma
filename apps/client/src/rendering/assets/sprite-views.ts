@@ -380,7 +380,13 @@ export function createBeginnerView(
           poseIndex,
           modularFrame ? undefined : dollTexture,
           modularFrame?.drawOrder ?? ((idleTexture && diagnostic?.order) || dollPose.drawOrder),
-          v2 ? undefined : !attack && !staffOptions && preview.showDiagnosticLayers ? diagnostic?.layers : selectedLayers,
+          v2
+            ? preview.showV2Hair
+              ? v2.hair.layers
+              : undefined
+            : !attack && !staffOptions && preview.showDiagnosticLayers
+              ? diagnostic?.layers
+              : selectedLayers,
           x,
           y,
           v2 ? preview.height / v2.heightPx : idleScale,
