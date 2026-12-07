@@ -10,6 +10,8 @@ VF.Character.V2.01 `LOCAL_VERIFIED`。開發版可切換 V2 六片靜態素體�
 
 VF.Character.V2.02 `LOCAL_VERIFIED`。V2 預覽預設 180 WU 與 Lavender Long 01，可切換素體。已驗證來源座標、兩種朝向、圖集生命週期與 V1 回歸。 [驗證](evidence/VF.Character.V2.01.md#vfcharacterv202-lavender-long-01)
 
+VF.Character.V2.03 `LOCAL_VERIFIED`。V2 開發預覽預設 Lavender Face 01 與 Lavender Long 01，臉部可獨立關閉。已驗證來源像素、合成差異、左右朝向、共用縮放、腳點與正式建置的 V1 素材。 [驗證](evidence/VF.Character.V2.01.md#vfcharacterv203-lavender-face-01)
+
 ## 1. 交付策略與 dependency graph
 
 Task ID 固定。圖中每條箭頭對應正式任務的直接 Dependencies，前置任務須完成並驗證。M3 以 Village／M1 graybox 提早驗證多人連線。每項 Required tests 是該任務的必要檢查。

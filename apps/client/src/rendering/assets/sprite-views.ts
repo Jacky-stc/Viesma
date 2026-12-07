@@ -75,6 +75,8 @@ export function createBeginnerView(
   const fallback = createBeginnerGraphics(body.width, body.height)
   const sprite = new Sprite({ anchor: { x: 0.5, y: 1 }, visible: false })
   root.addChild(fallback.root, sprite)
+  const v2FaceLayers = v2Preview && { face: v2Preview.face.layer }
+  const v2StyledLayers = v2Preview && { ...v2Preview.hair.layers, ...v2FaceLayers }
   const animation: CharacterAnimationState = {
     id: undefined,
     frameIndex: 0,
@@ -374,19 +376,18 @@ export function createBeginnerView(
           root.addChildAt(paperDoll.root, 2)
         }
         const diagnostic = !attack && !staffOptions && preview.showDiagnosticLayers ? paperDollDiagnostics[idleIndex] : undefined
+        let layers = !attack && !staffOptions && preview.showDiagnosticLayers ? diagnostic?.layers : selectedLayers
+        if (v2) {
+          layers = preview.showV2Hair ? v2.hair.layers : undefined
+          if (preview.showV2Face) layers = preview.showV2Hair ? v2StyledLayers : v2FaceLayers
+        }
         paperDoll.draw(
           dollPose,
           modularFrame || attack || staffOptions ? 'idle' : frame.state,
           poseIndex,
           modularFrame ? undefined : dollTexture,
           modularFrame?.drawOrder ?? ((idleTexture && diagnostic?.order) || dollPose.drawOrder),
-          v2
-            ? preview.showV2Hair
-              ? v2.hair.layers
-              : undefined
-            : !attack && !staffOptions && preview.showDiagnosticLayers
-              ? diagnostic?.layers
-              : selectedLayers,
+          layers,
           x,
           y,
           v2 ? preview.height / v2.heightPx : idleScale,

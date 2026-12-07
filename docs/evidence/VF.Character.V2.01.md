@@ -45,3 +45,17 @@ PXO 的可見圖層由底至頂依序為 `head → farArm → farLeg → nearLeg
 2026-12-04，Windows 11 build 26200、Node.js 24.18.0／24.22.3、pnpm 11.19.0、Python 3.12.3／Pillow 10.3.0。`pnpm typecheck`、`pnpm lint`、`pnpm validate:assets`、`pnpm build` 通過。`pnpm exec vitest run apps/client/test/asset-rendering.test.mjs apps/client/test/asset-manifest.test.mjs` 為 53／53。正式建置確認 V1 素體與紅髮圖集輸出，V2 atlas、髮片登錄與來源檔均不在輸出中。`pnpm format:check` 回報 9 個內容與 HEAD 相同的 CRLF 檔案。本次修改檔案通過原設定，全庫以 `pnpm exec prettier --check . --end-of-line auto` 通過。
 
 Playwright 1.65.1、Chromium 159.0.8154.6、SwiftShader。使用 `playwright.parallax.config.mjs` 執行 `character-preview.spec.mjs`、`staff-cast.spec.mjs`，以 `--grep 'Modular Body V2|switches modular body|loads default Paper Doll|Staff Cast'` 篩選，6／6 通過。檢視 1440 × 1000 桌面的 Village 180 WU 右向與 Forest Entrance 120 WU 左向，並驗證 None、鍵盤跳躍與攻擊、單次圖集請求及卸載釋放。844 × 390 觸控模擬驗證缺圖回退。此紀錄涵蓋本機環境。
+
+## VF.Character.V2.03 Lavender Face 01
+
+開發版 **Modular Body V2** 預設 180 WU、Lavender Face 01 與 Lavender Long 01。臉部使用 Paper Doll 的 `face` 槽，置於六片素體之上、前髮之下。Face 與 Hair 各自可選 None。畫布朝右，沿用腳點 `(256, 468)` 與 `預覽高度 / 425` 縮放。 [素材來源](../../content/assets/provenance/beginner-v2.md)
+
+`face.png` 為 512 × 512 RGBA PNG，alpha 邊界 `(231, 85, 285, 125)`，右、下端點不含該座標的像素。`face.pxo` 第一幀的 `lavender-face-01` 圖層同為 `(231, 85)`、54 × 40 px。PNG 與 PXO 圖層 alpha 一致，40 個像素的 RGB 最大通道差為 1。圖集使用 PNG，還原至邏輯畫布後整張 RGBA 逐像素一致，保留全部 715 個有 alpha 的像素與 7 個八鄰接連通區域。
+
+共享圖集為 741 × 240 px、120,871 bytes，SHA-256 `0a198619b8379f92a0997caecf61be240fdd54cbdf74ff08c3129dc710647f4e`。原 681 × 240 px 區域與八片原有素材的登錄逐一比對相同。臉部的圖集矩形為 `(683, 2, 54, 40)`，邏輯畫布偏移為 `(231, 85)`。
+
+重組與 `face-preview.png` 的 alpha 外框同為 `(168, 31, 319, 468)`，共 14／262,144 個 RGBA 像素不同。9 個差異的位置及通道值在 V2.02 已出現，其中 2 個是素體分片的透明差異。新增 5 個差異位於 `(251, 94)`、`(252, 104)`、`(248, 113)`、`(237, 115)`、`(278, 115)`，各只有一個 RGB 通道差 1，alpha 相同。`python -B content/assets/derive-beginner-v2.py --check` 驗證還原、圖集登錄與已檢視的差異。
+
+2026-12-04，Windows 11 build 26200、Node.js 24.22.3／24.18.0、pnpm 11.19.0、Python 3.12.3／Pillow 10.3.0。素材重現檢查、`pnpm typecheck`、`pnpm lint`、`pnpm format:check`、`pnpm validate:assets`、`pnpm build` 通過。工作區子指令使用 Node.js 24.18.0 時出現 engines 警告，Vite 另有建置 chunk 大小警告。Vitest 5.1.1 執行 `pnpm exec vitest run apps/client/test/asset-rendering.test.mjs apps/client/test/asset-manifest.test.mjs` 共 53／53。正式建置的 `apps/client/dist` 包含 V1 臉、紅髮及模組素體圖集，未輸出 V2 圖集、來源素材和臉部 ID。
+
+Playwright 1.65.1、Chromium 159.0.8154.6、SwiftShader。以 `pnpm exec playwright test --config playwright.parallax.config.mjs tests/visual/character-preview.spec.mjs tests/visual/staff-cast.spec.mjs --grep 'Modular Body V2|switches modular body|loads default Paper Doll|Staff Cast'` 驗證 6／6。檢視 1440 × 1000 桌面的 Village 180 WU 右向與 Forest Entrance 120 WU 左向。驗證 Face／Hair 的獨立切換、缺圖回退、V1 Paper Doll、Staff Cast 與 Staff Flame。Vitest 另比對所有五種 V2 高度在兩個朝向的共用縮放與腳點。驗證為本機結果。

@@ -41,6 +41,7 @@ export interface CharacterPreviewOptions {
   readonly showDiagnosticLayers: boolean
   readonly modularBody: boolean
   readonly showV2Hair: boolean
+  readonly showV2Face: boolean
   readonly pose: 'idle' | 'attack' | 'staff-cast'
   readonly attackBody: 'source' | 'full' | 'modular'
   readonly clothingId: string | null
@@ -79,6 +80,7 @@ export const defaultCharacterPreview: CharacterPreviewOptions = {
   showDiagnosticLayers: false,
   modularBody: false,
   showV2Hair: true,
+  showV2Face: true,
   pose: 'idle',
   attackBody: 'modular',
   clothingId: null,

@@ -74,6 +74,11 @@ export interface BeginnerV2Pose {
     readonly label: string
     readonly layers: Readonly<Record<'backHair' | 'frontHair', PoseSpriteLayer>>
   }
+  readonly face: {
+    readonly appearanceId: string
+    readonly label: string
+    readonly layer: PoseSpriteLayer
+  }
 }
 
 export interface PoseClothing {

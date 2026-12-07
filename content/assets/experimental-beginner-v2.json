@@ -6,8 +6,8 @@
       "type": "atlas",
       "source": "images/beginner-v2.png",
       "output": "game-assets/beginner-v2-atlas.png",
-      "sha256": "333d37c51f3c9b57463abcc5e1ad903d8b7789591fb314ef88cfdc419970e7d0",
-      "width": 681,
+      "sha256": "0a198619b8379f92a0997caecf61be240fdd54cbdf74ff08c3129dc710647f4e",
+      "width": 741,
       "height": 240,
       "optionalInDevelopment": true,
       "rights": {
@@ -178,6 +178,26 @@
               ]
             }
           }
+        },
+        {
+          "id": "beginner-v2-face",
+          "type": "player",
+          "renderWidth": 13,
+          "renderHeight": 9,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 683,
+                  "y": 2,
+                  "width": 54,
+                  "height": 40
+                }
+              ]
+            }
+          }
         }
       ],
       "beginnerV2": {
@@ -247,6 +267,17 @@
                 "x": 204,
                 "y": 31
               }
+            }
+          }
+        },
+        "face": {
+          "appearanceId": "lavender-face-01",
+          "label": "Lavender Face 01",
+          "layer": {
+            "spriteId": "beginner-v2-face",
+            "offsetPx": {
+              "x": 231,
+              "y": 85
             }
           }
         }

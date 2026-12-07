@@ -332,7 +332,7 @@ export function CharacterPreviewControls({ onChange }: { readonly onChange: (opt
   const [options, setOptions] = useState(defaultCharacterPreview)
   const isV2 = options.mode === 'modular-v2'
   const heights = isV2 ? beginnerV2PreviewHeights : characterPreviewHeights
-  const v2Hair = isV2 ? catalog.beginnerV2?.hair : undefined
+  const v2 = isV2 ? catalog.beginnerV2 : undefined
   const { appearance, appearanceOverrides } = options
   const attack = options.mode === 'paper-doll' && options.pose === 'attack' ? catalog.beginnerAttack?.[options.attack.frame] : undefined
   const staffClip = options.mode === 'paper-doll' && options.pose === 'staff-cast' ? catalog.staffCast : undefined
@@ -918,19 +918,25 @@ export function CharacterPreviewControls({ onChange }: { readonly onChange: (opt
             </label>
           </>
         )}
-        {v2Hair && (
-          <label>
-            Hair
-            <select
-              aria-label="Hair"
-              value={options.showV2Hair ? v2Hair.appearanceId : ''}
-              onChange={(event) => update({ showV2Hair: event.target.value === v2Hair.appearanceId })}
-            >
-              <option value="">None</option>
-              <option value={v2Hair.appearanceId}>{v2Hair.label}</option>
-            </select>
-          </label>
-        )}
+        {v2 &&
+          (
+            [
+              ['Hair', 'showV2Hair', v2.hair],
+              ['Face', 'showV2Face', v2.face],
+            ] as const
+          ).map(([label, option, part]) => (
+            <label key={option}>
+              {label}
+              <select
+                aria-label={label}
+                value={options[option] ? part.appearanceId : ''}
+                onChange={(event) => update({ [option]: event.target.value === part.appearanceId })}
+              >
+                <option value="">None</option>
+                <option value={part.appearanceId}>{part.label}</option>
+              </select>
+            </label>
+          ))}
         <label>
           角色高度
           <select

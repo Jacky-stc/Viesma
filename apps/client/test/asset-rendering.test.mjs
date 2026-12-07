@@ -18,19 +18,20 @@ import {
 } from '../src/rendering/character-preview.ts'
 import { loadProjectAssets } from '../tools/asset-project.ts'
 
-test('V2 draws Lavender Long 01 around the static body and shares its scale, movement and mirror', async () => {
+test('V2 draws Lavender Long 01 and Lavender Face 01 with the static body scale, movement and mirror', async () => {
   const { catalog } = loadProjectAssets(false, true)
   const { beginnerV2 } = catalog
   const entries = indexSprites(catalog)
   const { idlePose } = entries.get(visualIds.beginnerIdle).sprite
   const { modularIdlePose } = entries.get(visualIds.beginnerModular).sprite
   const order = ['head', 'farArm', 'farLeg', 'nearLeg', 'torso', 'nearArm']
-  const styledOrder = ['backHair', ...order, 'frontHair']
+  const styledOrder = ['backHair', ...order, 'face', 'frontHair']
   expect(beginnerV2).toMatchObject({
     pivotPx: { x: 256, y: 468 },
     heightPx: 425,
     body: { drawOrder: styledOrder, boundsPx: { x: 191, y: 41, width: 117, height: 429 } },
     hair: { appearanceId: 'lavender-long-01', label: 'Lavender Long 01' },
+    face: { appearanceId: 'lavender-face-01', label: 'Lavender Face 01', layer: { offsetPx: { x: 231, y: 85 } } },
   })
   expect(order.map((slot) => beginnerV2.body.layers[slot].offsetPx)).toEqual([
     { x: 201, y: 43 },
@@ -40,7 +41,8 @@ test('V2 draws Lavender Long 01 around the static body and shares its scale, mov
     { x: 211, y: 126 },
     { x: 193, y: 137 },
   ])
-  const source = new TextureSource({ width: 681, height: 240 })
+  const atlas = entries.get(beginnerV2.face.layer.spriteId).atlas
+  const source = new TextureSource({ width: atlas.width, height: atlas.height })
   const textures = new Map()
   const destroy = vi.fn(() => {
     for (const texture of textures.values()) texture.destroy()
@@ -81,18 +83,19 @@ test('V2 draws Lavender Long 01 around the static body and shares its scale, mov
         )
         const [doll] = view.root.children.slice(2)
         const [stack] = doll.children
-        const [backHair, parts, frontHair] = stack.children
+        const [backHair, parts, face, frontHair] = stack.children
         expect(view.appearance).toMatchObject({ pose: 'neutral', frameIndex: 0, order: styledOrder.join(' → '), facing })
         expect(doll.position).toMatchObject({ x: footX, y: 298 })
         expect(stack.scale).toMatchObject({ x: scale * mirror, y: scale })
         expect(parts.children.map(({ texture }) => texture)).toEqual(
           order.map((slot) => assets.textureAt(beginnerV2.body.layers[slot].spriteId, 'idle', 0))
         )
-        for (const [slot, sprite, x, y, width, height] of [
-          ['backHair', backHair, 168, 42, 151, 205],
-          ['frontHair', frontHair, 204, 31, 97, 147],
+        for (const [layer, sprite, x, y, width, height] of [
+          [beginnerV2.hair.layers.backHair, backHair, 168, 42, 151, 205],
+          [beginnerV2.face.layer, face, 231, 85, 54, 40],
+          [beginnerV2.hair.layers.frontHair, frontHair, 204, 31, 97, 147],
         ]) {
-          expect(sprite.texture).toBe(assets.textureAt(beginnerV2.hair.layers[slot].spriteId, 'idle', 0))
+          expect(sprite.texture).toBe(assets.textureAt(layer.spriteId, 'idle', 0))
           expect(sprite.texture.frame).toMatchObject({ width, height })
           const corner = sprite.toGlobal({ x: 0, y: 0 })
           expect(corner.x).toBeCloseTo(footX + (x - 256) * scale * mirror, 8)
@@ -106,7 +109,21 @@ test('V2 draws Lavender Long 01 around the static body and shares its scale, mov
       }
     }
   }
+  view.draw(frame, { ...preview, showV2Face: false })
+  expect(view.appearance).toMatchObject({
+    order: ['backHair', ...order, 'frontHair'].join(' → '),
+    backHairVisible: true,
+    faceVisible: false,
+    frontHairVisible: true,
+  })
   view.draw(frame, { ...preview, showV2Hair: false })
+  expect(view.appearance).toMatchObject({
+    order: [...order, 'face'].join(' → '),
+    backHairVisible: false,
+    faceVisible: true,
+    frontHairVisible: false,
+  })
+  view.draw(frame, { ...preview, showV2Hair: false, showV2Face: false })
   expect(view.appearance.order).toBe(order.join(' → '))
   const [bareDoll] = view.root.children.slice(2)
   const [bareStack] = bareDoll.children
