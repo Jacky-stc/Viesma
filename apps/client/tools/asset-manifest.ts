@@ -22,7 +22,9 @@ import {
   type AttachedAppearanceAsset,
   type BeginnerAttackPose,
   type BeginnerIdlePose,
+  type BeginnerV2Pose,
   type IdleAttachment,
+  type ModularBodySlot,
   type ModularDrawSlot,
   type ModularIdlePose,
   type PoseClothing,
@@ -524,9 +526,9 @@ function idleFrames(input: unknown, path: string) {
   return frames
 }
 
-function createPoseLayerReader(sprites: readonly SpriteAsset[], width: number, height: number, staticPreview = false) {
+function createPoseLayerReader(sprites: readonly SpriteAsset[], width: number, height: number, staticPreview = false, canvasSize = 384) {
   const byId = new Map(sprites.map((sprite) => [sprite.id, sprite]))
-  const bounds = { left: 384, top: 384, right: 0, bottom: 0 }
+  const bounds = { left: canvasSize, top: canvasSize, right: 0, bottom: 0 }
 
   function readLayer(input: unknown, path: string, index: number): PoseSpriteLayer {
     const fields = record(input, path)
@@ -551,13 +553,13 @@ function createPoseLayerReader(sprites: readonly SpriteAsset[], width: number, h
         'INVALID_REFERENCE',
         path,
         staticPreview
-          ? 'Expected a static Windup frame with two-pixel padding'
+          ? 'Expected a static pose frame with two-pixel padding'
           : 'Expected the same Idle frame in the modular development atlas with two-pixel padding'
       )
     }
     const offset = record(fields.offsetPx, path)
-    const x = integer(offset.x, path, 8, 376 - frame.width)
-    const y = integer(offset.y, path, 8, 376 - frame.height)
+    const x = integer(offset.x, path, 8, canvasSize - 8 - frame.width)
+    const y = integer(offset.y, path, 8, canvasSize - 8 - frame.height)
     bounds.left = Math.min(bounds.left, x)
     bounds.top = Math.min(bounds.top, y)
     bounds.right = Math.max(bounds.right, x + frame.width)
@@ -570,6 +572,64 @@ function createPoseLayerReader(sprites: readonly SpriteAsset[], width: number, h
     return { x: left - 2, y: top - 2, width: right - left + 4, height: bottom - top + 4 }
   }
   return { readLayer, paddedBounds }
+}
+
+function readBeginnerV2(input: unknown, path: string, sprites: readonly SpriteAsset[], width: number, height: number): BeginnerV2Pose {
+  const pose = record(input, path)
+  const layers = record(pose.layers, `${path}.layers`)
+  const { readLayer, paddedBounds } = createPoseLayerReader(sprites, width, height, true, 512)
+  const part = (slot: ModularBodySlot) => readLayer(layers[slot], `${path}.layers.${slot}`, 0)
+  const body = {
+    head: part('head'),
+    torso: part('torso'),
+    farArm: part('farArm'),
+    nearArm: part('nearArm'),
+    farLeg: part('farLeg'),
+    nearLeg: part('nearLeg'),
+  }
+  const drawOrder = list(pose.drawOrder, `${path}.drawOrder`).map((value) => {
+    const slot = modularBodySlots.find((slot) => slot === value)
+    if (!slot) fail('INVALID_MANIFEST', path, 'Unknown V2 body slot')
+    return slot
+  })
+  if (
+    Object.keys(layers).length !== modularBodySlots.length ||
+    new Set(Object.values(body).map(({ spriteId }) => spriteId)).size !== modularBodySlots.length ||
+    drawOrder.length !== modularBodySlots.length ||
+    new Set(drawOrder).size !== modularBodySlots.length
+  ) {
+    fail('INVALID_MANIFEST', path, 'Expected six distinct V2 body layers and their draw order')
+  }
+  const boundsPx = paddedBounds()
+  const pivot = record(pose.pivotPx, `${path}.pivotPx`)
+  const x = integer(pivot.x, `${path}.pivotPx.x`, boundsPx.x + 2, boundsPx.x + boundsPx.width - 2)
+  const y = boundsPx.y + boundsPx.height - 2
+  if (pivot.y !== y) fail('INVALID_MANIFEST', path, 'Expected the V2 pivot at the bottom edge of the body')
+
+  const hairPath = `${path}.hair`
+  const hair = record(pose.hair, hairPath)
+  const { label } = hair
+  if (typeof label !== 'string' || !label.trim()) fail('INVALID_MANIFEST', hairPath, 'Expected a hairstyle label')
+  const hairLayers = record(hair.layers, `${hairPath}.layers`)
+  const backHair = readLayer(hairLayers.backHair, `${hairPath}.layers.backHair`, 0)
+  const frontHair = readLayer(hairLayers.frontHair, `${hairPath}.layers.frontHair`, 0)
+  if (Object.keys(hairLayers).length !== 2) fail('INVALID_MANIFEST', hairPath, 'Expected two V2 hair layers')
+  const facePath = `${path}.face`
+  const face = record(pose.face, facePath)
+  const faceLabel = face.label
+  if (typeof faceLabel !== 'string' || !faceLabel.trim()) fail('INVALID_MANIFEST', facePath, 'Expected a face label')
+  const faceLayer = readLayer(face.layer, `${facePath}.layer`, 0)
+  const spriteIds = new Set([...Object.values(body), backHair, frontHair, faceLayer].map(({ spriteId }) => spriteId))
+  if (sprites.length !== modularBodySlots.length + 3 || spriteIds.size !== sprites.length) {
+    fail('INVALID_MANIFEST', path, 'Expected distinct body, hair and face sprites')
+  }
+  return {
+    pivotPx: { x, y },
+    heightPx: boundsPx.height - 4,
+    body: { boundsPx, drawOrder: ['backHair', ...drawOrder, 'face', 'frontHair'], layers: body },
+    hair: { appearanceId: assetId(hair.appearanceId, hairPath), label, layers: { backHair, frontHair } },
+    face: { appearanceId: assetId(face.appearanceId, facePath), label: faceLabel, layer: faceLayer },
+  }
 }
 
 function readBeginnerCanvas(fields: Record<string, unknown>, path: string) {
@@ -1052,6 +1112,7 @@ export function buildAssetCatalog(input: unknown, root: string, development = fa
   const sources = new Set<string>()
   const files = new Map<string, Buffer>()
   let beginnerAttack: readonly BeginnerAttackPose[] | undefined
+  let beginnerV2: BeginnerV2Pose | undefined
   let staffCast: StaffCastClip | undefined
   const entries = definitions
     .map((input, i) => {
@@ -1113,6 +1174,12 @@ export function buildAssetCatalog(input: unknown, root: string, development = fa
         }
       }
       const output = `game-assets/${id}.${value.sha256.slice(0, 16)}.png`
+      if (value.beginnerV2 !== undefined) {
+        if (i < productionAtlasCount || value.optionalInDevelopment !== true || id !== 'beginner-v2-atlas') {
+          fail('INVALID_MANIFEST', path, 'Beginner V2 requires its optional development atlas')
+        }
+        beginnerV2 = readBeginnerV2(value.beginnerV2, `${path}.beginnerV2`, sprites, width, height)
+      }
       if (value.attackPose !== undefined) {
         if (i < productionAtlasCount || value.optionalInDevelopment !== true || id !== 'beginner-one-hand-slash-02-atlas') {
           fail('INVALID_MANIFEST', path, 'Beginner Attack requires its optional development atlas')
@@ -1139,6 +1206,7 @@ export function buildAssetCatalog(input: unknown, root: string, development = fa
     schemaVersion: 1,
     atlases: entries.map(({ atlas }) => atlas),
     ...(beginnerAttack && { beginnerAttack }),
+    ...(beginnerV2 && { beginnerV2 }),
     ...(staffCast && { staffCast }),
   }
   validateCoverage(catalog.atlases, staffCast)

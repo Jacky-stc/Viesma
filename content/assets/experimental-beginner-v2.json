@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "atlases": [
+    {
+      "id": "beginner-v2-atlas",
+      "type": "atlas",
+      "source": "images/beginner-v2.png",
+      "output": "game-assets/beginner-v2-atlas.png",
+      "sha256": "0a198619b8379f92a0997caecf61be240fdd54cbdf74ff08c3129dc710647f4e",
+      "width": 741,
+      "height": 240,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma \u00b7 Beginner V2",
+        "evidence": "provenance/beginner-v2.md",
+        "generator": "derive-beginner-v2.py"
+      },
+      "sprites": [
+        {
+          "id": "beginner-v2-near-arm",
+          "type": "player",
+          "renderWidth": 11,
+          "renderHeight": 37,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 2,
+                  "y": 2,
+                  "width": 46,
+                  "height": 156
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-torso",
+          "type": "player",
+          "renderWidth": 20,
+          "renderHeight": 32,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 54,
+                  "y": 2,
+                  "width": 86,
+                  "height": 134
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-near-leg",
+          "type": "player",
+          "renderWidth": 12,
+          "renderHeight": 56,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 146,
+                  "y": 2,
+                  "width": 50,
+                  "height": 236
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-far-leg",
+          "type": "player",
+          "renderWidth": 13,
+          "renderHeight": 52,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 202,
+                  "y": 2,
+                  "width": 56,
+                  "height": 223
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-far-arm",
+          "type": "player",
+          "renderWidth": 12,
+          "renderHeight": 37,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 264,
+                  "y": 2,
+                  "width": 50,
+                  "height": 156
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-head",
+          "type": "player",
+          "renderWidth": 23,
+          "renderHeight": 21,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 320,
+                  "y": 2,
+                  "width": 97,
+                  "height": 89
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-back-hair",
+          "type": "player",
+          "renderWidth": 36,
+          "renderHeight": 48,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 423,
+                  "y": 2,
+                  "width": 151,
+                  "height": 205
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-front-hair",
+          "type": "player",
+          "renderWidth": 23,
+          "renderHeight": 35,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 580,
+                  "y": 2,
+                  "width": 97,
+                  "height": 147
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "beginner-v2-face",
+          "type": "player",
+          "renderWidth": 13,
+          "renderHeight": 9,
+          "clips": {
+            "idle": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 683,
+                  "y": 2,
+                  "width": 54,
+                  "height": 40
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "beginnerV2": {
+        "pivotPx": {
+          "x": 256,
+          "y": 468
+        },
+        "drawOrder": ["head", "farArm", "farLeg", "nearLeg", "torso", "nearArm"],
+        "layers": {
+          "nearArm": {
+            "spriteId": "beginner-v2-near-arm",
+            "offsetPx": {
+              "x": 193,
+              "y": 137
+            }
+          },
+          "torso": {
+            "spriteId": "beginner-v2-torso",
+            "offsetPx": {
+              "x": 211,
+              "y": 126
+            }
+          },
+          "nearLeg": {
+            "spriteId": "beginner-v2-near-leg",
+            "offsetPx": {
+              "x": 210,
+              "y": 232
+            }
+          },
+          "farLeg": {
+            "spriteId": "beginner-v2-far-leg",
+            "offsetPx": {
+              "x": 248,
+              "y": 232
+            }
+          },
+          "farArm": {
+            "spriteId": "beginner-v2-far-arm",
+            "offsetPx": {
+              "x": 256,
+              "y": 134
+            }
+          },
+          "head": {
+            "spriteId": "beginner-v2-head",
+            "offsetPx": {
+              "x": 201,
+              "y": 43
+            }
+          }
+        },
+        "hair": {
+          "appearanceId": "lavender-long-01",
+          "label": "Lavender Long 01",
+          "layers": {
+            "backHair": {
+              "spriteId": "beginner-v2-back-hair",
+              "offsetPx": {
+                "x": 168,
+                "y": 42
+              }
+            },
+            "frontHair": {
+              "spriteId": "beginner-v2-front-hair",
+              "offsetPx": {
+                "x": 204,
+                "y": 31
+              }
+            }
+          }
+        },
+        "face": {
+          "appearanceId": "lavender-face-01",
+          "label": "Lavender Face 01",
+          "layer": {
+            "spriteId": "beginner-v2-face",
+            "offsetPx": {
+              "x": 231,
+              "y": 85
+            }
+          }
+        }
+      }
+    }
+  ]
+}

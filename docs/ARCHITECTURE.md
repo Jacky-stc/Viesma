@@ -53,59 +53,9 @@ Public room state、owner-only reliable messages、HTTP account session 為三�
 
 ## 2. Stack 與 package boundaries
 
-採 React、TypeScript、Vite、PixiJS v8、pure TS simulation、custom platformer physics、Tiled、Colyseus／WebSocket、Node.js、PostgreSQL、Drizzle、pnpm workspace、Vitest、ESLint、Prettier、GitHub Actions、Docker。沒有 Redis、Kubernetes、microservices 或 generic ECS。
+公開入口與依賴方向由 [ESLint 規則](../tools/workspace-boundaries.mjs) 和 [workspace 檢查](../tools/check-workspace-dependencies.mjs) 執行；套件與工具版本見 [README](../README.md#版本矩陣)。選型原因見 [ADR](decisions/)。
 
-以下是 **M0 起要建立的預定 tree**，Task 0 不建立這些 source directories：
-
-```text
-apps/
-  client/src/                 # React UI / input / Pixi / prediction / network
-  server/src/
-    application/             # command handlers / coordinators / auth / rewards
-    runtime/                 # MapRooms / scheduler / registry / PartyService
-    adapters/                # HTTP / Colyseus integration / composition root
-packages/
-  domain/src/                # IDs / character & item models / immutable intents / ports
-  game-data/src/             # balance / item & monster definitions / validation
-  physics/src/               # collision / integration / spatial queries
-  simulation/src/            # map model / movement / AI / combat / pure reward policies
-  protocol/src/              # versioned message DTOs / runtime input validation
-  network-colyseus/src/      # Schema / wire codec / framework adapters
-  persistence/src/           # in-memory & Drizzle repositories / migrations
-content/
-  maps/                      # Tiled source / JSON exports / manifest
-  assets/                    # original or licensed resources / license manifest
-tools/                       # map validation / headless scenario & load harness
-docs/
-```
-
-| Package／area | 可依賴 | 禁止／責任界線 |
-| --- | --- | --- |
-| `domain` | TypeScript 標準型別 | 無 framework、I/O 或 balance policy；提供 repository port 與 plain models |
-| `game-data` | domain、physics | 版本化 definitions、Tiled 匯入與出生幾何驗證，不讀 DB、不依賴 UI |
-| `physics` | domain | 純 math／geometry，無 DOM、wall clock 或 network |
-| `simulation` | domain、game-data、physics | 不依賴 React／Pixi／Colyseus／Drizzle／Node I/O；無 database transaction |
-| `protocol` | domain 的必要 wire-safe types | 不包含 DB entities 或 credentials；client input 必須 runtime validate |
-| `network-colyseus` | domain、protocol、Colyseus | Schema 是投影；不可持有核心 combat／reward 規則 |
-| `persistence` | domain、game-data 的 validation、Drizzle／PG | 實作 ports，不能依賴 apps、simulation runtime 或 renderer |
-| `apps/server` | 上述 server 所需 packages | 唯一 authority composition root；管理 locks、sessions 與 side effects |
-| `apps/client` | domain、game-data、physics、simulation、protocol、network adapter | 不 import persistence 或 server；shared pure policies 不代表 client 可決定結果 |
-
-M2.4 的 [視覺資產管線](ASSETS.md) 在 Vite 建置端驗證本機圖集、引用及授權紀錄，瀏覽器取得只含渲染所需資料的 manifest。Pixi 依穩定 ID 延遲載入圖集，地圖切換時釋放前一張圖的資源。Sprite 尺寸與動畫只屬於 client presentation。
-
-VF.1 的視差設定由 client 的 map ID 選取。預覽和遊戲共用 Pixi Application、相機比例、ResizeObserver、DPR 與 PNG 解碼器。背景和前景容器以 CSS 視窗像素定位，地形及角色以相同世界相機渲染。水平重複使用單一圖像高度的 `TilingSprite`。切圖先銷毀過時的 display object，再取消或釋放目的圖不需的 ImageBitmap、Texture 和 GPU source。相鄰地圖若引用相同 asset ID，已載入或進行中的請求仍可使用。 [Visual Foundation](VISUAL_FOUNDATION.md) · [PixiJS TilingSprite](https://pixijs.com/8.x/guides/components/scene-objects/tiling-sprite)
-
-VF.2 的開發地形圖集由 map-scoped atlas scope 持有。Forest Entrance 的顯示矩形取自現有 Tiled 正規化碰撞，按 32 world units 拼接來源圖塊並裁切餘寬與餘高。前景的水平紋理相位共用原相機，繪製 quad 限於兩段主地板的內部，略過裂隙及所有薄平台。預覽與實驗遊戲走同一條 Pixi render 和 fallback 路徑。 [VF.2 驗證](evidence/VF2.md)
-
-VF.2.1b 自然地形以三組完整端蓋和可循環的中段取代 VF.2 的矩形圖塊。像素錨點對齊相同的正規化碰撞上緣，物件以世界座標繪製在角色、怪物、掉落和戰鬥回饋後方。切換模式或地圖時沿用 atlas scope 釋放資源。實驗模式共用 L0–L3，VF.2 比較模式才建立獨立 L5 與區帶。 [VF.2.1b 驗證](evidence/VF2.1.md)
-
-VF.3.1 將單格開發 atlas 加到既有 Beginner view。畫布生命週期內，本機與遠端 sprite 共用一個線性取樣的 atlas scope，換房時釋放遠端 view，卸載時銷毀共用 frame texture、GPU source 與 ImageBitmap，並取消未完成的請求。繪製以原本的本機預測／校正或遠端插值產生 position 和 facing，鞋底以 body 底邊中點為準。預覽高度、朝向覆寫與疊圖只由 renderer 讀取。既有動畫圖集與向量圖示提供逐級回退。 [VF.3.1 驗證](evidence/VF3.md)
-
-VF.3.2a 將 Base Body 加入同一個 Beginner view 與 atlas scope。每個開發模式在選用時載入對應圖集，後續切圖和切回模式可重用。實驗圖框以自身的來源朝向與角色朝向決定鏡射，所有模式沿用同一個世界腳點。 [VF.3.2a 驗證](evidence/VF3.md#vf32a-base-body-integration)
-
-Repository ports 在 domain 的 application boundary 定義，例如 `CharacterRepository`、`RewardRepository`、`InventoryRepository`、`SessionRepository`；memory／PG adapter 共用契約。Domain reward intent 不使用 Colyseus Schema。初期不額外建立通用 event bus、CQRS framework、service container 或 ECS；使用明確函式、entity maps 與小型 services。
-
-M0.2 建立 `domain`、`physics`、`simulation`、`protocol` 與 `network-colyseus` 的 workspace 公開入口。Domain 提供 plain models 和 repository ports，physics 提供世界座標與 AABB 契約，protocol 提供 `InputFrame` 與公開 room header 的 wire DTO，network adapter 將 map instance 與 tick 投影為 room header。M0.4 建立 [game-data 的 schema、fixture 與載入契約](GAME_DATA.md)。Colyseus Schema 與 room 接線由 M3.1 建立，repository 實作按 M5–M7 的任務交付。
+Repository ports 定義在 application／domain boundary，memory 與 PostgreSQL adapter 共用同一契約。Colyseus Schema 只做同步投影，核心玩法以 domain 與 simulation 型別表達。Client 可共用純玩法程式做預測，實際的權威仍由下節決定。Tiled 與素材的製作、驗證入口見 [地圖](TILED_MAPS.md)、[資產](ASSETS.md) 與 [Visual Foundation](VISUAL_FOUNDATION.md)。
 
 ## 3. Ownership matrix
 
@@ -411,7 +361,7 @@ Pointer input 轉為與 keyboard 相同的 InputFrame；多指方向／jump／at
 
 測試分層：pure unit／property tests（physics、combat、group allocation、AP、packing）、headless multi-actor scenarios（party／simultaneous hits）、network contract／two-browser integration、真 PG transaction／fault tests、mobile 實機與20人 load。RNG／clock 可注入；針對算法 invariants 與外部行為寫測試，避免只複製實作。Vitest 是基線；browser automation／load driver 選型由 M0.3／M3.5 決定，不引入與 task 無關的框架。
 
-GitHub Actions 的 `verify` 使用 `ubuntu-latest`，由 `.node-version` 取得 Node.js 24.22.3、由 `package.json` 取得 pnpm 11.19.0。執行 frozen install、typecheck、lint（含 dependency boundaries）、format check、Vitest、production build、Playwright Chromium smoke 與 Compose PostgreSQL 18.7 readiness。PG health smoke 以 TCP 執行 `SELECT 1`，正式 migration、race／rollback 測試由 M7 交付。 [操作指令](../README.md#驗證) · [CI 紀錄](evidence/CI-STABILIZATION.md)
+目前的自動檢查以 [CI workflow](../.github/workflows/ci.yml) 為準。正式 migration、race／rollback 測試由 M7 交付。 [本機驗證](../README.md#驗證) · [CI 紀錄](evidence/CI-STABILIZATION.md)
 
 Deployment 為單 host／單 region：reverse proxy（TLS＋static Vite output）→單 Node.js process（HTTP＋Colyseus）→PostgreSQL（persistent volume 或 managed）。Docker Compose 用於 local／staging 與小規模部署；不使用 Node cluster／多 replicas。Initial node cap140 unique characters／14 rooms，admission 同時計入 reconnect／incoming reservations；同一 transfer character 在 node 計一次、來源／目的 room 各占一個 seat。由 M8.3 benchmark 下修或確認，不能用理論值當 capacity guarantee。
 

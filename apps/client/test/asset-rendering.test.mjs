@@ -10,8 +10,138 @@ import {
 } from '../src/rendering/assets/character-appearance.ts'
 import { createPaperDollView } from '../src/rendering/assets/paper-doll-view.ts'
 import { createBeginnerView } from '../src/rendering/assets/sprite-views.ts'
-import { characterPreviewHeights, defaultCharacterPreview, diagnosticSpriteId } from '../src/rendering/character-preview.ts'
+import {
+  beginnerV2PreviewHeights,
+  characterPreviewHeights,
+  defaultCharacterPreview,
+  diagnosticSpriteId,
+} from '../src/rendering/character-preview.ts'
 import { loadProjectAssets } from '../tools/asset-project.ts'
+
+test('V2 draws Lavender Long 01 and Lavender Face 01 with the static body scale, movement and mirror', async () => {
+  const { catalog } = loadProjectAssets(false, true)
+  const { beginnerV2 } = catalog
+  const entries = indexSprites(catalog)
+  const { idlePose } = entries.get(visualIds.beginnerIdle).sprite
+  const { modularIdlePose } = entries.get(visualIds.beginnerModular).sprite
+  const order = ['head', 'farArm', 'farLeg', 'nearLeg', 'torso', 'nearArm']
+  const styledOrder = ['backHair', ...order, 'face', 'frontHair']
+  expect(beginnerV2).toMatchObject({
+    pivotPx: { x: 256, y: 468 },
+    heightPx: 425,
+    body: { drawOrder: styledOrder, boundsPx: { x: 191, y: 41, width: 117, height: 429 } },
+    hair: { appearanceId: 'lavender-long-01', label: 'Lavender Long 01' },
+    face: { appearanceId: 'lavender-face-01', label: 'Lavender Face 01', layer: { offsetPx: { x: 231, y: 85 } } },
+  })
+  expect(order.map((slot) => beginnerV2.body.layers[slot].offsetPx)).toEqual([
+    { x: 201, y: 43 },
+    { x: 256, y: 134 },
+    { x: 248, y: 232 },
+    { x: 210, y: 232 },
+    { x: 211, y: 126 },
+    { x: 193, y: 137 },
+  ])
+  const atlas = entries.get(beginnerV2.face.layer.spriteId).atlas
+  const source = new TextureSource({ width: atlas.width, height: atlas.height })
+  const textures = new Map()
+  const destroy = vi.fn(() => {
+    for (const texture of textures.values()) texture.destroy()
+    source.destroy()
+  })
+  const load = vi.fn(async ({ id }) =>
+    id === 'beginner-v2-atlas'
+      ? {
+          frame(rect) {
+            if (!textures.has(rect))
+              textures.set(rect, new Texture({ source, frame: new Rectangle(rect.x, rect.y, rect.width, rect.height) }))
+            return textures.get(rect)
+          },
+          destroy,
+        }
+      : { frame: () => Texture.WHITE, destroy() {} }
+  )
+  const assets = createAtlasScope(entries, '/', load)
+  const view = createBeginnerView({ width: 24, height: 48 }, assets, idlePose, modularIdlePose, undefined, undefined, beginnerV2)
+  const frame = { state: 'idle', position: { x: 100, y: 250 }, facing: 'right', visualTick: 0 }
+  const preview = { ...defaultCharacterPreview, mode: 'modular-v2', height: 180, modularBody: true, pose: 'staff-cast' }
+  const appearance = resolveAppearanceLayers(createAppearanceCatalog(catalog).select(defaultAppearance))
+  view.draw(frame, preview, 'right', appearance)
+  expect(view.appearance.pose).toBe('vector')
+  await vi.waitFor(() => expect(assets.textureAt(beginnerV2.body.layers.head.spriteId, 'idle', 0)).toBeDefined())
+  for (const height of beginnerV2PreviewHeights) {
+    for (const state of beginnerStates) {
+      for (const facing of ['right', 'left']) {
+        const move = state === 'run' ? 32 : 0
+        const footX = 112 + move
+        const mirror = facing === 'right' ? 1 : -1
+        const scale = height / 425
+        view.draw(
+          { ...frame, position: { x: frame.position.x + move, y: frame.position.y }, state, visualTick: 93 },
+          { ...preview, height },
+          facing,
+          appearance
+        )
+        const [doll] = view.root.children.slice(2)
+        const [stack] = doll.children
+        const [backHair, parts, face, frontHair] = stack.children
+        expect(view.appearance).toMatchObject({ pose: 'neutral', frameIndex: 0, order: styledOrder.join(' → '), facing })
+        expect(doll.position).toMatchObject({ x: footX, y: 298 })
+        expect(stack.scale).toMatchObject({ x: scale * mirror, y: scale })
+        expect(parts.children.map(({ texture }) => texture)).toEqual(
+          order.map((slot) => assets.textureAt(beginnerV2.body.layers[slot].spriteId, 'idle', 0))
+        )
+        for (const [layer, sprite, x, y, width, height] of [
+          [beginnerV2.hair.layers.backHair, backHair, 168, 42, 151, 205],
+          [beginnerV2.face.layer, face, 231, 85, 54, 40],
+          [beginnerV2.hair.layers.frontHair, frontHair, 204, 31, 97, 147],
+        ]) {
+          expect(sprite.texture).toBe(assets.textureAt(layer.spriteId, 'idle', 0))
+          expect(sprite.texture.frame).toMatchObject({ width, height })
+          const corner = sprite.toGlobal({ x: 0, y: 0 })
+          expect(corner.x).toBeCloseTo(footX + (x - 256) * scale * mirror, 8)
+          expect(corner.y).toBeCloseTo(298 + (y - 468) * scale, 8)
+        }
+        const [head, , , nearLeg] = parts.children
+        expect(head.toGlobal({ x: 0, y: 0 }).y).toBeCloseTo(298 - height, 8)
+        const sole = nearLeg.toGlobal({ x: 46, y: nearLeg.texture.height })
+        expect(sole.x).toBeCloseTo(footX, 8)
+        expect(sole.y).toBeCloseTo(298, 8)
+      }
+    }
+  }
+  view.draw(frame, { ...preview, showV2Face: false })
+  expect(view.appearance).toMatchObject({
+    order: ['backHair', ...order, 'frontHair'].join(' → '),
+    backHairVisible: true,
+    faceVisible: false,
+    frontHairVisible: true,
+  })
+  view.draw(frame, { ...preview, showV2Hair: false })
+  expect(view.appearance).toMatchObject({
+    order: [...order, 'face'].join(' → '),
+    backHairVisible: false,
+    faceVisible: true,
+    frontHairVisible: false,
+  })
+  view.draw(frame, { ...preview, showV2Hair: false, showV2Face: false })
+  expect(view.appearance.order).toBe(order.join(' → '))
+  const [bareDoll] = view.root.children.slice(2)
+  const [bareStack] = bareDoll.children
+  expect(bareDoll.position).toMatchObject({ x: 112, y: 298 })
+  expect(bareStack.scale).toMatchObject({ x: 180 / 425, y: 180 / 425 })
+  expect(load.mock.calls.map(([atlas]) => atlas.id)).toEqual(['beginner-v2-atlas'])
+  assets.prepare(visualIds.beginnerIdle)
+  await vi.waitFor(() => expect(assets.textureAt(visualIds.beginnerIdle, 'idle', 0)).toBe(Texture.WHITE))
+  view.draw(frame, { ...defaultCharacterPreview, mode: 'paper-doll' })
+  expect(view.appearance).toMatchObject({ order: 'baseBody', pose: 'idle' })
+  const [v1Body] = view.root.children[2].children[0].children
+  expect(v1Body.position).toMatchObject({ x: -184, y: -312 })
+  view.draw(frame, preview)
+  expect(view.appearance.order).toBe(styledOrder.join(' → '))
+  view.root.destroy({ children: true, context: true })
+  assets.destroy()
+  expect(destroy).toHaveBeenCalledOnce()
+})
 
 test('Training Sword shares one trimmed texture and draws between the torso and near arm in the modular body cache', async () => {
   const { catalog } = loadProjectAssets(false, true)

@@ -1426,6 +1426,150 @@ test('loads default Paper Doll assets without preview and remains playable when 
   expect(errors).toEqual([])
 })
 
+test('Modular Body V2 loads on selection and keeps its neutral pose in Village and Forest Entrance', async ({ page }, testInfo) => {
+  const draw = await installFrameClock(page)
+  await installAtlasAudit(page, { '741x240': 'v2', '512x128': 'staff-flame' })
+  const requests = []
+  page.on('request', (request) => {
+    if (/\/game-assets\/(?:beginner-.*|staff-flame-01|thorn-staff-01)-atlas\./.test(request.url())) {
+      requests.push(new URL(request.url()).pathname)
+    }
+  })
+  await page.goto(previewUrl + '&appearanceDiagnostics=1')
+  const original = await canvas(page).elementHandle()
+  await expect
+    .poll(async () => {
+      await draw(2)
+      return mapLabel(page).textContent()
+    })
+    .toBe('Village')
+  const v2Requests = () => requests.filter((path) => path.includes('beginner-v2-atlas.'))
+  expect(v2Requests()).toEqual([])
+  await previewButton(page).click()
+  const mode = page.getByLabel('角色素材')
+  const height = page.getByLabel('角色高度')
+  const facing = page.getByLabel('本機角色朝向')
+  const hair = page.getByRole('combobox', { name: 'Hair', exact: true })
+  const face = page.getByRole('combobox', { name: 'Face', exact: true })
+  await mode.selectOption('modular-v2')
+  await expect(height).toHaveValue('180')
+  await expect(height.locator('option')).toHaveText(['80', '100', '120', '150', '180'])
+  await expect(hair).toHaveValue('lavender-long-01')
+  await expect(face).toHaveValue('lavender-face-01')
+  await page.getByLabel('腳底錨點').check()
+  await facing.selectOption('right')
+  const bareOrder = 'head → farArm → farLeg → nearLeg → torso → nearArm'
+  const neutral = { pose: 'neutral', frameIndex: 0, order: `backHair → ${bareOrder} → face → frontHair`, faceVisible: true }
+  async function sample(ticks = 0) {
+    await draw(ticks)
+    return (await appearance(page))?.local
+  }
+  await expect.poll(() => sample()).toMatchObject({ ...neutral, facing: 'right' })
+  await face.selectOption('')
+  expect(await sample()).toMatchObject({
+    order: `backHair → ${bareOrder} → frontHair`,
+    faceVisible: false,
+    backHairVisible: true,
+    frontHairVisible: true,
+  })
+  await face.selectOption('lavender-face-01')
+  await hair.selectOption('')
+  expect(await sample()).toMatchObject({
+    order: `${bareOrder} → face`,
+    faceVisible: true,
+    backHairVisible: false,
+    frontHairVisible: false,
+  })
+  await hair.selectOption('lavender-long-01')
+  expect(await sample()).toMatchObject(neutral)
+  await previewButton(page).click()
+  await capture(page, testInfo, 'v2-village-right-180')
+  expect(v2Requests()).toHaveLength(1)
+  expect(requests.every((path) => /beginner-(?:base-body|v2)-atlas\./.test(path))).toBe(true)
+
+  const plan = createWalkthrough()
+  plan.approach('p_to_m1')
+  plan.advance({ portalPressed: true })
+  plan.advance()
+  await stage(page).focus()
+  let held = 0
+  for (const { input } of plan.trace) {
+    const move = input.moveX ?? 0
+    if (move !== held) {
+      if (held) await page.keyboard.up(held < 0 ? 'ArrowLeft' : 'ArrowRight')
+      if (move) await page.keyboard.down(move < 0 ? 'ArrowLeft' : 'ArrowRight')
+      held = move
+    }
+    if (input.jumpPressed) await page.keyboard.press('Space')
+    if (input.portalPressed) await page.keyboard.press('ArrowUp')
+    await draw(1)
+  }
+  await expect(mapLabel(page)).toHaveText('Forest Entrance')
+  await previewButton(page).click()
+  await height.selectOption('120')
+  await facing.selectOption('left')
+  await previewButton(page).click()
+  expect(await sample()).toMatchObject({ ...neutral, facing: 'left' })
+  await capture(page, testInfo, 'v2-forest-left-120')
+  await stage(page).focus()
+  await sample(10)
+  await page.keyboard.press('Space')
+  expect(await sample(2)).toMatchObject({ ...neutral, renderState: 'jump' })
+  await sample(40)
+  await page.keyboard.press('KeyJ')
+  expect(await sample(2)).toMatchObject({ ...neutral, renderState: 'attack' })
+  await sample(30)
+
+  await previewButton(page).click()
+  await mode.selectOption('paper-doll')
+  await expect(height).toHaveValue('80')
+  await expect(hair).toHaveValue('red-01')
+  await expect.poll(() => sample()).toMatchObject(completeAppearance)
+  await page.getByRole('combobox', { name: '姿勢', exact: true }).selectOption('staff-cast')
+  await page.getByLabel('Staff Frame').selectOption('0')
+  await expect
+    .poll(async () => {
+      await sample()
+      return (await readAtlasAudit(page)).textures
+    })
+    .toContain('staff-flame')
+  await mode.selectOption('modular-v2')
+  await expect(height).toHaveValue('180')
+  expect(await sample()).toMatchObject(neutral)
+  expect(v2Requests()).toHaveLength(1)
+  expect(await original.evaluate((element) => element.isConnected)).toBe(true)
+  await page.getByRole('button', { name: '卸載場景' }).click()
+  await expect.poll(() => readAtlasAudit(page)).toEqual({ bitmaps: [], textures: [] })
+})
+
+test('Modular Body V2 keeps landscape touch playable when its atlas is missing', async ({ browser, baseURL }) => {
+  const mobile = await browser.newPage({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  try {
+    const draw = await installFrameClock(mobile)
+    const atlas = /\/game-assets\/beginner-v2-atlas\./
+    await mobile.route(atlas, (route) => route.fulfill({ status: 404, body: 'Asset unavailable' }))
+    await mobile.goto(previewUrl + '&appearanceDiagnostics=1')
+    await expect(canvas(mobile)).toBeVisible()
+    await draw(2)
+    await previewButton(mobile).tap()
+    await mobile.getByLabel('角色素材').selectOption('modular-v2')
+    const failure = mobile.waitForResponse(atlas)
+    await draw(0)
+    expect((await failure).status()).toBe(404)
+    await previewButton(mobile).tap()
+    const jump = mobile.getByRole('button', { name: '跳躍' })
+    await jump.scrollIntoViewIfNeeded()
+    const { x, y, width, height } = await jump.boundingBox()
+    const touch = await mobile.context().newCDPSession(mobile)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }] })
+    await draw(4)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    expect((await appearance(mobile)).local).toMatchObject({ pose: 'vector', renderState: 'jump' })
+  } finally {
+    await mobile.close()
+  }
+})
+
 test('Animated Base Body defaults to 0.5x and exposes pause, frame, speed and attachment controls', async ({ page }, testInfo) => {
   const draw = await installFrameClock(page)
   await installAtlasAudit(page, atlasDimensions)

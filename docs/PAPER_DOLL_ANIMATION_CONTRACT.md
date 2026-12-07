@@ -179,56 +179,9 @@ B 是本提案滿足雙袖和雙側褲鞋深度的最小拆分。臂片含手，
 
 ### 建議 metadata 結構
 
-在開發 manifest 的原 Idle sprite 旁加選用的 `modularIdlePose` 資料，提議使用 `schemaVersion: 2`、`poseSetId: "beginner"`、`poseVersion: 2`。沿用原 `idlePose` 的頂層畫布、腳底、方向與 `clips.idle.frames` 欄位。V2 每幀的 `layers` 包含六個必要 slot，`drawOrder` 各列一次，且沿用同幀的 `index`、`durationTicks` 和 `attachments`。下例為欄位摘錄，`head` 的中性 offset 使用本次量測值。
+以 [模組化素體與診斷上衣登錄](../content/assets/experimental-modular-character.json) 為實例。正式型別和校驗由 [renderer 型別](../apps/client/src/rendering/assets/catalog.ts) 與 [manifest 驗證器](../apps/client/tools/asset-manifest.ts) 提供。製作時用顯式空白幀表達有意省略的衣片，緊湊圖集可重用框，仍以素體姿勢的時鐘選幀。
 
-```json
-{
-  "schemaVersion": 2,
-  "poseSetId": "beginner",
-  "poseVersion": 2,
-  "clips": {
-    "idle": {
-      "loop": true,
-      "frames": [
-        {
-          "index": 0,
-          "durationTicks": 6,
-          "layers": {
-            "head": { "spriteId": "beginner-modular-head", "offsetPx": { "x": 114, "y": 64 } }
-          }
-        }
-      ]
-    }
-  }
-}
-```
-
-`spriteId` 指向已驗證 atlas sprite 的 `clips[animationId].frames[index]`。`atlasId` 及 `rectPx` 由該引用解析，metadata 無須重複圖集座標。每張框依裁切尺寸檢查邏輯畫布範圍與 atlas 邊距。衣服可沿用 `appearanceId`、`label`、pose 相容欄位，建議一件服裝的 `attachedLayers[slot]` 使用現有靜態片形狀，`clips[animationId].frames[index].layers[slot]` 使用上例的圖框引用或 `null`。若圖集省略空白幀或重用相同圖框，該引用可提供 `textureFrameIndex` 指向同 clip 緊湊圖框陣列的索引，預設為 pose 的 `index`。選擇畫姿仍由素體的時鐘決定。每個 slot 在同一件服裝採 static 或 pose 其中一種。下例為同件上衣的片段。
-
-```json
-{
-  "appearanceId": "diagnostic-shirt",
-  "label": "Diagnostic shirt",
-  "poseSetId": "beginner",
-  "poseVersion": 2,
-  "clips": {
-    "idle": {
-      "frames": [
-        {
-          "index": 0,
-          "layers": {
-            "upperClothing": { "spriteId": "diagnostic-shirt-body", "offsetPx": { "x": 169, "y": 214 } },
-            "farSleeve": null,
-            "nearSleeve": { "spriteId": "diagnostic-shirt-near-sleeve", "offsetPx": { "x": 209, "y": 217 } }
-          }
-        }
-      ]
-    }
-  }
-}
-```
-
-保留 v1 髮與臉的登錄及校正。在驗證器核對 v2 各幀的既有錨點／角度、圖層相對關係與中性對位後，為已驗證的靜態外觀明確宣告可用於 poseVersion 2，避免對所有 v1 外觀做隱式放行。其餘外觀須交相容版本。中性回退作畫資料明確引用 `idle` 第 0 幀，與 live Run 等呈現狀態分開。 [VF.3.4b.1b 實作與驗收計畫](VISUAL_FOUNDATION.md#vf34b1a-modular-base-body--clothing)
+保留 v1 髮與臉的登錄及校正。核對 v2 各幀的錨點、圖層關係與中性對位後，為已驗證的靜態外觀宣告可用於 poseVersion 2。其餘外觀須交相容版本。中性回退作畫資料使用 Idle 第 0 幀。 [VF.3.4b.1b 實作與驗收計畫](VISUAL_FOUNDATION.md#vf34b1a-modular-base-body--clothing)
 
 ## VF.3.4b.1b 核定契約
 

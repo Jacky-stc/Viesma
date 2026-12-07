@@ -19,6 +19,7 @@ import {
   type AtlasFrame,
   type BeginnerAttackPose,
   type BeginnerIdlePose,
+  type BeginnerV2Pose,
   type ModularBodyFrame,
   type ModularIdlePose,
   type PoseClothing,
@@ -50,6 +51,7 @@ export interface MonsterVisualFrame {
 }
 
 const monsterVisualIds = new Map<string, string>(Object.entries(visualIds.monsters))
+const v2NeutralPose: PaperDollPoseFrame = { offsetPx: { x: 0, y: 0 }, drawOrder: [], attachments: {} }
 
 function drawSprite(sprite: Sprite, resolved: ReturnType<AtlasScope['resolve']>) {
   sprite.visible = resolved !== undefined
@@ -66,12 +68,15 @@ export function createBeginnerView(
   idlePose?: BeginnerIdlePose,
   modularPose?: ModularIdlePose,
   attackPreview?: readonly BeginnerAttackPose[],
-  staffPreview?: { readonly clip: StaffCastClip; readonly weapon: WeaponPart & { readonly staff: StaffWeaponAnchors } }
+  staffPreview?: { readonly clip: StaffCastClip; readonly weapon: WeaponPart & { readonly staff: StaffWeaponAnchors } },
+  v2Preview?: BeginnerV2Pose
 ) {
   const root = new Container()
   const fallback = createBeginnerGraphics(body.width, body.height)
   const sprite = new Sprite({ anchor: { x: 0.5, y: 1 }, visible: false })
   root.addChild(fallback.root, sprite)
+  const v2FaceLayers = v2Preview && { face: v2Preview.face.layer }
+  const v2StyledLayers = v2Preview && { ...v2Preview.hair.layers, ...v2FaceLayers }
   const animation: CharacterAnimationState = {
     id: undefined,
     frameIndex: 0,
@@ -97,6 +102,7 @@ export function createBeginnerView(
   let modularReady = false
   let preparedClothing: PoseClothing | undefined
   let showingAttack: number | undefined
+  let showingV2 = false
   let previewPlayback: CharacterPreviewOptions['attack']['playback'] | undefined
   let previewSerial = -1
   let previewStarted = 0
@@ -150,7 +156,7 @@ export function createBeginnerView(
               : 'staff-cast'
             : showingAttack !== undefined
               ? 'attack'
-              : animation.id === 'idle'
+              : animation.id === 'idle' && !showingV2
                 ? 'idle'
                 : 'neutral'
           : sprite.visible
@@ -171,7 +177,7 @@ export function createBeginnerView(
           ? `Staff ${showingStaff.label}`
           : showingAttack !== undefined
             ? `Attack F${showingAttack}`
-            : animation.id === 'idle'
+            : animation.id === 'idle' && !showingV2
               ? `F${animation.frameIndex}`
               : 'Neutral'
         return `${pose} · ${paperDoll.order}`
@@ -193,6 +199,7 @@ export function createBeginnerView(
       }
       animation.facing = facing
       const mode = preview && characterPreviewModes[preview.mode]
+      const v2 = import.meta.env.DEV && preview?.mode === 'modular-v2' ? v2Preview : undefined
       const usePaperDoll = preview?.mode === 'paper-doll'
       const playback = usePaperDoll && preview.pose === 'attack' && attackPreview ? preview.attack : undefined
       if (previewPlayback !== playback?.playback || previewSerial !== playback?.serial) {
@@ -283,17 +290,19 @@ export function createBeginnerView(
       const idleIndex = animation.frameIndex
       const idleFrame = idlePose?.frames[idleIndex]
       const poseIndex = staffPose || attack ? 0 : idleIndex
-      const candidate = staffPose
-        ? staffReference
-          ? undefined
-          : staffPose.frame.modular
-        : attack
-          ? preview?.attackBody === 'modular' || playback?.playback === 'gameplay'
-            ? attack.modular
-            : undefined
-          : staffIdle || (usePaperDoll && preview.modularBody && !preview.showDiagnosticLayers)
-            ? modularPose?.frames[idleIndex]
-            : undefined
+      const candidate =
+        v2?.body ??
+        (staffPose
+          ? staffReference
+            ? undefined
+            : staffPose.frame.modular
+          : attack
+            ? preview?.attackBody === 'modular' || playback?.playback === 'gameplay'
+              ? attack.modular
+              : undefined
+            : staffIdle || (usePaperDoll && preview.modularBody && !preview.showDiagnosticLayers)
+              ? modularPose?.frames[idleIndex]
+              : undefined)
       if (candidate && characterAssets) {
         characterAssets.prepare(candidate.layers.head.spriteId, true)
         if (checkedModular !== candidate || modularRevision !== characterAssets.revision) {
@@ -306,7 +315,7 @@ export function createBeginnerView(
         }
       }
       const modularFrame = modularReady ? candidate : undefined
-      const garment = staffPose ? undefined : clothing
+      const garment = v2 || staffPose ? undefined : clothing
       if (modularFrame && garment && preparedClothing !== garment) {
         preparedClothing = garment
         const part = garment.frames.flatMap((parts) => Object.values(parts)).find((layer) => layer !== null)
@@ -333,12 +342,15 @@ export function createBeginnerView(
           : usePaperDoll
             ? (idleTexture ?? neutralTexture)
             : undefined
-      const dollPose =
-        staffPose?.pose ??
-        (staffIdle ? staffPoses?.idle[idleIndex] : undefined) ??
-        (showSource ? attack.source : attack?.full) ??
-        (idleTexture || modularFrame ? idleFrame : useNeutral ? (staticTexture ? neutralPose : neutralFrame) : undefined)
+      const dollPose = v2
+        ? v2NeutralPose
+        : (staffPose?.pose ??
+          (staffIdle ? staffPoses?.idle[idleIndex] : undefined) ??
+          (showSource ? attack.source : attack?.full) ??
+          (idleTexture || modularFrame ? idleFrame : useNeutral ? (staticTexture ? neutralPose : neutralFrame) : undefined))
+      const pivotPx = v2?.pivotPx ?? idlePose?.pivotPx
       showingAttack = attack && (dollTexture || modularFrame) ? attackIndex : undefined
+      showingV2 = Boolean(v2 && modularFrame)
       showingStaff = undefined
       if (dollTexture || modularFrame) {
         if (staffPose) {
@@ -356,29 +368,35 @@ export function createBeginnerView(
       const mirror =
         facingScale[animation.facing] *
         facingScale[(modularFrame || dollTexture || idleTexture || previewVisual) && mode ? mode.sourceFacing : 'right']
-      if ((dollTexture || modularFrame) && dollPose && idlePose && preview && characterAssets) {
+      if ((dollTexture || modularFrame) && dollPose && pivotPx && preview && characterAssets) {
         fallback.root.visible = false
         sprite.visible = false
         if (!paperDoll) {
-          paperDoll = createPaperDollView(characterAssets, idlePose.pivotPx, modularPose?.boundsPx)
+          paperDoll = createPaperDollView(characterAssets, pivotPx, modularPose?.boundsPx)
           root.addChildAt(paperDoll.root, 2)
         }
         const diagnostic = !attack && !staffOptions && preview.showDiagnosticLayers ? paperDollDiagnostics[idleIndex] : undefined
+        let layers = !attack && !staffOptions && preview.showDiagnosticLayers ? diagnostic?.layers : selectedLayers
+        if (v2) {
+          layers = preview.showV2Hair ? v2.hair.layers : undefined
+          if (preview.showV2Face) layers = preview.showV2Hair ? v2StyledLayers : v2FaceLayers
+        }
         paperDoll.draw(
           dollPose,
           modularFrame || attack || staffOptions ? 'idle' : frame.state,
           poseIndex,
           modularFrame ? undefined : dollTexture,
           modularFrame?.drawOrder ?? ((idleTexture && diagnostic?.order) || dollPose.drawOrder),
-          !attack && !staffOptions && preview.showDiagnosticLayers ? diagnostic?.layers : selectedLayers,
+          layers,
           x,
           y,
-          idleScale,
+          v2 ? preview.height / v2.heightPx : idleScale,
           mirror,
           modularFrame,
           modularFrame && garment?.frames[idleIndex],
           modularFrame && garment?.fitting,
-          modularFrame ? clothingCalibration : undefined
+          modularFrame ? clothingCalibration : undefined,
+          pivotPx
         )
       } else if (idleTexture && idlePose && idleFrame) {
         if (paperDoll) paperDoll.root.visible = false
@@ -423,7 +441,8 @@ export function createBeginnerView(
         footAnchor.visible = preview?.showFootAnchor === true
         footAnchor.position.set(x, y)
       }
-      const overlayPose = !staffOptions && preview?.idle.showAttachments ? (dollPose ?? (idleTexture ? idleFrame : undefined)) : undefined
+      const overlayPose =
+        !v2 && !staffOptions && preview?.idle.showAttachments ? (dollPose ?? (idleTexture ? idleFrame : undefined)) : undefined
       const attachments = overlayPose?.attachments
       if (attachments && idlePose) {
         if (!attachmentView) {

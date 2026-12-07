@@ -14,7 +14,16 @@ const hoodieManifest = new URL('../../../content/assets/experimental-hoodie-01.j
 const weaponManifest = new URL('../../../content/assets/experimental-training-sword-01.json', import.meta.url)
 const attackManifest = new URL('../../../content/assets/experimental-beginner-attack.json', import.meta.url)
 const staffManifest = new URL('../../../content/assets/experimental-staff-cast-01.json', import.meta.url)
-const characterManifests = [characterManifest, modularCharacterManifest, hoodieManifest, weaponManifest, attackManifest, staffManifest]
+const v2Manifest = new URL('../../../content/assets/experimental-beginner-v2.json', import.meta.url)
+const characterManifests = [
+  characterManifest,
+  modularCharacterManifest,
+  hoodieManifest,
+  weaponManifest,
+  attackManifest,
+  staffManifest,
+  v2Manifest,
+]
 export const characterManifestPaths = characterManifests.map((file) => fileURLToPath(file))
 const parallaxRoot = fileURLToPath(new URL('../../../art/source/environments/', import.meta.url))
 

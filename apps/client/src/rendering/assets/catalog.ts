@@ -65,6 +65,22 @@ export interface ModularBodyFrame {
   readonly layers: Readonly<Record<Exclude<ModularBodySlot, 'farArm'>, PoseSpriteLayer> & { farArm: PoseSpriteLayer | null }>
 }
 
+export interface BeginnerV2Pose {
+  readonly pivotPx: PixelPoint
+  readonly heightPx: number
+  readonly body: ModularBodyFrame
+  readonly hair: {
+    readonly appearanceId: string
+    readonly label: string
+    readonly layers: Readonly<Record<'backHair' | 'frontHair', PoseSpriteLayer>>
+  }
+  readonly face: {
+    readonly appearanceId: string
+    readonly label: string
+    readonly layer: PoseSpriteLayer
+  }
+}
+
 export interface PoseClothing {
   readonly appearanceId: string
   readonly label: string
@@ -217,6 +233,7 @@ export interface AssetCatalog {
   readonly schemaVersion: 1
   readonly atlases: readonly AssetAtlas[]
   readonly beginnerAttack?: readonly BeginnerAttackPose[]
+  readonly beginnerV2?: BeginnerV2Pose
   readonly staffCast?: StaffCastClip
   readonly experimentalParallax?: readonly TextureImageAsset[]
 }
