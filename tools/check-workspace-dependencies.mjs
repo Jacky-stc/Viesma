@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
+import ts from 'typescript'
 import { canImport, workspaceRoot } from './workspace-boundaries.mjs'
 
 const manifests = new Map()
@@ -53,4 +54,33 @@ for (const [name, { area, dependencies }] of manifests) {
   }
 }
 
+const compilerChecks = ['strict', 'noUncheckedIndexedAccess', 'exactOptionalPropertyTypes', 'useUnknownInCatchVariables']
+const diagnosticHost = {
+  getCanonicalFileName: (file) => file,
+  getCurrentDirectory: () => workspaceRoot,
+  getNewLine: () => '\n',
+}
+const configPaths = globSync(['tsconfig*.json', '{apps,packages}/**/tsconfig*.json'], {
+  cwd: workspaceRoot,
+  exclude: ['**/node_modules', '**/dist'],
+})
+for (const path of configPaths) {
+  const config = ts.getParsedCommandLineOfConfigFile(
+    join(workspaceRoot, path),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic(diagnostic) {
+        throw new Error(ts.formatDiagnostic(diagnostic, diagnosticHost))
+      },
+    }
+  )
+  if (!config) throw new Error(`Could not load ${path}`)
+  for (const option of compilerChecks) {
+    const enabled = option === 'useUnknownInCatchVariables' ? ts.getStrictOptionValue(config.options, option) : config.options[option]
+    if (enabled !== true) throw new Error(`${path} must enable ${option}`)
+  }
+}
+
 process.stdout.write(`Verified the dependency boundaries and acyclic graph of ${manifests.size} workspace packages.\n`)
+process.stdout.write(`Verified the effective strict compiler options of ${configPaths.length} TypeScript configurations.\n`)

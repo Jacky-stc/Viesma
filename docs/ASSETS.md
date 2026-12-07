@@ -1,6 +1,6 @@
 # Viesma 視覺資產
 
-M2.4 提供三張小型原創圖集，涵蓋 Beginner 七種狀態、Slime／Mushroom／Bat、Village 圖塊與 Guide，以及一個掉落袋。Village 的地形、平台與傳送區仍由 graybox 幾何繪製。M2.5 將登錄的 `village-guide` sprite 錨定在 Tiled 的 `npc_guide` 點，並由 simulation 管理互動距離。怪物與掉落袋仍是供檢視圖集的靜態樣本。
+圖集製作與授權的入口是 [正式資產登錄](../content/assets/manifest.json)。如需重建角色姿勢或地形素材，使用下方的開發登錄及生成步驟。
 
 ## 目錄與格式
 
@@ -11,9 +11,7 @@ M2.4 提供三張小型原創圖集，涵蓋 Beginner 七種狀態、Slime／Mus
 | [content/assets/provenance/](../content/assets/provenance/) | 可審查的創作來源、授權或署名證據。 |
 | `apps/client/dist/game-assets/` | Vite 發行的圖集與 `attribution.txt`。 |
 
-`schemaVersion` 目前為 1。每個 `atlases[]` 有 `id`、`type: "atlas"`、`source`、`output`、`sha256`、`width`、`height`、`rights` 和 `sprites`。路徑相對於資產目錄，使用小寫 ASCII 與正斜線，禁止父目錄引用及 symlink。宣告的輸出是 `game-assets/<atlas-id>.png`，建置在副檔名前加入來源 SHA-256 的前 16 碼，完整摘要用於驗證。
-
-`sprites[]` 的 ID 在整份 manifest 唯一，使用小寫 kebab-case。類型為 `player`、`monster`、`tile`、`npc` 或 `loot`。每個 sprite 繼承所在圖集的來源及權利欄位。`renderWidth`、`renderHeight` 以 world units 表示，圖框的 `x`、`y`、`width`、`height` 以原圖像素表示。`clips` 以狀態名稱索引，每筆含依播放順序排列的 `frames`、正整數 `ticksPerFrame` 及 `loop`。非循環動畫停在末幀。Beginner 必須覆蓋 `idle`、`run`、`jump`、`fall`、`attack`、`hurt`、`death`。
+用 [正式 manifest](../content/assets/manifest.json) 查看登錄範例。 [資產驗證器](../apps/client/tools/asset-manifest.ts) 和 [回歸測試](../apps/client/test/asset-manifest.test.mjs) 定義欄位、圖框、路徑、尺寸與 SHA-256 的完整約束。製作時用原圖像素記錄圖框，用 world units 設定遊戲顯示尺寸。
 
 ## 授權與來源紀錄
 
@@ -32,11 +30,7 @@ M2.4 提供三張小型原創圖集，涵蓋 Beginner 七種狀態、Slime／Mus
 
 ## 載入與限制
 
-Vite 產生用於 lazy loading 的 client manifest。Beginner 在場景期間共用一份圖集，地圖圖集在該圖需要顯示相應素材時才載入。換圖會銷毀前一張地圖的 sprite、frame texture、GPU source 與 ImageBitmap，並取消尚未完成的 fetch。卸載會一併釋放 Beginner。圖片載入在 render 端獨立進行，腳底從 24 × 48 的碰撞盒計算，動畫由渲染 tick 選幀。
-
-開發時可省略標了 `optionalInDevelopment` 的 PNG。缺圖、下載失敗或解碼錯誤時，Beginner 沿用原有幾何圖示，缺少的裝飾和 NPC sprite 略過，同一圖集於該場景只嘗試一次。Guide 距離判定、提示和對話仍由遊戲資料提供。修改 manifest、來源或登錄狀態後重新啟動 dev server。正式建置要求所有已登錄檔案都存在。
-
-目前使用固定圖框，支援循環和停在末幀。完整 Tiled tile layer 繪製、量產美術、自動打包、音訊與實機效能測試留待對應任務。七張現行地圖尚未引用外部 atlas tileset。資產圖片位元組及 sprite clip 留在 client manifest。Tiled 路徑及格線等既有正規化欄位仍依契約納入地圖 hash。
+正式建置驗證並發行已登錄圖集。開發素材的載入／回退例見 [資源作用域](../apps/client/src/rendering/assets/atlas-scope.ts) 與 [rendering 測試](../apps/client/test/asset-rendering.test.mjs)。修改 manifest、來源或登錄狀態時可重啟 dev server。Tiled 路徑與格線受地圖 hash 管理，角色圖集等素材由 client 獨立發行。 [地圖資料版本](GAME_DATA.md)
 
 ## VF.1 開發用視差素材
 
