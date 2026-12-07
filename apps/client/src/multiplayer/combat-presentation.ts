@@ -1,6 +1,6 @@
 import { maxCombatDamageEvents, parseCombatDamageBatch, type CombatDamage, type PublicMonster, type PublicPlayer } from '@viesma/protocol'
 
-const damageDisplayMilliseconds = 800
+export const damageDisplayMilliseconds = 800
 
 interface VisibleDamage {
   readonly event: CombatDamage

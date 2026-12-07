@@ -185,6 +185,7 @@ function StaffCastControls({
   textureWidth,
   textureHeight,
   options,
+  playing,
   update,
 }: {
   readonly clip: StaffCastClip
@@ -193,6 +194,7 @@ function StaffCastControls({
   readonly textureWidth: number
   readonly textureHeight: number
   readonly options: StaffCastPreviewOptions
+  readonly playing: boolean
   readonly update: (patch: Partial<StaffCastPreviewOptions>) => void
 }) {
   const calibration = staffCalibration(clip, staff, defaultLength, options)
@@ -240,6 +242,7 @@ function StaffCastControls({
       </label>
       <button
         type="button"
+        disabled={playing}
         onClick={() => change({ frame: 'idle', playRequest: { timing: options.timing } })}
       >
         Play Staff Cast
@@ -328,7 +331,13 @@ function StaffCastControls({
   )
 }
 
-export function CharacterPreviewControls({ onChange }: { readonly onChange: (options: CharacterPreviewOptions) => void }) {
+export function CharacterPreviewControls({
+  onChange,
+  staffCastPlaying,
+}: {
+  readonly onChange: (options: CharacterPreviewOptions) => void
+  readonly staffCastPlaying: boolean
+}) {
   const [options, setOptions] = useState(defaultCharacterPreview)
   const isV2 = options.mode === 'modular-v2'
   const heights = isV2 ? beginnerV2PreviewHeights : characterPreviewHeights
@@ -356,6 +365,9 @@ export function CharacterPreviewControls({ onChange }: { readonly onChange: (opt
   const appearanceCopy = useCalibrationCopy()
   function update(patch: Partial<CharacterPreviewOptions>) {
     const next = { ...options, ...patch }
+    if (next.staffCast.playRequest && (next.mode !== 'paper-doll' || next.pose !== 'staff-cast')) {
+      next.staffCast = { ...next.staffCast, playRequest: null }
+    }
     appearanceCopy.clearCopyStatus()
     setOptions(next)
     onChange(next)
@@ -448,6 +460,7 @@ export function CharacterPreviewControls({ onChange }: { readonly onChange: (opt
             textureWidth={staffTexture.width}
             textureHeight={staffTexture.height}
             options={options.staffCast}
+            playing={staffCastPlaying}
             update={(patch) => update({ staffCast: { ...options.staffCast, ...patch } })}
           />
         )}

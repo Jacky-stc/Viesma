@@ -94,6 +94,33 @@ describe('registered assets', () => {
     expect(validate).toThrow(/Unexpected attack frame draw order/)
   })
 
+  test('validates the six Fire Impact rectangles and serves one hashed development atlas', () => {
+    const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
+    const character = read('experimental-character.json')
+    const staff = read('experimental-staff-cast-01.json')
+    const impact = staff.atlases.find(({ id }) => id === 'fire-impact-01-atlas')
+    const validate = () => buildAssetCatalog(input, root, false, character, staff)
+    const { catalog, files } = validate()
+    const { atlas, sprite } = indexSprites(catalog).get('fire-impact-01')
+    expect(atlas).toMatchObject({ width: 1536, height: 256 })
+    expect(sprite).toMatchObject({
+      type: 'effect',
+      renderWidth: 100,
+      renderHeight: 100,
+      clips: {
+        impact: {
+          loop: false,
+          frames: Array.from({ length: 6 }, (_, i) => ({ x: i * 256, y: 0, width: 256, height: 256 })),
+        },
+      },
+    })
+    expect(atlas.output).toBe(`game-assets/fire-impact-01-atlas.${impact.sha256.slice(0, 16)}.png`)
+    expect(createHash('sha256').update(files.get(atlas.output)).digest('hex')).toBe(impact.sha256)
+    expect(indexSprites(loadProjectAssets().catalog).has('fire-impact-01')).toBe(false)
+    impact.sprites[0].clips.impact.frames[5].x++
+    expect(validate).toThrow()
+  })
+
   test('validates a development weapon with a trimmed grip, independent blade axis and an existing depth pair', () => {
     const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
     const character = read('experimental-character.json')
@@ -526,6 +553,7 @@ test('Vite skips unapproved public files and rejects additional emitted media', 
   const [result] = [await build({ ...config, plugins: [viesmaAssets()] })].flat()
   expect(result.output.some(({ fileName }) => fileName.endsWith('unapproved.png'))).toBe(false)
   expect(result.output.some(({ fileName }) => fileName.includes('beginner-v2'))).toBe(false)
+  expect(result.output.some(({ fileName }) => fileName.includes('fire-impact-01'))).toBe(false)
   expect(result.output.some(({ fileName }) => fileName.includes('beginner-modular-body-atlas'))).toBe(true)
   await expect(
     build({

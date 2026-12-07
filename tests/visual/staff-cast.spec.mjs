@@ -1,11 +1,166 @@
 import { expect, test } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 import { followCamera } from '../../apps/client/src/rendering/camera.ts'
+import { startBrowserFixtureServer } from '../../apps/server/test/browser-fixture-server.mjs'
 import staffManifest from '../../content/assets/experimental-staff-cast-01.json' with { type: 'json' }
 import calibration from '../../content/assets/staff-cast-01-calibration.json' with { type: 'json' }
-import { bodySize, mapById } from '../../packages/simulation/test/graybox-walkthrough.mjs'
+import { bodySize, createWalkthrough, mapById } from '../../packages/simulation/test/graybox-walkthrough.mjs'
 import { installAtlasAudit, readAtlasAudit } from '../smoke/atlas-audit.mjs'
 import { installFrameClock } from '../smoke/frame-clock.mjs'
+
+test('Fire Impact begins on Forest Entrance F1 and survives recovery until expiry or transfer', async ({ page }, testInfo) => {
+  const draw = await installFrameClock(page)
+  await installAtlasAudit(page, { '1536x256': 'fire-impact', '512x128': 'staff-flame' })
+  const canvas = page.getByRole('img', { name: 'Beginner 平台場景' })
+  const host = page.locator('.playground-canvas')
+  const stage = page.getByRole('region', { name: '平台測試場' })
+  const preview = page.getByText('角色預覽', { exact: true })
+  const play = page.getByRole('button', { name: 'Play Staff Cast', exact: true })
+  const facing = page.getByLabel('本機角色朝向')
+  const requests = []
+  page.on('request', (request) => {
+    if (request.url().includes('fire-impact-01-atlas.')) requests.push(request.url())
+  })
+  await page.goto('/?character=1&parallax=1&appearanceDiagnostics=1')
+  await expect(canvas).toBeVisible()
+  await draw(12)
+  await preview.click()
+  await page.getByLabel('角色素材').selectOption('paper-doll')
+  await page.getByRole('combobox', { name: '姿勢', exact: true }).selectOption('staff-cast')
+  async function sample(ticks = 0) {
+    await draw(ticks)
+    return host.evaluate(({ dataset }) => ({
+      pose: JSON.parse(dataset.appearance ?? 'null')?.staff?.index,
+      impacts: JSON.parse(dataset.staffFireImpact ?? '[]'),
+    }))
+  }
+  await expect.poll(async () => (await sample()).pose).toBe('idle')
+  await expect.poll(() => readAtlasAudit(page)).toMatchObject({ bitmaps: expect.arrayContaining(['fire-impact', 'staff-flame']) })
+  await page.getByLabel('Staff Frame').selectOption('1')
+  expect(await sample(12)).toEqual({ pose: 1, impacts: [] })
+  await preview.click()
+
+  const plan = createWalkthrough()
+  plan.approach('p_to_m1')
+  plan.advance({ portalPressed: true })
+  plan.walkTo(249)
+  await stage.focus()
+  let held = 0
+  for (const { input } of plan.trace) {
+    const move = input.moveX ?? 0
+    if (move !== held) {
+      if (held) await page.keyboard.up(held < 0 ? 'ArrowLeft' : 'ArrowRight')
+      if (move) await page.keyboard.down(move < 0 ? 'ArrowLeft' : 'ArrowRight')
+      held = move
+    }
+    if (input.portalPressed) await page.keyboard.press('ArrowUp')
+    await draw(1)
+  }
+  if (held) await page.keyboard.up(held < 0 ? 'ArrowLeft' : 'ArrowRight')
+  await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+  await preview.click()
+  await facing.selectOption('right')
+  const impact = { targetId: 'spawn_slime_1', x: 465, y: 884, frame: 0, damage: '預覽 100' }
+  await play.click()
+  expect(await sample()).toEqual({ pose: 0, impacts: [] })
+  await expect(play).toBeDisabled()
+  expect(await sample(9)).toEqual({ pose: 0, impacts: [] })
+  expect(await sample(1)).toEqual({ pose: 1, impacts: [impact] })
+  await expect(play).toBeDisabled()
+  await preview.click()
+  await canvas.screenshot({ path: testInfo.outputPath('forest-fire-impact-f1.png') })
+  expect(await sample(1)).toEqual({ pose: 1, impacts: [{ ...impact, frame: 1 }] })
+  expect(await sample(9)).toEqual({ pose: 2, impacts: [{ ...impact, frame: 4 }] })
+  await canvas.screenshot({ path: testInfo.outputPath('forest-fire-impact-f2.png') })
+  expect(await sample(5)).toEqual({ pose: 2, impacts: [{ ...impact, frame: null }] })
+  expect(await sample(9)).toEqual({ pose: 'idle', impacts: [] })
+
+  await preview.click()
+  await page.getByLabel('Staff Timing').selectOption('candidate')
+  await facing.selectOption('left')
+  await play.click()
+  expect(await sample()).toEqual({ pose: 0, impacts: [] })
+  expect(await sample(4)).toEqual({ pose: 1, impacts: [] })
+  expect(await sample(3)).toEqual({ pose: 2, impacts: [] })
+  await expect(play).toBeDisabled()
+  expect(await sample(7)).toEqual({ pose: 'idle', impacts: [] })
+  await expect(play).toBeEnabled()
+
+  await facing.selectOption('right')
+  await play.click()
+  expect(await sample()).toEqual({ pose: 0, impacts: [] })
+  expect(await sample(3)).toEqual({ pose: 0, impacts: [] })
+  expect(await sample(4)).toEqual({ pose: 2, impacts: [impact] })
+  await preview.click()
+  await stage.focus()
+  await page.keyboard.press('ArrowUp')
+  expect((await sample(2)).impacts).toEqual([])
+  await expect(page.getByLabel('目前地圖')).toHaveText('Village')
+  expect(await sample(20)).toEqual({ pose: 'idle', impacts: [] })
+  await preview.click()
+  await expect(play).toBeEnabled()
+  await preview.click()
+  expect(requests).toHaveLength(1)
+  expect((await readAtlasAudit(page)).textures.filter((atlas) => atlas === 'fire-impact')).toHaveLength(1)
+  await page.getByRole('button', { name: '卸載場景' }).click()
+  await expect(canvas).toHaveCount(0)
+  await expect.poll(() => readAtlasAudit(page)).toEqual({ bitmaps: [], textures: [] })
+  await page.getByRole('button', { name: '載入場景', exact: true }).click()
+  await expect(canvas).toBeVisible()
+  await expect.poll(async () => (await sample()).pose).toBe('idle')
+  expect(await sample(20)).toEqual({ pose: 'idle', impacts: [] })
+})
+
+test('Fire Impact previews two live monsters without changing their authoritative HP', async ({ page }) => {
+  const fixture = await startBrowserFixtureServer({ combatScenario: true, extraAttackTarget: true })
+  await installAtlasAudit(page, { '1536x256': 'fire-impact' })
+  const host = page.locator('.playground-canvas')
+  const canvas = page.getByRole('img', { name: 'Beginner 平台場景' })
+  const hp = () =>
+    host.evaluate(({ dataset }) =>
+      JSON.parse(dataset.sharedMonsters ?? '[]')
+        .map(({ monsterId, hp }) => [monsterId, hp])
+        .sort(([a], [b]) => a.localeCompare(b))
+    )
+  try {
+    await page.route('**/multiplayer/matchmake/joinOrCreate/map', async (route) => {
+      await route.fulfill({ json: await fixture.reserve(route.request().postDataJSON()) })
+    })
+    await page.goto('/?character=1&appearanceDiagnostics=1&multiplayerDiagnostics=1')
+    await page.getByLabel('場景模式').selectOption('multiplayer')
+    await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance', { timeout: 15000 })
+    await page.getByText('角色預覽', { exact: true }).click()
+    await page.getByLabel('角色素材').selectOption('paper-doll')
+    await page.getByRole('combobox', { name: '姿勢', exact: true }).selectOption('staff-cast')
+    await page.getByLabel('本機角色朝向').selectOption('right')
+    await expect(host).toHaveAttribute('data-staff-diagnostics', /Idle 持杖/)
+    await expect.poll(() => readAtlasAudit(page)).toMatchObject({ bitmaps: expect.arrayContaining(['fire-impact']) })
+    await expect.poll(async () => (await hp()).length).toBeGreaterThanOrEqual(2)
+    const before = await hp()
+    await host.evaluate((element) => {
+      const observer = new globalThis.MutationObserver(() => {
+        const impacts = JSON.parse(element.dataset.staffFireImpact ?? '[]')
+        if (impacts.filter(({ frame }) => frame !== null).length !== 2) return
+        observer.disconnect()
+        globalThis.sampledStaffImpacts = impacts
+      })
+      observer.observe(element, { attributeFilter: ['data-staff-fire-impact'] })
+    })
+    await page.getByRole('button', { name: 'Play Staff Cast', exact: true }).click()
+    await expect.poll(() => page.evaluate(() => globalThis.sampledStaffImpacts)).toHaveLength(2)
+    const impacts = await page.evaluate(() => globalThis.sampledStaffImpacts)
+    expect(new Set(impacts.map(({ targetId }) => targetId)).size).toBe(2)
+    expect(impacts.map(({ damage }) => damage)).toEqual(['預覽 100', '預覽 100'])
+    expect(await hp()).toEqual(before)
+    expect(fixture.attackPreviewEvents()).toEqual([])
+    await expect(host).toHaveAttribute('data-combat-damage-seen', '0')
+    await page.getByRole('button', { name: '卸載場景' }).click()
+    await expect(canvas).toHaveCount(0)
+    await expect(host).not.toHaveAttribute('data-staff-fire-impact')
+  } finally {
+    await fixture.close()
+  }
+})
 
 test('Staff Cast renders and calibrates three poses with the same texture in both facings', async ({ page, context }, testInfo) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -229,7 +384,8 @@ test('Staff Cast renders and calibrates three poses with the same texture in bot
   const assets = await readAtlasAudit(page)
   for (const { id } of staffManifest.atlases) {
     expect(assets.bitmaps.filter((atlas) => atlas === id)).toHaveLength(1)
-    expect(assets.textures.filter((atlas) => atlas === id)).toHaveLength(1)
+    // Village has no targets, so Fire Impact is decoded but has never been drawn.
+    expect(assets.textures.filter((atlas) => atlas === id)).toHaveLength(id === 'fire-impact-01-atlas' ? 0 : 1)
   }
 
   await pose.selectOption('idle')

@@ -70,6 +70,7 @@ export interface CharacterPreviewOptions {
 
 export interface CharacterPreviewRef {
   readonly current: CharacterPreviewOptions
+  readonly onStaffCastPlayingChange?: (playing: boolean) => void
 }
 
 export const defaultCharacterPreview: CharacterPreviewOptions = {

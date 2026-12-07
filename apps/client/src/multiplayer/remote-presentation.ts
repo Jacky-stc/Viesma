@@ -213,7 +213,17 @@ export function createRemotePresentation(trackAttacks = false) {
               sample: { value },
               visualTick: tick,
             } = sampleTrack(track, visualTick, 0)
-            return [id, { position, visualTick: tick, archetypeId: value.archetypeId, facing: value.facing, state: value.state }]
+            return [
+              id,
+              {
+                position,
+                visualTick: tick,
+                archetypeId: value.archetypeId,
+                facing: value.facing,
+                state: value.state,
+                generation: value.generation,
+              },
+            ]
           })
         ),
       }

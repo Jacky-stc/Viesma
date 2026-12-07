@@ -950,6 +950,75 @@
           }
         }
       ]
+    },
+    {
+      "id": "fire-impact-01-atlas",
+      "type": "atlas",
+      "source": "images/fire-impact-01.png",
+      "output": "game-assets/fire-impact-01-atlas.png",
+      "sha256": "0225703c3b602de03c89e56dd723b7f936be11b117cba63f29a8a858d0826a4f",
+      "width": 1536,
+      "height": 256,
+      "optionalInDevelopment": true,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma",
+        "license": "project-owned",
+        "attribution": "Viesma - Fire Impact 01",
+        "evidence": "provenance/fire-impact-01.md"
+      },
+      "sprites": [
+        {
+          "id": "fire-impact-01",
+          "type": "effect",
+          "renderWidth": 100,
+          "renderHeight": 100,
+          "clips": {
+            "impact": {
+              "loop": false,
+              "ticksPerFrame": 1,
+              "frames": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "width": 256,
+                  "height": 256
+                },
+                {
+                  "x": 256,
+                  "y": 0,
+                  "width": 256,
+                  "height": 256
+                },
+                {
+                  "x": 512,
+                  "y": 0,
+                  "width": 256,
+                  "height": 256
+                },
+                {
+                  "x": 768,
+                  "y": 0,
+                  "width": 256,
+                  "height": 256
+                },
+                {
+                  "x": 1024,
+                  "y": 0,
+                  "width": 256,
+                  "height": 256
+                },
+                {
+                  "x": 1280,
+                  "y": 0,
+                  "width": 256,
+                  "height": 256
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }
