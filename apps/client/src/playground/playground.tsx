@@ -70,6 +70,7 @@ export function Playground() {
   const pendingGuideClose = useRef<GuideInteraction>(undefined)
   const characterPreview = useRef<CharacterPreviewOptions>(defaultCharacterPreview)
   const [showCharacterPreview] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('character') === '1')
+  const [staffCastPlaying, setStaffCastPlaying] = useState(false)
   const [active, setActive] = useState(true)
   const [mode, setMode] = useState<Mode>('interactive')
   const [presentation, setPresentation] = useState<PlaygroundPresentation>()
@@ -91,7 +92,14 @@ export function Playground() {
     if (!active || !host || !surface) return
 
     const controller = new AbortController()
-    const preview = showCharacterPreview ? characterPreview : undefined
+    const preview = showCharacterPreview
+      ? {
+          get current() {
+            return characterPreview.current
+          },
+          onStaffCastPlayingChange: setStaffCastPlaying,
+        }
+      : undefined
     const failedStartup = () => {
       if (!controller.signal.aborted) {
         controller.abort()
@@ -232,6 +240,7 @@ export function Playground() {
         />
         {import.meta.env.DEV && showCharacterPreview && (
           <CharacterPreviewControls
+            staffCastPlaying={staffCastPlaying}
             onChange={(options) => {
               characterPreview.current = options
             }}

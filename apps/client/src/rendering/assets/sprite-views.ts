@@ -48,6 +48,7 @@ export interface MonsterVisualFrame {
   readonly visualTick: number
   readonly archetypeId: string
   readonly state: PublicMonster['state']
+  readonly generation?: PublicMonster['generation']
 }
 
 const monsterVisualIds = new Map<string, string>(Object.entries(visualIds.monsters))
@@ -109,15 +110,28 @@ export function createBeginnerView(
   let staffOptions: StaffCastPreviewOptions | undefined
   let staffPoses: ReturnType<typeof bindStaffFrames> | undefined
   let staffAppearance: PaperDollLayers | undefined
+  let staffPlayRequest: StaffCastPreviewOptions['playRequest'] = null
   let staffStarted: number | undefined
+  let staffDurations: StaffCastClip['durationsTicks'] | undefined
+  let staffDidImpact = false
   let showingStaff: { index: number | 'idle'; name: string; label: string; boundsPx: AtlasFrame | undefined } | undefined
   let staffGuide: Graphics | undefined
   let staffFlame: Sprite | undefined
   let guidedStaff: ReturnType<typeof createPaperDollView>['staff']
   let guidedBounds: AtlasFrame | undefined
 
+  function cancelStaffCast(request = staffPlayRequest) {
+    staffPlayRequest = request
+    staffStarted = undefined
+    staffDurations = undefined
+  }
+
   return {
     root,
+    cancelStaffCast,
+    get staffCastPlaying() {
+      return staffStarted !== undefined
+    },
     get staffDiagnostics() {
       const doll = paperDoll
       if (!doll?.root.visible || !showingStaff) return undefined
@@ -221,7 +235,6 @@ export function createBeginnerView(
       const nextStaffAppearance = nextStaffOptions ? appearanceLayers : undefined
       if (staffOptions !== nextStaffOptions || staffAppearance !== nextStaffAppearance) {
         if (nextStaffOptions && idlePose && staffPreview) {
-          if (staffOptions?.playRequest !== nextStaffOptions.playRequest) staffStarted = undefined
           staffPoses = bindStaffFrames(staffPreview.clip, staffPreview.weapon, idlePose, modularPose, nextStaffOptions, nextStaffAppearance)
           characterAssets?.prepare(staffPreview.clip.frames[0].body.spriteId, true)
           characterAssets?.prepare('staff-flame-01', true)
@@ -232,15 +245,41 @@ export function createBeginnerView(
         staffAppearance = nextStaffAppearance
       }
       let staffSelection = staffOptions?.frame
-      if (staffOptions?.playRequest && staffPreview) {
-        if (staffStarted === undefined && characterAssets?.textureAt(staffPreview.clip.frames[0].body.spriteId, 'idle', 0)) {
-          staffStarted = frame.visualTick
-        }
-        if (staffStarted !== undefined) {
-          const durations = staffOptions.playRequest.timing === 'source' ? staffPreview.clip.durationsTicks : staffCandidateTiming
+      let staffImpact = false
+      if (staffOptions && staffPreview) {
+        if (staffStarted !== undefined && staffDurations) {
           const elapsed = frame.visualTick - staffStarted
-          staffSelection = elapsed + 1e-9 < durations[0] + durations[1] + durations[2] ? attackFrameAt(elapsed, durations, false) : 'idle'
+          // Crossing F1 can be observed after that pose, including after the cast ends.
+          if (!staffDidImpact && elapsed + 1e-9 >= staffDurations[0]) {
+            staffDidImpact = true
+            staffImpact = true
+          }
+          if (elapsed + 1e-9 < staffDurations[0] + staffDurations[1] + staffDurations[2]) {
+            staffSelection = attackFrameAt(elapsed, staffDurations, false)
+          } else {
+            staffStarted = undefined
+            staffDurations = undefined
+          }
         }
+        const request = staffOptions.playRequest
+        if (request !== staffPlayRequest) {
+          // Record ignored requests too, so they cannot start after recovery.
+          staffPlayRequest = request
+          if (staffStarted === undefined) {
+            staffDurations = request ? (request.timing === 'source' ? staffPreview.clip.durationsTicks : staffCandidateTiming) : undefined
+            staffDidImpact = false
+          }
+        }
+        if (
+          staffDurations &&
+          staffStarted === undefined &&
+          characterAssets?.textureAt(staffPreview.clip.frames[0].body.spriteId, 'idle', 0)
+        ) {
+          staffStarted = frame.visualTick
+          staffSelection = 0
+        }
+      } else if (staffDurations) {
+        cancelStaffCast()
       }
       const staffIdle = staffSelection === 'idle'
       const staffPose = typeof staffSelection === 'number' ? staffPoses?.cast[staffSelection] : undefined
@@ -502,16 +541,13 @@ export function createBeginnerView(
         (showingStaff?.index === 0 || showingStaff?.index === 1) &&
         staffPreview
       ) {
-        const durations = staffOptions.playRequest?.timing === 'candidate' ? staffCandidateTiming : staffPreview.clip.durationsTicks
+        const durations =
+          staffDurations ?? (staffOptions.playRequest?.timing === 'candidate' ? staffCandidateTiming : staffPreview.clip.durationsTicks)
 
         const chargeDuration = durations[0] + durations[1]
 
         const progress =
-          staffOptions.playRequest && staffStarted !== undefined
-            ? Math.max(0, (frame.visualTick - staffStarted) / chargeDuration)
-            : showingStaff.index === 0
-              ? 0
-              : 1
+          staffStarted !== undefined ? Math.max(0, (frame.visualTick - staffStarted) / chargeDuration) : showingStaff.index === 0 ? 0 : 1
 
         const flameFrame = Math.min(3, Math.floor(progress * 4))
 
@@ -582,6 +618,7 @@ export function createBeginnerView(
       } else if (staffGuide) {
         staffGuide.visible = false
       }
+      return staffImpact
     },
   }
 }
@@ -608,6 +645,7 @@ export function createSharedMonsterView(assets: AtlasScope) {
 export function createMapSpriteView(map: NormalizedMap, assets: AtlasScope, body: BodySize, guide?: MapPoint) {
   const root = new Container()
   const sprites: { readonly id: string; readonly sprite: Sprite }[] = []
+  const previewMonsters = import.meta.env.DEV ? new Map<string, Pick<MonsterVisualFrame, 'position' | 'state'>>() : undefined
 
   function add(id: string, x: number, y: number) {
     assets.prepare(id)
@@ -628,13 +666,17 @@ export function createMapSpriteView(map: NormalizedMap, assets: AtlasScope, body
   if (guide) add(visualIds.guide, guide.position.x, guide.position.y)
   for (const [archetypeId, id] of Object.entries(visualIds.monsters)) {
     const spawn = map.monsterSpawns.find(({ monsterArchetypeId }) => monsterArchetypeId === archetypeId)
-    if (spawn) add(id, spawn.position.x, spawn.position.y)
+    if (spawn) {
+      add(id, spawn.position.x, spawn.position.y)
+      previewMonsters?.set(spawn.id, { position: spawn.position, state: 'patrol' })
+    }
   }
   const loot = map.lootFallbacks[0]
   if (loot) add(visualIds.loot, loot.position.x, loot.position.y)
 
   return {
     root,
+    previewMonsters,
     draw(ticks: number) {
       for (const { id, sprite } of sprites) drawSprite(sprite, assets.resolve(id, 'idle', ticks))
     },

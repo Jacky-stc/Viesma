@@ -278,6 +278,68 @@ test('Thorn Staff is above the cached body and clothing and only below the separ
     expect(layersRoot.children[bodyIndex].children.some((child) => child.texture === texture(hoodie.frames[0].nearSleeve.spriteId))).toBe(
       true
     )
+
+    function drawAt(visualTick, staffCast) {
+      return view.draw({ ...frame, visualTick }, { ...preview, staffCast: { ...preview.staffCast, ...staffCast } }, 'left', hair, hoodie)
+    }
+
+    const flameTextures = [0, 1, 2, 3].map((index) => scope.textureAt('staff-flame-01', 'charge', index))
+    expect(flameTextures.every(Boolean)).toBe(true)
+    const flame = () => view.root.children.find((child) => flameTextures.includes(child.texture) && child.visible)?.texture
+    expect(drawAt(0, { frame: 1 })).toBe(false)
+    expect(drawAt(2, { frame: 1 })).toBe(false)
+    expect(flame()).toBe(flameTextures[3])
+
+    const request = (timing) => ({ playRequest: { timing } })
+    expect(drawAt(3, request('source'))).toBe(false)
+    expect(view.staffCastPlaying).toBe(true)
+    expect(view.staffDiagnostics.index).toBe(0)
+    expect(flame()).toBe(flameTextures[0])
+    expect(drawAt(12, request('candidate'))).toBe(false)
+    expect(view.staffDiagnostics.index).toBe(0)
+    expect(flame()).toBe(flameTextures[1])
+    expect(drawAt(13, request('source'))).toBe(true)
+    expect(view.staffDiagnostics.index).toBe(1)
+    expect(flame()).toBe(flameTextures[2])
+    expect(drawAt(14, request('candidate'))).toBe(false)
+    expect(drawAt(23, request('source'))).toBe(false)
+    expect(view.staffDiagnostics.index).toBe(2)
+    expect(flame()).toBeUndefined()
+
+    const ignored = request('candidate')
+    expect(drawAt(24, ignored)).toBe(false)
+    expect(view.staffDiagnostics.index).toBe(2)
+    expect(drawAt(33, ignored)).toBe(false)
+    expect(view.staffDiagnostics.index).toBe('idle')
+    expect(view.staffCastPlaying).toBe(false)
+
+    expect(drawAt(33, request('candidate'))).toBe(false)
+    expect(drawAt(36, request('source'))).toBe(false)
+    expect(view.staffDiagnostics.index).toBe(0)
+    expect(drawAt(37, request('source'))).toBe(true)
+    expect(view.staffDiagnostics.index).toBe(1)
+    expect(flame()).toBe(flameTextures[2])
+    expect(drawAt(38, request('candidate'))).toBe(false)
+    expect(drawAt(40, request('source'))).toBe(false)
+    expect(view.staffDiagnostics.index).toBe(2)
+    expect(flame()).toBeUndefined()
+
+    const replay = request('candidate')
+    expect(drawAt(47, replay)).toBe(false)
+    expect(view.staffDiagnostics.index).toBe(0)
+    expect(drawAt(54, replay)).toBe(true)
+    expect(view.staffDiagnostics.index).toBe(2)
+    expect(drawAt(55, replay)).toBe(false)
+    view.draw({ ...frame, visualTick: 56 }, { ...preview, pose: 'idle' }, 'left', hair, hoodie)
+    expect(view.staffCastPlaying).toBe(false)
+    expect(drawAt(57, replay)).toBe(false)
+    expect(view.staffDiagnostics.index).toBe('idle')
+    const newCast = request('candidate')
+    expect(drawAt(58, newCast)).toBe(false)
+    expect(view.staffCastPlaying).toBe(true)
+    view.cancelStaffCast(newCast.playRequest)
+    expect(drawAt(64, newCast)).toBe(false)
+    expect(view.staffDiagnostics.index).toBe('idle')
   } finally {
     view.root.destroy({ children: true, context: true })
     scope.destroy()

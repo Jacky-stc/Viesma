@@ -235,3 +235,15 @@ VF.4.1b 的 Training Sword 01 比例及中性持握已通過遊戲畫面驗收�
 ## VF.Staff.1 Staff Asset Pipeline & Pose Calibration
 
 美術優先序轉向長杖施法。沿用 VF.3 的六片 Paper Doll、80 WU 定標，以及 VF.4.1 的共用武器掛載和 atlas scope。交付包含 100 WU 的 Thorn Staff、PXO 分層匯入及原始 PNG 對照、三格校正、雙向與地面基準診斷。三個候選持杖姿勢等待人工校正與視覺驗收。 [實作與驗證](evidence/VF.Staff.1.md)
+
+## VF.Staff.2B Fire Impact & Damage Feedback
+
+啟動開發版後開啟 `/?character=1&parallax=1`，進入 Forest Entrance，打開「角色預覽」，將「角色素材」設為 Paper Doll、「姿勢」設為 Staff Cast Preview。面向入口右側的史萊姆，再按 `Play Staff Cast`。PXO 來源時序在第 10 tick 進入 F1，候選時序在第 4 tick 進入 F1。手動選 F1 可校正姿勢。Staff Flame 在 F0、F1 顯示，F2 隱藏。跨過 F1 時取一次目標，若當次畫面跳過 F1 則在偵測到跨越的畫面顯示。 [施法播放](../apps/client/src/rendering/assets/sprite-views.ts)
+
+由角色碰撞盒中心向前取 240 WU、上下各 40 WU。用既有戰鬥命中偏移求怪物中心，沿中心連線排除實心地形遮擋，依距離取最近三個存活目標，等距時依 ID 排序。單機預覽取場景已放置的靜態怪物，連線時取用戶端當下的怪物畫面資料。爆炸以 100 × 100 WU 顯示六格，播放 1／1／3／3／3／4 ticks，共 0.5 秒。浮字從命中點升起，沿用現有文字樣式、淡出與 800 ms 壽命，並以青色「預覽 100」標記。換圖與卸載會清除現有爆炸和浮字。 [目標與效果](../apps/client/src/rendering/staff-fire-impact.ts) · [素材稽核](../content/assets/provenance/fire-impact-01.md)
+
+本階段是開發版即時範圍攻擊的視覺預覽。正式魔法仍需伺服器技能指令、命中與資源結算，以及多人同步契約。既有權威戰鬥時間線由獨立任務處理。
+
+### VF.Staff.2B.1 施法播放與目標附著
+
+播放期間停用 `Play Staff Cast`，渲染器也會丟棄重複請求。F2 播完即可再次施法。離開 Staff Cast Preview、換圖或卸載場景時取消施法。爆炸依命中時的怪物 ID 與世代追蹤畫面上的怪物中心，目標消失或世代更換時在最後位置播完。浮字獨立從原命中點升起。既有怪物受擊回饋為短暫變色，權威 hitstun 留待 VF.Staff.3 評估，候選長度為 6 ticks。
