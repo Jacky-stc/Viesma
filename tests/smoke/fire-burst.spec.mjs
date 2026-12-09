@@ -14,9 +14,21 @@ const castAtlases = { '894x796': 'cast', '325x76': 'staff', '512x128': 'flame', 
 async function recordCombat(page) {
   await host(page).evaluate((element) => {
     const frames = []
+    const animationFrames = []
+    let previous
+    function sample(timestamp) {
+      if (previous !== undefined && animationFrames.length < 4096) {
+        animationFrames.push({ timestamp, interval: timestamp - previous, visibility: element.ownerDocument.visibilityState })
+      }
+      previous = timestamp
+      globalThis.requestAnimationFrame(sample)
+    }
+    globalThis.requestAnimationFrame(sample)
     const observer = new globalThis.MutationObserver(() => {
       const { combatCasts, combatFireImpact, combatDamageLabels } = element.dataset
       frames.push({
+        time: globalThis.performance.now(),
+        visibility: element.ownerDocument.visibilityState,
         casts: JSON.parse(combatCasts ?? '{}'),
         impacts: JSON.parse(combatFireImpact ?? '[]').filter(({ frame }) => frame !== null),
         labels: (combatDamageLabels ?? '').split(','),
@@ -26,9 +38,26 @@ async function recordCombat(page) {
     observer.observe(element, {
       attributeFilter: ['data-combat-casts', 'data-combat-fire-impact', 'data-combat-damage-labels'],
     })
-    globalThis.fireBurstFrames = frames
+    globalThis.fireBurstTrace = { frames, animationFrames }
   })
-  return () => page.evaluate(() => globalThis.fireBurstFrames)
+  return (includeTiming = false) =>
+    page.evaluate((includeTiming) => {
+      const trace = globalThis.fireBurstTrace
+      return includeTiming ? trace : trace.frames
+    }, includeTiming)
+}
+
+async function attachTimeline(testInfo, name, clients, fixture, latency) {
+  const traces = await Promise.allSettled(clients.map((read) => read?.(true)))
+  const [local, remote] = traces.map((result) => (result.status === 'fulfilled' ? result.value : { unavailable: true }))
+  const hits = fixture.attackPreviewEvents().filter(({ attackKind }) => attackKind === 'fire-burst')
+  const path = testInfo.outputPath(`${name}.json`)
+  await writeFile(
+    path,
+    JSON.stringify({ hits, local, remote, latency, backlogEpisodes: fixture.backlogEpisodes(), backlogSamples: fixture.backlogSamples() }) +
+      '\n'
+  )
+  await testInfo.attach(name, { path, contentType: 'application/json' })
 }
 
 test('delivers late Fire Burst exactly once after recovery at 150 ms RTT, then casts after reconnect and travel', async ({
@@ -40,27 +69,34 @@ test('delivers late Fire Burst exactly once after recovery at 150 ms RTT, then c
   const observer = await browser.newPage({ baseURL })
   const fixture = await startBrowserFixtureServer({ fireBurstLoad: true })
   const errors = []
+  let read
+  let readLocal
+  let latency
   for (const client of [page, observer]) client.on('pageerror', (error) => errors.push(error.message))
   try {
     const extraDelay = (message) => (Buffer.from(message).includes(combatDamageMessage) ? 600 : 0)
-    const [, latency] = await Promise.all([
+    const traces = await Promise.all([
       delayRoomTraffic(page, fixture.address, 75),
       delayRoomTraffic(observer, fixture.address, 75, extraDelay),
     ])
+    latency = traces[1]
     const initial = await routeFixtureRoom(page, fixture)
     await routeFixtureRoom(observer, fixture)
     const travel = await routeFixtureTravel(page, fixture)
+    // Complete both page navigations before either client starts the fixture world.
     for (const client of [page, observer]) {
       await installAtlasAudit(client, castAtlases)
-      await client.bringToFront()
       await client.goto('/?multiplayerDiagnostics=1')
+      if (client === page) readLocal = await recordCombat(client)
+      else read = await recordCombat(client)
+    }
+    for (const client of [page, observer]) {
+      await client.bringToFront()
       await client.getByLabel('場景模式').selectOption('multiplayer')
       await expect(client.getByLabel('目前地圖')).toHaveText('Forest Entrance', { timeout: 15_000 })
     }
     await expect.poll(async () => (await readAtlasAudit(page)).bitmaps).toEqual(expect.arrayContaining(Object.values(castAtlases)))
     const actor = await host(page).getAttribute('data-multiplayer-character-id')
-    const read = await recordCombat(observer)
-    const readLocal = await recordCombat(page)
     const stage = page.getByRole('region', { name: '平台測試場' })
     await page.bringToFront()
     await stage.focus()
@@ -81,9 +117,6 @@ test('delivers late Fire Burst exactly once after recovery at 150 ms RTT, then c
     const impactIndex = frames.findIndex(hasImpact)
     const castAt = ({ casts }) => casts.remote?.find(({ id }) => id === actor)
     const recoveryIndex = frames.findIndex((frame) => castAt(frame)?.index === 2)
-    const path = testInfo.outputPath('late-fire-burst.json')
-    await writeFile(path, JSON.stringify({ hits: first, frames, local, latency }) + '\n')
-    await testInfo.attach('late-fire-burst', { path, contentType: 'application/json' })
     expect(local.some(({ casts, mp }) => casts.local?.index === 0 && mp === 'MP 30 / 30')).toBe(true)
     const localPoses = local.flatMap(({ casts }) => (casts.local ? [casts.local.index] : []))
     expect(localPoses).toEqual(localPoses.toSorted((a, b) => a - b))
@@ -122,8 +155,12 @@ test('delivers late Fire Burst exactly once after recovery at 150 ms RTT, then c
     await expect.poll(() => hits().length).toBeGreaterThan(first.length)
     expect(errors).toEqual([])
   } finally {
-    await observer.close()
-    await fixture.close()
+    try {
+      await attachTimeline(testInfo, 'late-fire-burst', [readLocal, read], fixture, latency)
+    } finally {
+      await observer.close()
+      await fixture.close()
+    }
   }
 })
 
@@ -137,6 +174,8 @@ for (const rtt of [0, 150]) {
     const observer = await browser.newPage({ baseURL })
     const fixture = await startBrowserFixtureServer({ combatScenario: true, extraAttackTarget: true, traceMovement: true })
     const latency = []
+    let localFrames
+    let remoteFrames
     try {
       const seats = await Promise.all(
         [page, observer].map(async (client) => {
@@ -144,6 +183,8 @@ for (const rtt of [0, 150]) {
           if (rtt) latency.push(await delayRoomTraffic(client, fixture.address, rtt / 2))
           const seat = await routeFixtureRoom(client, fixture)
           await client.goto('/?multiplayerDiagnostics=1')
+          if (client === page) localFrames = await recordCombat(client)
+          else remoteFrames = await recordCombat(client)
           await client.getByLabel('場景模式').selectOption('multiplayer')
           await expect(client.getByLabel('目前地圖')).toHaveText('Forest Entrance')
           await expect(mana(client)).toHaveText('MP 30 / 30')
@@ -155,7 +196,6 @@ for (const rtt of [0, 150]) {
       )
       expect(seats[0]().roomId).toBe(seats[1]().roomId)
       const attackerId = await host(page).getAttribute('data-multiplayer-character-id')
-      const [localFrames, remoteFrames] = await Promise.all([recordCombat(page), recordCombat(observer)])
       const stage = page.getByRole('region', { name: '平台測試場' })
       const state = page.getByLabel('Beginner 狀態')
       const attackEvents = (kind) => fixture.attackPreviewEvents().filter(({ attackKind }) => attackKind === kind)
@@ -196,18 +236,22 @@ for (const rtt of [0, 150]) {
       const hits = attackEvents('fire-burst')
       expect(new Set(hits.map(({ targetId }) => targetId)).size).toBe(2)
       expect(hits[0].tick).toBe(hits[1].tick)
-      for (const read of [localFrames, remoteFrames]) {
+      for (const [client, read] of [
+        ['local', localFrames],
+        ['remote', remoteFrames],
+      ]) {
         await expect
-          .poll(async () =>
-            (await read()).some(({ impacts, labels }) =>
-              hits.every(
-                ({ id, targetId, amount }) =>
-                  impacts.some((impact) => impact.id === id && impact.targetId === targetId) && labels.includes(`${id}:${amount}`)
-              )
-            )
+          .poll(
+            async () =>
+              (await read()).some(({ impacts, labels }) =>
+                hits.every(
+                  ({ id, targetId, amount }) =>
+                    impacts.some((impact) => impact.id === id && impact.targetId === targetId) && labels.includes(`${id}:${amount}`)
+                )
+              ),
+            { message: `${client} browser renders both authoritative impacts and damage labels` }
           )
           .toBe(true)
-        await expect.poll(async () => (await read()).find(({ impacts }) => impacts.some(({ frame }) => frame === 5))).toBeDefined()
       }
       await expect
         .poll(async () =>
@@ -227,9 +271,6 @@ for (const rtt of [0, 150]) {
       await expect(host(observer)).toHaveAttribute('data-combat-fire-impact', '[]')
       await expect(host(page)).not.toHaveAttribute('data-staff-fire-impact')
       const [local, remote] = await Promise.all([localFrames(), remoteFrames()])
-      const path = testInfo.outputPath('fire-burst-timeline.json')
-      await writeFile(path, JSON.stringify({ hits, local, remote }) + '\n')
-      await testInfo.attach('fire-burst-timeline', { path, contentType: 'application/json' })
       for (const trace of [local, remote]) {
         const positionCounts = hits.map(({ id }) => {
           let starts = 0
@@ -252,8 +293,12 @@ for (const rtt of [0, 150]) {
         expect(downstream.some(({ delay }) => delay >= rtt / 2 - 1)).toBe(true)
       }
     } finally {
-      await observer.close()
-      await fixture.close()
+      try {
+        await attachTimeline(testInfo, 'fire-burst-timeline', [localFrames, remoteFrames], fixture, latency)
+      } finally {
+        await observer.close()
+        await fixture.close()
+      }
     }
   })
 }

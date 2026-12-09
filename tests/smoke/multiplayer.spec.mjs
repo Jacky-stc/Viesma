@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { Buffer } from 'node:buffer'
 import console from 'node:console'
+import { writeFile } from 'node:fs/promises'
 import { performance } from 'node:perf_hooks'
 import process from 'node:process'
 import { clearTimeout, setTimeout } from 'node:timers'
@@ -1170,7 +1171,7 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
   page,
   browser,
   baseURL,
-}) => {
+}, testInfo) => {
   test.slow()
   const allowCommit = Promise.withResolvers()
   const rewards = []
@@ -1181,6 +1182,8 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
   })
   const observer = await browser.newPage({ baseURL, viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true })
   const observerPackets = []
+  const rejections = []
+  let phase = 'joining'
   let ownerSocket
   let rewardPacket
   try {
@@ -1205,7 +1208,9 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
         })
       }
     )
-    const travel = await routeFixtureTravel(page, fixture)
+    const travel = await routeFixtureTravel(page, fixture, undefined, undefined, (rejection) => {
+      rejections.push({ ...rejection, phase, backlogEpisodes: fixture.backlogEpisodes() })
+    })
     const { seat, authority, hud } = await joinProgression(page, fixture)
     const other = await joinProgression(observer, fixture)
     expect(other.seat.roomId).toBe(seat.roomId)
@@ -1213,6 +1218,7 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
     const surface = page.getByLabel('平台測試場')
     const stage = page.locator('.playground-canvas')
     const feedback = page.getByRole('status', { name: '戰鬥獎勵' })
+    phase = 'combat and progression'
 
     fixture.setLootVitals(seat, { hp: 37 })
     await expect(hud).toContainText('HP 37 / 50')
@@ -1259,6 +1265,8 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
     await ap.getByRole('button', { name: '配置 AP' }).click()
     await expect(ap.getByRole('status')).toHaveText('能力點數已配置')
     await page.keyboard.press('k')
+    await expect(ap).toBeHidden()
+    await expect(surface).toBeFocused()
     await page.keyboard.press('i')
     const bag = page.getByRole('dialog', { name: '物品欄' })
     await bag.getByRole('button', { name: /^背包槽 3 · / }).click()
@@ -1285,6 +1293,7 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
     await expect(feedback).toHaveText('EXP +100 · 個人掉落 3 筆')
     await expect(stage).toHaveAttribute('data-ground-loot-sprites', '3')
     const previousRewardPacket = rewardPacket
+    phase = 'controlled reconnect'
     expect(fixture.drop(seat)).toBe(true)
     await expect(stage).toHaveAttribute('data-multiplayer-scene-revision', '2')
     const rebound = travel()
@@ -1299,6 +1308,7 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
 
     fixture.advanceWorldTicks(331)
     await expect.poll(async () => (await monsterProjection(page)).monsters[0]).toMatchObject({ generation: 3, state: 'patrol' })
+    phase = 'death and automatic Village transfer'
     expect(fixture.approachSlime(rebound)).toBe(true)
     await expect(hud).toContainText('已倒下，等待返回 Village')
     await expect(hud).toContainText('HP 0 / 70')
@@ -1311,8 +1321,28 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
     expect(rewards).toHaveLength(2)
   } finally {
     allowCommit.resolve()
-    await observer.close()
-    await fixture.close()
+    try {
+      const path = testInfo.outputPath('solo-fixture-admission.json')
+      await writeFile(
+        path,
+        JSON.stringify({
+          phase,
+          rejections,
+          backlogEpisodes: fixture.backlogEpisodes(),
+          backlogSamples: fixture.backlogSamples(),
+          pageClosed: page.isClosed(),
+        })
+      )
+      await testInfo.attach('solo-fixture-admission', { path, contentType: 'application/json' })
+    } finally {
+      phase = 'teardown'
+      try {
+        await page.unrouteAll({ behavior: 'wait' })
+      } finally {
+        await observer.close()
+        await fixture.close()
+      }
+    }
   }
 })
 

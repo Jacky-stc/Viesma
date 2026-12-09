@@ -15,6 +15,24 @@
 | `3f2c052` | 失敗，後續 `23762f2` 已驗證其後的整合程式碼 | [Run 45611110733](https://github.com/Jacky-stc/Viesma/actions/runs/45611110733) |
 | `2f737ae` | 成功，M4 本機紀錄引用的舊基線               | [Run 45460525502](https://github.com/Jacky-stc/Viesma/actions/runs/45460525502) |
 
+## VF.Staff.5 後續 smoke 穩定化 · 2026-12-09
+
+CI #33 的 `verify` 在提交 `c6fc8eb720d76871f3de86df74c296c6668d0a75` 失敗。日誌顯示 GitHub-hosted Azure runner、Ubuntu 26.04.1、映像 `ubuntu-26.04/20261129.15.1`、Node 24.22.3、pnpm 11.19.0、Chromium Headless Shell 159.0.8154.6（v1255）。版本庫使用預設 headless 與 `--enable-unsafe-swiftshader`，日誌未記錄實際 GPU 型號或渲染器。多人階段為 1 worker，其餘為 2 workers。合計 27 通過、2 失敗、1 略過，該輪未上傳 Playwright 附件。 [GitHub Actions job](https://github.com/Jacky-stc/Viesma/actions/runs/48279435441/job/148217723701)
+
+- **Solo combat loop**：堆疊位於 `!response.ok()` 分支。Playwright 1.65.1 的 `fulfill({ response })` 會延後以 response UID 查找 body，當時該 body 已不可用。原日誌缺 HTTP 狀態、回應內容及當時階段，因此無法區分積欠、滿房、重連或關閉競態，也無法確定 disposal 是否發生於 teardown。測試 helper 立即讀取 body 並以原 status、headers、body 轉送，意外錯誤仍向上傳遞。Solo 案例收集已遮蔽識別資料的拒絕診斷，結束時先等待路由處理，再關閉夾具。
+- **150 ms RTT Fire Burst**：F5 斷言失敗前，同一側的雙目標爆炸與傷害標籤檢查已通過。日誌沒有頁面標識或時間線，無法確定當時是哪一側，也無法回溯 rAF 間隔、可見性或消失時機。F5 只涵蓋視覺年齡第 11 至未滿 15 tick（約 133 ms），rAF 長間隔可直接跨過這段區間。確定性測試覆蓋六幀邊界、F5 起訖、跨幀跳進及準時釋放。瀏覽器 smoke 仍逐側驗證權威雙目標回饋、施法姿勢、每筆效果只啟動一次、位置跟隨與清理。兩側畫面與 rAF 時間線、可見性、傷害事件、延遲取樣和伺服器積欠計數在清理前保存，CI 失敗時上傳。
+- 這批變更限於測試、診斷與證據。舊失敗缺少 `WORLD_TICK_BACKLOG` 的佐證。後續 Windows 雙 worker 壓力測試另捕捉兩筆 `525 WORLD_TICK_BACKLOG` 入房拒絕，以及夾具 backlog 取樣。這符合 [TD.Runtime.01](VF.Staff.5.md#tdruntime01--intermittent-tick-wake-up-stall) 的恢復調查條件，仍無法確認和歷史喚醒長停頓的底層原因相同。
+
+本機複驗使用 Windows 11 build 26200、i7-1355U、Node 24.22.3、pnpm 11.19.0、Playwright 1.65.1、Chromium 159.0.8154.6，確認 WebGL 為 ANGLE Vulkan SwiftShader。以隔離 HTTP 503／`525 WORLD_TICK_BACKLOG` 測試確認狀態、標頭及回應內容原樣轉送，診斷遮蔽房間及 session 識別值。原始 solo 在較舊的本機 Node 24.18.0 下 4／5 通過，另一次等候背包操作逾時，因此補上 AP 對話框已關閉及遊戲區已恢復焦點的同步。
+
+修正後單 worker、無自動重試，solo 與 150 ms RTT 各 5／5 通過。Solo 無 HTTP 拒絕，其中一輪有 1 tick 積欠。五輪 Fire Burst 兩側都取樣到 F0、F2、F3、F4、F5，效果顯示期間 rAF 最長間隔為 100.1 ms。雙 worker 壓力組 2／6 通過，兩輪一般延遲均通過，四輪 150 ms RTT 和延後事件案例都在施法前失敗。成功的雙 worker 樣本觀察到 local 略過 F1、F2、F3，remote 略過 F1、F4，最長 rAF 間隔分別達 316.7 和 166.7 ms。這些取樣支持將確定性幀時序與瀏覽器效果生命週期分開驗證。
+
+第一次完整 `pnpm run test:smoke` 為 28 通過、1 失敗、1 略過。兩個原始 CI 失敗案例均通過；本機預設 6 workers 的剩餘階段，延後事件案例在遠端入房時逾時，伺服器另記 `525 WORLD_TICK_BACKLOG`。單獨以 1 worker 執行一般延遲與延後事件，2／2 通過。延後事件 smoke 將兩個頁面導覽移至開始入房前，避免第二頁導覽與已運作的 fixture world 重疊。
+
+以 CI 的 2 workers 重跑全部剩餘 smoke 為 16 通過、2 失敗、1 略過。延後事件案例再次在入房時逾時。150 ms RTT 案例兩側收到事件 3、4（權威 tick 510），效果各出現一次並清除。本機觀測 F0、F2、F3、F5；遠端觀測 F0、F2、F3、F4，F4 與清除之間最長 rAF 間隔 183.3 ms，取樣時遠端可見。兩側效果位置在採樣中都未變，案例因此未通過保留的目標跟隨斷言。這次遠端 F5 漏採樣有直接時間線，原 Ubuntu CI 的失敗頁面仍無法回溯。
+
+調整頁面導覽順序後重跑完整 smoke 為 27 通過、2 失敗、1 略過，多人階段 11／11 通過。延後事件案例再次遇到入房逾時及 `525 WORLD_TICK_BACKLOG`，同輪夾具記到 49 ticks 積欠。150 ms RTT 案例扣除權威 MP 後收到 0 筆預期的兩目標命中，因此未到效果驗證。兩輪完整 smoke 都略過須單獨啟用的 20 人瀏覽器效能案。這批本機證據保存在 `%TEMP%/viesma-ci-48279435441` 與 Playwright output 目錄。Ubuntu CI 仍須驗證，M5.6 尚未開始。
+
 ## M1.4 觸控取消與旋轉
 
 [M1.4 驗證證據](M1.md#m14)

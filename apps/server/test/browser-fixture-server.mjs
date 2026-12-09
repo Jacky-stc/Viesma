@@ -133,6 +133,7 @@ export async function startBrowserFixtureServer({
         : data.tiledMaps
   let latestTick = 0
   let backlogEpisodes = 0
+  const backlogSamples = []
   let tickCosts
   let wakeScheduled
   let clockOffset = 0
@@ -172,8 +173,9 @@ export async function startBrowserFixtureServer({
         },
       }),
     }),
-    onBacklog() {
+    onBacklog(backlogTicks) {
       backlogEpisodes++
+      if (backlogSamples.length < 32) backlogSamples.push({ time: performance.now(), tick: latestTick, backlogTicks })
     },
     schedule(wake, milliseconds) {
       wakeScheduled = wake
@@ -326,6 +328,7 @@ export async function startBrowserFixtureServer({
   return {
     address,
     backlogEpisodes: () => backlogEpisodes,
+    backlogSamples: () => backlogSamples.slice(),
     async reserve(options) {
       const seat = await matchMaker.joinOrCreate(mapRoomName, options)
       return { ...seat, publicAddress: address }

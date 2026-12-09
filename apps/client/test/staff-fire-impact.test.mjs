@@ -143,8 +143,24 @@ test('moves each impact with its original target and leaves the damage number at
       { id: 18, targetId: 'b', x: 140, y: 120, frame: 0 },
     ])
     expect(damageLayer.children).toHaveLength(0)
+    view.draw(52, monsters)
+    expect(view.diagnostics()).toMatchObject([
+      { id: 17, frame: 5 },
+      { id: 18, frame: 4 },
+    ])
     view.draw(53, monsters)
     expect(view.diagnostics()).toMatchObject([{ id: 18, frame: 5 }])
+    view.draw(56.99, monsters)
+    expect(view.diagnostics()).toMatchObject([{ id: 18, frame: 5 }])
+    view.draw(57, monsters)
+    expect(view.diagnostics()).toEqual([])
+
+    // A callback gap can cover the entire final frame. Expiry still happens on time.
+    view.spawnHit({ id: 19, targetId: 'b', generation: 1, x: 140, y: 120 }, 60)
+    view.draw(70, monsters)
+    expect(view.diagnostics()).toMatchObject([{ id: 19, frame: 4 }])
+    view.draw(75, monsters)
+    expect(view.diagnostics()).toEqual([])
   } finally {
     view.destroy()
     assets.destroy()
