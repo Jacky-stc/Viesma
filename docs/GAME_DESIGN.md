@@ -128,6 +128,7 @@ Level-up／AP／換裝使 MaxHP／MaxMP 改變時，只 clamp 現有 HP／MP 到
 ### 4.1 Player basic attack
 
 - Cooldown 18 ticks（600ms）；windup 4 ticks、active 1 tick、recovery 9 ticks，總 action 14 ticks。由 server 在取用有效輸入時接受，於 T + 4 結算、T + 14 結束，T + 18 才可再次接受新邊緣。攻擊控制器不保留未獲接受的邊緣。
+- 以接受 tick T 為起點，區間包含左端、排除右端。遊戲畫面的 One-hand Slash 02 在 `[T, T+4)` 取 F0、`[T+4, T+7)` 取 F1、`[T+7, T+14)` 取 F2。F1 延續到前兩個 recovery ticks，命中只在 T+4 結算。
 - Active tick 使用 server 當時 player transform，前方 48 × 40 world-unit rectangle；以 player 中心為高度中心，沿 facing 從中心向前延伸。禁止穿過 solid wall 命中；用中心到 target 中心的 obstruction test。
 - M4.2 的怪物命中點位於底部錨點上方 12 world units。命中點在矩形邊界上也算命中。遮擋測試使用兩個戰鬥中心之間的直線，穿入 solid 內部才阻擋，沿邊、擦角或穿過 one-way 不阻擋。
 - 最多命中 3 個不同 monsters，候選依 `monsterId` 排序；同 `attackId + monsterId` 只命中一次。MVP 不做 lag compensation／回溯 client timestamp。
@@ -141,7 +142,17 @@ Level-up／AP／換裝使 MaxHP／MaxMP 改變時，只 clamp 現有 HP／MP 到
 - 同一角色有 30 ticks global hurt invulnerability，避免多人怪物同 tick 多重傷害；不阻止其他角色受傷。
 - Monster attack windup 9 ticks、active 1 tick、recovery 8 ticks、cooldown 30 ticks；在 active tick 重新檢查 alive、範圍、遮擋與 spawn protection。
 - Physical damage 使用 `max(1, MonsterATK - PhysicalDefense)`；magic 使用 `max(1, MonsterATK - MagicDefense)`。Monster 無 critical。
-- Player HP／MP、cooldown、invulnerability 皆由 authority 管理。Hit 不會消耗 MP。Consumable cooldown 30 ticks，HP／MP 共用；當數值已滿或角色死亡時拒絕，不消耗物品。
+- Player HP／MP、cooldown、invulnerability 皆由 authority 管理。普攻與受擊不消耗 MP。Consumable cooldown 30 ticks，HP／MP 共用；當數值已滿或角色死亡時拒絕，不消耗物品。
+
+### 4.3 Fire Burst
+
+- `mvp-3` 平衡允許所有可戰鬥角色暫用 `fire-burst`，沿用普攻允許地面及空中出手的規則。多人模式的 Village、死亡、受傷及進行中的攻擊或施法會拒絕施法。鍵盤為 L，橫向觸控為 Fire Burst。L 和普攻同一輸入幀送出時優先普攻。
+- 伺服器在接受 tick T 扣除 1 MP 並鎖定朝向。MP 不足、無效或重複輸入不扣除。揮空仍消耗 1 MP，接受後被傷害或死亡中斷時不退還。MP 藥水沿用既有回復。
+- 單機互動操作可在 Village 與野外練習施法姿勢和杖端火焰，每次扣除 1 點單機 MP。
+- 動作使用同一 attack clock。F0 為 `[T,T+4)`，F1 為 `[T+4,T+7)`，F2 為 `[T+7,T+14)`。只在 T+4 命中，T+14 收招。普攻與 Fire Burst 共用從接受起算的 18 ticks cooldown，T+18 可接受新招。
+- Fire Burst 暫時以 Thorn Staff 呈現，正式裝備整合前維持所有符合施法條件的角色可用。F0 與 F1 顯示杖端火焰，命中才會出現 Fire Impact 與權威傷害浮字。
+- 命中 tick 使用施法者及同房存活怪物當下的戰鬥中心。有效區為鎖定朝向前方 0–240 WU、垂直 ±40 WU，含邊界。沿用 solid 直線遮擋及遭遇資格。依平方距離由近到遠選最多三隻，同距離依 `monsterId`。
+- 基礎威力 30 加入既有公式，`RawDamage = max(1, AttackPower + 30 - MonsterDefense)`。沿用暴擊倍率、有效傷害、貢獻、死亡及 EXP／loot。Fire Burst 無投射物與擊退。
 
 ## 5. Monster archetypes 與生命週期
 
@@ -167,6 +178,8 @@ Spawn level `L` 套用：`MaxHP = round(BaseHP × (1 + 0.18×(L-1)))`、`ATK = B
 M4.1 使用怪物錨點與角色腳底中心的平方距離判斷範圍，邊界含等號。新目標須在 aggro 半徑內，已追蹤的目標可保留到 lose-target 半徑。新目標若從巡邏區任何位置都無法進入攻擊距離，或已在出生 leash 外，略過該目標。追蹤中的角色離開可達區時，怪物可走到限制位置後進入 Return。怪物在巡邏區內先沿 X 再沿 Y 掃掠，Ground 的 Y 固定在出生樓面，Bat 在出生高度往返巡邏，追逐時可改變高度。
 
 Monster attack cooldown 從前搖開始計算。前搖鎖定角色及該次生命，目標離開房間或失去資格時解除該次鎖定。有效 tick 再確認同房、生命、reach、中心直線遮擋、安全區、出生保護及受傷免疫。M4.2 在怪物 HP 首次歸零時終止其 AI 與命中資格，保留怪物和 encounter ID 供 M4.3 接入 death claim。和 Return 重置同 tick 或更早接受的 swing 對新 encounter 無效。
+
+普攻與 Fire Burst 的非致死命中都造成 6 ticks 硬直。截止取原截止與命中 tick + 6 的較大值，截止 tick 恢復 AI。硬直期間暫停巡邏、追逐和起手，取消未結算的前搖或同 tick 打擊，已結算的怪物攻擊保留原收招時間。地面怪物維持樓面約束及 solid 垂直掃掠，離開樓面上方時繼續落下。飛行怪物維持命中時高度。兩者仍可受傷與死亡，死亡、重生與 encounter 重置會清除硬直。
 
 ## 6. Party
 

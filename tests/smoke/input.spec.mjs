@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { installAtlasAudit, readAtlasAudit } from './atlas-audit.mjs'
 import { installFrameClock, waitForBrowserFrame } from './frame-clock.mjs'
 
 const hud = (page) => page.getByLabel('Beginner 狀態')
@@ -14,6 +15,28 @@ async function drawUntilPortal(page, draw) {
   }
   throw new Error('Player did not reach a portal within 200 movement ticks')
 }
+
+test('L renders V1 Staff Cast in the default interactive Village and spends one local MP', async ({ page }) => {
+  const atlases = { '894x796': 'cast', '325x76': 'staff', '512x128': 'flame' }
+  await installAtlasAudit(page, atlases)
+  const draw = await installFrameClock(page)
+  await page.goto('/')
+  await expect(canvas(page)).toBeVisible()
+  await draw(0)
+  await expect(currentMap(page)).toHaveText('Village')
+  await expect(hud(page)).toContainText('MP 30 / 30')
+  await canvas(page).click()
+  await expect.poll(async () => (await readAtlasAudit(page)).bitmaps).toEqual(expect.arrayContaining(Object.values(atlases)))
+  await page.keyboard.press('KeyL')
+  await draw(2)
+  await expect(hud(page)).toContainText('攻擊')
+  await expect(hud(page)).toContainText('MP 29 / 30')
+  await expect.poll(async () => (await readAtlasAudit(page)).textures).toEqual(expect.arrayContaining(Object.values(atlases)))
+  await page.keyboard.press('KeyL')
+  await draw(16)
+  await expect(hud(page)).toContainText('待機')
+  await expect(hud(page)).toContainText('MP 29 / 30')
+})
 
 test('desktop keyboard moves and jumps only with game focus, and clears held keys on interruption', async ({ page }) => {
   const draw = await installFrameClock(page)
@@ -203,7 +226,7 @@ test.describe('667 × 375 landscape touch input', () => {
     await draw(0)
     await expect(hud(page)).toContainText('互動操作 · 待機 · 朝右')
     const group = page.getByRole('group', { name: '觸控操作' })
-    await expect(group.getByRole('button')).toHaveCount(9)
+    await expect(group.getByRole('button')).toHaveCount(10)
     const session = await context.newCDPSession(page)
     const touch = (type, touchPoints = []) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
     async function point(name, id, viewport = { width: 667, height: 375 }) {

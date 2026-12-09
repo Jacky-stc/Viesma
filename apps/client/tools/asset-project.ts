@@ -34,12 +34,16 @@ const productionCharacterAtlasIds = new Set([
   'beginner-face-01-atlas',
   'beginner-back-hair-red-01-atlas',
   'beginner-front-hair-red-01-atlas',
+  'beginner-staff-cast-01-atlas',
+  'thorn-staff-01-atlas',
+  'staff-flame-01-atlas',
+  'fire-impact-01-atlas',
 ])
 
 export function loadProjectAssets(development = false, experimental = development) {
   const experimentalAtlases = experimental
     ? [terrainManifest, organicTerrainManifest, ...characterManifests].map((file) => readJson(readFileSync(file), file.pathname))
-    : [characterManifest, modularCharacterManifest].map((file) => {
+    : [characterManifest, modularCharacterManifest, staffManifest].map((file) => {
         const manifest = JSON.parse(readFileSync(file, 'utf8')) as {
           schemaVersion: number
           atlases: { id: string }[]

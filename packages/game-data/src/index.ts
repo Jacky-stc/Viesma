@@ -8,10 +8,13 @@ export { initialPhysicsBalance, loadPlayerMovementBalance, type PlayerMovementBa
 export { loadGameData } from './load.js'
 export { initialMonsterAiBalance, loadMonsterAiBalance } from './monster-ai.js'
 export {
+  basicAttackDurationTicks,
   deriveCombatStats,
+  fireBurstDurationTicks,
   getBeginnerCombatStats,
   getStarterWeaponModifiers,
   initialBaseAttributes,
+  initialFireBurstBalance,
   initialPlayerAttackBalance,
   maxBasisPoints,
   starterInventory,

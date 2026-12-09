@@ -80,7 +80,7 @@ test('moves each impact with its original target and leaves the damage number at
   try {
     view.prepare()
     await vi.waitFor(() => expect(assets.textureAt(sprite.id, 'impact', 0)).toBeDefined())
-    view.spawn(targets(), 10)
+    view.spawnPreview(targets(), 10)
     view.draw(10, monsters)
     const [first, second] = view.root.children
     const [number, secondNumber] = damageLayer.children
@@ -126,14 +126,25 @@ test('moves each impact with its original target and leaves the damage number at
     expect(monsters.get('b').hp).toBe(37)
     expect(combat.receivedCount()).toBe(0)
 
-    view.spawn(targets(), 35)
+    view.spawnPreview(targets(), 35)
     view.draw(35, monsters)
     view.clear()
     expect(view.root.children).toHaveLength(0)
     expect(damageLayer.children).toHaveLength(0)
     expect(destroySource).not.toHaveBeenCalled()
     expect(load).toHaveBeenCalledOnce()
-    view.spawn(targets(), 38)
+    view.spawnHit({ id: 17, targetId: 'a', generation: 1, x: 250, y: 200 }, 38)
+    view.draw(38, monsters)
+    expect(view.diagnostics()).toEqual([{ id: 17, targetId: 'a', x: 250, y: 188, frame: 0 }])
+    view.spawnHit({ id: 18, targetId: 'b', generation: 1, x: 200, y: 197 }, 42)
+    view.draw(42, monsters)
+    expect(view.diagnostics()).toEqual([
+      { id: 17, targetId: 'a', x: 250, y: 188, frame: 2 },
+      { id: 18, targetId: 'b', x: 140, y: 120, frame: 0 },
+    ])
+    expect(damageLayer.children).toHaveLength(0)
+    view.draw(53, monsters)
+    expect(view.diagnostics()).toMatchObject([{ id: 18, frame: 5 }])
   } finally {
     view.destroy()
     assets.destroy()

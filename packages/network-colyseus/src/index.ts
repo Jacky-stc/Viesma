@@ -1,6 +1,8 @@
 import { schema, t } from '@colyseus/schema'
 import { isNonNegativeSafeInteger, type MapState, type SimulationTick } from '@viesma/domain'
-import type { PublicMapRoom, PublicMonster, PublicPlayer, PublicRoomHeader } from '@viesma/protocol'
+import { isPlayerAttackKind, type PublicMapRoom, type PublicMonster, type PublicPlayer, type PublicRoomHeader } from '@viesma/protocol'
+
+const noAttackTick = -1
 
 const PlayerSchema = schema(
   {
@@ -14,6 +16,8 @@ const PlayerSchema = schema(
     mapEpoch: t.float64(),
     lifeStartedTick: t.float64(),
     spawnProtected: t.boolean(),
+    attackStartedTick: t.float64(),
+    attackKind: t.string(),
   },
   'ViesmaPlayer'
 )
@@ -52,8 +56,9 @@ export function updateMapRoomSchema(state: MapRoomState, { players, monsters, ..
   for (const player of players) {
     present.add(player.characterId)
     const current = state.players.get(player.characterId)
-    if (current) current.assign(player)
-    else state.players.set(player.characterId, new PlayerSchema(player))
+    const fields = { ...player, attackStartedTick: player.attackStartedTick ?? noAttackTick, attackKind: player.attackKind ?? '' }
+    if (current) current.assign(fields)
+    else state.players.set(player.characterId, new PlayerSchema(fields))
   }
   for (const id of state.players.keys()) {
     if (!present.has(id)) state.players.delete(id)
@@ -74,7 +79,20 @@ export function updateMapRoomSchema(state: MapRoomState, { players, monsters, ..
 export function readPublicPlayers(state: MapRoomState): PublicPlayer[] {
   const players: PublicPlayer[] = []
   for (const [id, player] of state.players) {
-    const { characterId, x, y, state: action, facing, hp, maxHp, mapEpoch, lifeStartedTick, spawnProtected } = player
+    const {
+      characterId,
+      x,
+      y,
+      state: action,
+      facing,
+      hp,
+      maxHp,
+      mapEpoch,
+      lifeStartedTick,
+      spawnProtected,
+      attackStartedTick,
+      attackKind,
+    } = player
     if (
       id !== characterId ||
       !isNonNegativeSafeInteger(mapEpoch) ||
@@ -88,6 +106,12 @@ export function readPublicPlayers(state: MapRoomState): PublicPlayer[] {
       hp < 0 ||
       hp > maxHp ||
       typeof spawnProtected !== 'boolean' ||
+      (action === 'attack'
+        ? !isNonNegativeSafeInteger(attackStartedTick) ||
+          attackStartedTick < lifeStartedTick ||
+          attackStartedTick > state.serverTick ||
+          !isPlayerAttackKind(attackKind)
+        : attackStartedTick !== noAttackTick || attackKind !== '') ||
       (facing !== 'left' && facing !== 'right')
     )
       continue
@@ -99,7 +123,20 @@ export function readPublicPlayers(state: MapRoomState): PublicPlayer[] {
       case 'attack':
       case 'hurt':
       case 'death':
-        players.push({ characterId, x, y, state: action, facing, hp, maxHp, mapEpoch, lifeStartedTick, spawnProtected })
+        players.push({
+          characterId,
+          x,
+          y,
+          state: action,
+          facing,
+          hp,
+          maxHp,
+          mapEpoch,
+          lifeStartedTick,
+          spawnProtected,
+          attackStartedTick: action === 'attack' ? attackStartedTick : null,
+          attackKind: isPlayerAttackKind(attackKind) ? attackKind : null,
+        })
     }
   }
   return players

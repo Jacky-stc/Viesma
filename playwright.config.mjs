@@ -3,6 +3,7 @@ import process from 'node:process'
 
 const clientUrl = 'http://127.0.0.1:4173'
 const healthUrl = `http://127.0.0.1:${Number(process.env.VIESMA_SERVER_PORT ?? 2567)}/__healthcheck`
+const hardware = process.env.VIESMA_SMOKE_HARDWARE === '1'
 
 export default defineConfig({
   testDir: './tests/smoke',
@@ -10,7 +11,10 @@ export default defineConfig({
   use: {
     browserName: 'chromium',
     baseURL: clientUrl,
-    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
+    ...(hardware && { channel: 'chromium' }),
+    launchOptions: {
+      args: hardware ? ['--enable-gpu', '--use-angle=d3d11', '--disable-software-rasterizer'] : ['--enable-unsafe-swiftshader'],
+    },
   },
   webServer: [
     { command: 'pnpm --filter @viesma/client run preview', url: clientUrl },

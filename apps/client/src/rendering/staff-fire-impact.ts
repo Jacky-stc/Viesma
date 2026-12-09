@@ -1,5 +1,6 @@
 import type { WorldPoint } from '@viesma/domain'
 import { initialPlayerAttackBalance, type NormalizedMap } from '@viesma/game-data'
+import type { CombatDamage } from '@viesma/protocol'
 import { createSolidObstructionTest, ticksPerSecond } from '@viesma/simulation'
 import { Container, Sprite, type Text } from 'pixi.js'
 import { damageDisplayMilliseconds } from '../multiplayer/combat-presentation'
@@ -9,17 +10,18 @@ import type { MonsterVisualFrame } from './assets/sprite-views'
 import { createDamageNumber, drawDamageNumber } from './damage-number-view'
 import { facingScale, type PlayerVisualFrame } from './player-view'
 
-export const staffFireImpactPreview = {
-  spriteId: 'fire-impact-01',
+const staffFireImpactPreview = {
   reach: 240,
   height: 80,
   maxTargets: 3,
   amount: 100,
-  frameDurationsTicks: [1, 1, 3, 3, 3, 4],
 } as const
 
+export const staffFireImpactSpriteId = 'fire-impact-01'
+const impactFrameDurations = [1, 1, 3, 3, 3, 4] as const
 const impactClip = 'impact'
-type PreviewMonsters = ReadonlyMap<string, Pick<MonsterVisualFrame, 'position' | 'state' | 'generation'>>
+type ImpactMonsters = ReadonlyMap<string, Pick<MonsterVisualFrame, 'position' | 'state' | 'generation'>>
+type ImpactTarget = WorldPoint & { readonly targetId: string; readonly generation: number | undefined; readonly id?: number }
 
 function impactCenter({ x, y }: WorldPoint): WorldPoint {
   return { x, y: y - initialPlayerAttackBalance.monsterCenterAboveAnchorWorldUnits }
@@ -28,7 +30,7 @@ function impactCenter({ x, y }: WorldPoint): WorldPoint {
 export function selectStaffImpactTargets(
   center: WorldPoint,
   facing: PlayerVisualFrame['facing'],
-  monsters: PreviewMonsters | undefined,
+  monsters: ImpactMonsters | undefined,
   colliders: NormalizedMap['colliders']
 ) {
   if (!monsters?.size) return []
@@ -50,19 +52,22 @@ export function selectStaffImpactTargets(
 
 export function staffImpactFrameAt(elapsedTicks: number) {
   let end = 0
-  return staffFireImpactPreview.frameDurationsTicks.findIndex((duration) => {
+  let frame = 0
+  for (const duration of impactFrameDurations) {
     end += duration
-    return elapsedTicks + 1e-9 < end
-  })
+    if (elapsedTicks + 1e-9 < end) return frame
+    frame++
+  }
+  return -1
 }
 
-export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset, damageLayer: Container) {
+export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset, previewDamageLayer?: Container) {
   const root = new Container()
   const active: {
-    readonly target: ReturnType<typeof selectStaffImpactTargets>[number]
+    readonly target: ImpactTarget
     readonly startedTick: number
     sprite: Sprite | undefined
-    readonly number: Text
+    readonly number: Text | undefined
     frame: number | null
     attached: boolean
   }[] = []
@@ -70,9 +75,16 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
   function clear() {
     for (const { sprite, number } of active) {
       sprite?.destroy()
-      number.destroy()
+      number?.destroy()
     }
     active.length = 0
+  }
+
+  function spawn(target: ImpactTarget, tick: number, number?: Text) {
+    const sprite = new Sprite({ anchor: 0.5, visible: false })
+    sprite.position.set(target.x, target.y)
+    root.addChild(sprite)
+    active.push({ target, startedTick: tick, sprite, number, frame: null, attached: true })
   }
 
   return {
@@ -80,28 +92,23 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
     prepare() {
       assets.prepare(asset.id, true)
     },
-    spawn(targets: ReturnType<typeof selectStaffImpactTargets>, tick: number) {
+    spawnHit(hit: Extract<CombatDamage, { kind: 'monster' }>, tick: number) {
+      const { id, targetId, generation } = hit
+      spawn({ id, targetId, generation, ...impactCenter(hit) }, tick)
+    },
+    spawnPreview(targets: ReturnType<typeof selectStaffImpactTargets>, tick: number) {
+      if (!previewDamageLayer) return
       for (const target of targets) {
-        const sprite = new Sprite({ anchor: 0.5, visible: false })
-        sprite.position.set(target.x, target.y)
-        root.addChild(sprite)
         const number = createDamageNumber(staffFireImpactPreview.amount, false, true)
-        damageLayer.addChild(number)
-        active.push({ target, startedTick: tick, sprite, number, frame: null, attached: true })
+        previewDamageLayer.addChild(number)
+        spawn(target, tick, number)
       }
     },
-    draw(tick: number, monsters: PreviewMonsters | undefined) {
+    draw(tick: number, monsters: ImpactMonsters | undefined) {
       for (let i = active.length - 1; i >= 0; i--) {
         const impact = active[i]
         if (!impact) continue
         const elapsed = Math.max(0, tick - impact.startedTick)
-        const progress = (elapsed * 1000) / (ticksPerSecond * damageDisplayMilliseconds)
-        if (progress + 1e-9 >= 1) {
-          impact.sprite?.destroy()
-          impact.number.destroy()
-          active.splice(i, 1)
-          continue
-        }
         const { sprite } = impact
         if (sprite) {
           const nextFrame = staffImpactFrameAt(elapsed)
@@ -113,23 +120,30 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
             if (impact.attached) {
               const monster = monsters?.get(impact.target.targetId)
               if (monster && monster.generation === impact.target.generation && monster.state !== 'respawnWait') {
-                const { x, y } = impactCenter(monster.position)
-                sprite.position.set(x, y)
+                const { x, y } = monster.position
+                sprite.position.set(x, y - initialPlayerAttackBalance.monsterCenterAboveAnchorWorldUnits)
               } else {
                 impact.attached = false
               }
             }
-            const texture = assets.textureAt(asset.id, impactClip, nextFrame)
-            impact.frame = texture ? nextFrame : null
-            sprite.visible = texture !== undefined
-            if (texture && sprite.texture !== texture) {
-              sprite.texture = texture
-              sprite.width = asset.renderWidth
-              sprite.height = asset.renderHeight
+            if (impact.frame !== nextFrame) {
+              const texture = assets.textureAt(asset.id, impactClip, nextFrame)
+              impact.frame = texture ? nextFrame : null
+              if (texture) {
+                sprite.texture = texture
+                sprite.width = asset.renderWidth
+                sprite.height = asset.renderHeight
+                sprite.visible = true
+              }
             }
           }
         }
-        drawDamageNumber(impact.number, impact.target.x, impact.target.y, progress)
+        const progress = (elapsed * 1000) / (ticksPerSecond * damageDisplayMilliseconds)
+        if (impact.number && progress + 1e-9 < 1) drawDamageNumber(impact.number, impact.target.x, impact.target.y, progress)
+        else if (!impact.sprite) {
+          impact.number?.destroy()
+          active.splice(i, 1)
+        }
       }
     },
     diagnostics: () =>
@@ -138,7 +152,8 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
         x: sprite?.x ?? target.x,
         y: sprite?.y ?? target.y,
         frame,
-        damage: number.text,
+        ...(target.id !== undefined && { id: target.id }),
+        ...(number && { damage: number.text }),
       })),
     clear,
     destroy() {

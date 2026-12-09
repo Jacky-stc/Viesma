@@ -72,6 +72,7 @@ export async function joinSmokePeer(baseURL) {
 export async function startBrowserFixtureServer({
   combatScenario = false,
   extraAttackTarget = false,
+  fireBurstLoad = false,
   movementScenario = false,
   progressionScenario = false,
   inventoryScenario = false,
@@ -102,27 +103,36 @@ export async function startBrowserFixtureServer({
           }
         : original
   const version = joinVersion(original)
-  const tiledMaps = combatScenario
-    ? data.tiledMaps.map((map) =>
-        map.id !== 'm1'
-          ? map
-          : {
-              ...map,
-              // 保留相同地形。角色出生在 Slime 射程外及玩家 hitbox 內，走近才會受傷。
-              spawns: map.spawns.map((spawn) => (spawn.id === 'spawn_from_village' ? { ...spawn, position: { x: 411, y: 848 } } : spawn)),
-              monsterSpawns: map.monsterSpawns.map((spawn) => {
-                if (spawn.id === 'spawn_slime_1') return { ...spawn, patrolMinX: 464, patrolMaxX: 466 }
-                if (extraAttackTarget && spawn.id === 'spawn_mushroom_1') {
-                  return { ...spawn, position: { x: 470, y: 896 }, floorId: 'forest_entrance_ground', patrolMinX: 469, patrolMaxX: 471 }
-                }
-                return spawn
-              }),
-            }
-      )
-    : movementScenario
-      ? movementSmokeData(data).tiledMaps
-      : data.tiledMaps
+  const tiledMaps =
+    combatScenario || fireBurstLoad
+      ? data.tiledMaps.map((map) =>
+          map.id !== 'm1'
+            ? map
+            : {
+                ...map,
+                // 保留相同地形。角色出生在 Slime 射程外及玩家 hitbox 內，走近才會受傷。
+                spawns: map.spawns.map((spawn) => (spawn.id === 'spawn_from_village' ? { ...spawn, position: { x: 411, y: 848 } } : spawn)),
+                monsterSpawns: map.monsterSpawns.map((spawn) => {
+                  if (fireBurstLoad) {
+                    const index = ['spawn_slime_1', 'spawn_slime_2', 'spawn_slime_3'].indexOf(spawn.id)
+                    if (index >= 0) {
+                      const x = 485 + index * 42
+                      return { ...spawn, position: { x, y: 896 }, floorId: 'forest_entrance_ground', patrolMinX: x - 5, patrolMaxX: x + 5 }
+                    }
+                  }
+                  if (spawn.id === 'spawn_slime_1') return { ...spawn, patrolMinX: 464, patrolMaxX: 466 }
+                  if (extraAttackTarget && spawn.id === 'spawn_mushroom_1') {
+                    return { ...spawn, position: { x: 470, y: 896 }, floorId: 'forest_entrance_ground', patrolMinX: 469, patrolMaxX: 471 }
+                  }
+                  return spawn
+                }),
+              }
+        )
+      : movementScenario
+        ? movementSmokeData(data).tiledMaps
+        : data.tiledMaps
   let latestTick = 0
+  let backlogEpisodes = 0
   let tickCosts
   let wakeScheduled
   let clockOffset = 0
@@ -134,7 +144,11 @@ export async function startBrowserFixtureServer({
   const clock = { nowMilliseconds: () => stagedNow ?? performance.now() + clockOffset }
   const monsters = soloLoopScenario
     ? data.monsters.map((monster) => (monster.id === 'slime' ? { ...monster, baseAttack: 42, attackReach: 36 } : monster))
-    : data.monsters
+    : fireBurstLoad
+      ? data.monsters.map((monster) =>
+          monster.id === 'slime' ? { ...monster, baseHp: fireBurstLoad === 'sustained' ? 500_000 : 1400 } : monster
+        )
+      : data.monsters
   const world = createWorldCoordinator({ ...data, tiledMaps, monsters }, version.mapContentHash, {
     clock,
     nextId: randomUUID,
@@ -158,7 +172,9 @@ export async function startBrowserFixtureServer({
         },
       }),
     }),
-    onBacklog() {},
+    onBacklog() {
+      backlogEpisodes++
+    },
     schedule(wake, milliseconds) {
       wakeScheduled = wake
       const timer = setInterval(() => {
@@ -229,7 +245,7 @@ export async function startBrowserFixtureServer({
     },
     createRoom(mapId, roomId, lifecycle) {
       const runtime = world.createRoom(mapId, roomId, lifecycle)
-      if (progressionScenario || inventoryScenario || groundLootScenario || soloLoopScenario || traceMovement)
+      if (progressionScenario || inventoryScenario || groundLootScenario || soloLoopScenario || traceMovement || fireBurstLoad)
         tracedRooms.set(roomId, runtime)
       if (traceMovement) {
         const freeze = runtime.freeze
@@ -275,7 +291,7 @@ export async function startBrowserFixtureServer({
           }
         }
         advance(frame, now)
-        if (extraAttackTarget && runtime === room) {
+        if ((extraAttackTarget || fireBurstLoad) && runtime === room) {
           attackPreviewDamage.push(...(runtime.combatDamageSince(frame.tick - 1)?.events ?? []))
         }
         latestTick = frame.tick
@@ -303,17 +319,18 @@ export async function startBrowserFixtureServer({
     const connection = matchMaker.getLocalRoomById(roomId)?.clients.getById(sessionId)
     const instance = tracedRooms.get(roomId)
     const binding = connection && instance?.binding(connection)
-    if ((!groundLootScenario && !soloLoopScenario) || !binding || !instance.player(binding.characterId))
+    if ((!groundLootScenario && !soloLoopScenario && !fireBurstLoad) || !binding || !instance.player(binding.characterId))
       throw new Error('Missing ground loot fixture player')
     return { instance, connection, binding }
   }
   return {
     address,
+    backlogEpisodes: () => backlogEpisodes,
     async reserve(options) {
       const seat = await matchMaker.joinOrCreate(mapRoomName, options)
       return { ...seat, publicAddress: address }
     },
-    async joinPreviewPeer(options) {
+    async joinPreviewPeer(options = version) {
       const seat = { ...(await matchMaker.joinOrCreate(mapRoomName, options)), publicAddress: address }
       const peer = await new Client(`http://${address}`).consumeSeatReservation(seat, MapRoomSchema)
       peer.reconnection.enabled = false
@@ -487,6 +504,7 @@ export async function startBrowserFixtureServer({
             moveX: 0,
             jumpPressed: false,
             attackPressed: true,
+            fireBurstPressed: false,
             damage: 999,
           })
         ),

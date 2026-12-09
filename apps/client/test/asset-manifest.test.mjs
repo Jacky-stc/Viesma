@@ -41,8 +41,8 @@ describe('registered assets', () => {
     })
     expect(appearances.selectWeapon(weapon.appearanceId)).toBeUndefined()
     const production = loadProjectAssets().catalog
-    expect(production.staffCast).toBeUndefined()
-    expect(indexSprites(production).has(weapon.appearanceId)).toBe(false)
+    expect(production.staffCast).toEqual(staffCast)
+    expect(indexSprites(production).get(weapon.appearanceId)).toEqual(indexSprites(preview).get(weapon.appearanceId))
     staffCastPose.frames[0].scale = 0.5
     expect(validate).toThrow(/one hand transform/)
     delete staffCastPose.frames[0].scale
@@ -94,7 +94,7 @@ describe('registered assets', () => {
     expect(validate).toThrow(/Unexpected attack frame draw order/)
   })
 
-  test('validates the six Fire Impact rectangles and serves one hashed development atlas', () => {
+  test('validates the six Fire Impact rectangles and shares one hashed atlas across builds', () => {
     const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
     const character = read('experimental-character.json')
     const staff = read('experimental-staff-cast-01.json')
@@ -116,7 +116,9 @@ describe('registered assets', () => {
     })
     expect(atlas.output).toBe(`game-assets/fire-impact-01-atlas.${impact.sha256.slice(0, 16)}.png`)
     expect(createHash('sha256').update(files.get(atlas.output)).digest('hex')).toBe(impact.sha256)
-    expect(indexSprites(loadProjectAssets().catalog).has('fire-impact-01')).toBe(false)
+    const production = loadProjectAssets()
+    expect(indexSprites(production.catalog).get('fire-impact-01')).toEqual({ atlas, sprite })
+    expect(production.files.get(atlas.output)).toEqual(files.get(atlas.output))
     impact.sprites[0].clips.impact.frames[5].x++
     expect(validate).toThrow()
   })
@@ -227,7 +229,7 @@ describe('registered assets', () => {
     const sprites = indexSprites(catalog)
 
     expect(catalog.schemaVersion).toBe(1)
-    expect(catalog.atlases).toHaveLength(8)
+    expect(catalog.atlases).toHaveLength(12)
 
     const requiredIds = [
       visualIds.beginnerBaseBody,
@@ -240,6 +242,9 @@ describe('registered assets', () => {
       'beginner-face-01',
       'beginner-back-hair-red-01',
       'beginner-front-hair-red-01',
+      'thorn-staff-01',
+      'staff-flame-01',
+      'fire-impact-01',
     ]
 
     for (const id of requiredIds) {
@@ -553,7 +558,13 @@ test('Vite skips unapproved public files and rejects additional emitted media', 
   const [result] = [await build({ ...config, plugins: [viesmaAssets()] })].flat()
   expect(result.output.some(({ fileName }) => fileName.endsWith('unapproved.png'))).toBe(false)
   expect(result.output.some(({ fileName }) => fileName.includes('beginner-v2'))).toBe(false)
-  expect(result.output.some(({ fileName }) => fileName.includes('fire-impact-01'))).toBe(false)
+  for (const id of ['beginner-staff-cast-01', 'thorn-staff-01', 'staff-flame-01', 'fire-impact-01']) {
+    expect(
+      result.output.filter(({ fileName }) => fileName.includes(`${id}-atlas.`)),
+      id
+    ).toHaveLength(1)
+  }
+  expect(result.output.some(({ fileName }) => fileName.includes('lavender'))).toBe(false)
   expect(result.output.some(({ fileName }) => fileName.includes('beginner-modular-body-atlas'))).toBe(true)
   await expect(
     build({

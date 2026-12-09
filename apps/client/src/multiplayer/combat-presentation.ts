@@ -28,6 +28,8 @@ export function createCombatPresentation() {
 
   function isCurrent(event: CombatDamage) {
     if (event.kind === 'monster') {
+      // The server already identified the hit. A delayed impact can play at the recorded origin after its target leaves.
+      if (event.attackKind === 'fire-burst') return true
       const monster = monsters.get(event.targetId)
       return monster?.generation === event.generation && monster.state !== 'respawnWait'
     }
@@ -49,19 +51,19 @@ export function createCombatPresentation() {
         if (effect && !isCurrent(effect.event)) active.splice(index, 1)
       }
     },
-    receive(payload: unknown, now: number, onTimeline = false) {
+    receive(payload: unknown) {
       const batch = parseCombatDamageBatch(payload)
-      if (!batch || batch.mapInstanceId !== room || batch.serverTick !== latestTick) return
+      if (!batch || batch.mapInstanceId !== room || batch.serverTick > latestTick) return
       for (const event of batch.events) {
         if (event.id <= latestId) continue
         latestId = event.id
         if (event.tick <= firstTick || !isCurrent(event)) continue
-        active.push({ event, startedAt: onTimeline ? undefined : now })
+        active.push({ event, startedAt: undefined })
         receivedCount++
       }
       if (active.length > maxCombatDamageEvents) active.splice(0, active.length - maxCombatDamageEvents)
     },
-    sample(now: number, presentationTick = Infinity) {
+    sample(now: number, presentationTick: number) {
       for (let index = active.length - 1; index >= 0; index--) {
         const effect = active[index]
         if (!effect) continue

@@ -80,6 +80,7 @@ function send(connection, seq, fields = {}) {
     moveX: 1,
     jumpPressed: true,
     attackPressed: false,
+    fireBurstPressed: false,
     ...fields,
   })
 }

@@ -44,6 +44,7 @@ function expectInputResumed(link) {
       moveX: 0,
       jumpPressed: false,
       attackPressed: false,
+      fireBurstPressed: false,
     })
   ).toBe(true)
 }

@@ -1,5 +1,5 @@
 import type { WorldPoint } from '@viesma/domain'
-import { initialPhysicsBalance } from '@viesma/game-data'
+import { basicAttackDurationTicks, fireBurstDurationTicks, initialPhysicsBalance } from '@viesma/game-data'
 import { positionQuantum } from '@viesma/physics'
 import type { PublicMonster, PublicPlayer } from '@viesma/protocol'
 import { ticksPerSecond } from '@viesma/simulation'
@@ -20,7 +20,6 @@ interface RemoteIdentity {
 interface TimedSample<T> {
   readonly tick: number
   readonly value: T
-  readonly attackStartedTick?: number
 }
 
 type Track<T> = [TimedSample<T>, ...TimedSample<T>[]]
@@ -30,8 +29,7 @@ function updateTracks<T>(
   values: readonly T[],
   tick: number,
   idOf: (value: T) => string,
-  continuous: (before: T, after: T, deltaTicks: number) => boolean,
-  attackStarted?: (value: T, tick: number, previous: TimedSample<T> | undefined) => number | undefined
+  continuous: (before: T, after: T, deltaTicks: number) => boolean
 ) {
   const present = new Set<string>()
   for (const value of values) {
@@ -40,8 +38,7 @@ function updateTracks<T>(
     const track = tracks.get(id)
     const before = track?.at(-1)
     const connects = before && tick - before.tick <= maximumSampleGapTicks && continuous(before.value, value, tick - before.tick)
-    const attackStartedTick = attackStarted?.(value, tick, connects ? before : undefined)
-    const sample = { tick, value, ...(attackStartedTick !== undefined && { attackStartedTick }) }
+    const sample = { tick, value }
     if (!track || !connects) {
       tracks.set(id, [sample])
     } else {
@@ -84,7 +81,13 @@ function sampleTrack<T extends WorldPoint>(track: Track<T>, tick: number, extrap
     const limit = before.tick + extrapolationTicks
     return blend(previous, before, Math.min(tick, limit), tick < limit ? 'extrapolate' : 'hold', before)
   }
-  return { sample: before, position: { x: before.value.x, y: before.value.y }, visualTick: before.tick, mode: 'hold' as const }
+  return {
+    sample: before,
+    next: undefined,
+    position: { x: before.value.x, y: before.value.y },
+    visualTick: before.tick,
+    mode: 'hold' as const,
+  }
 }
 
 function blend<T extends WorldPoint>(
@@ -97,6 +100,7 @@ function blend<T extends WorldPoint>(
   const alpha = (tick - before.tick) / (after.tick - before.tick)
   return {
     sample,
+    next: mode === 'interpolate' ? after : undefined,
     position: {
       x: before.value.x + (after.value.x - before.value.x) * alpha,
       y: before.value.y + (after.value.y - before.value.y) * alpha,
@@ -106,13 +110,7 @@ function blend<T extends WorldPoint>(
   }
 }
 
-function observedAttackStart(player: PublicPlayer, tick: number, before: TimedSample<PublicPlayer> | undefined) {
-  if (player.state !== 'attack') return undefined
-  // 取公開狀態切換所能證明的最早 tick。缺少前樣本時從第一次觀測開始。
-  return before?.attackStartedTick ?? (before && tick - before.tick <= interpolationDelayTicks ? before.tick + 1 : tick)
-}
-
-export function createRemotePresentation(trackAttacks = false) {
+export function createRemotePresentation() {
   const players = new Map<string, Track<PublicPlayer>>()
   const monsters = new Map<string, Track<PublicMonster>>()
   const clockOffsets: number[] = []
@@ -135,8 +133,7 @@ export function createRemotePresentation(trackAttacks = false) {
       tick: number,
       arrivalMilliseconds: number,
       peers: readonly PublicPlayer[],
-      sharedMonsters: readonly PublicMonster[],
-      local?: PublicPlayer
+      sharedMonsters: readonly PublicMonster[]
     ): boolean {
       if (!Number.isSafeInteger(tick) || tick < 0 || !Number.isFinite(arrivalMilliseconds)) return false
       if (
@@ -155,14 +152,7 @@ export function createRemotePresentation(trackAttacks = false) {
       clockOffsets.push(arrivalMilliseconds - tick * millisecondsPerTick)
       if (clockOffsets.length > sampleCapacity) clockOffsets.shift()
 
-      updateTracks(
-        players,
-        local ? [...peers, local] : peers,
-        tick,
-        (player) => player.characterId,
-        continuousPlayer,
-        trackAttacks ? observedAttackStart : undefined
-      )
+      updateTracks(players, peers, tick, (player) => player.characterId, continuousPlayer)
       updateTracks(
         monsters,
         sharedMonsters,
@@ -175,36 +165,45 @@ export function createRemotePresentation(trackAttacks = false) {
       )
       return true
     },
-    sample(nowMilliseconds: number, localId?: string) {
+    sample(nowMilliseconds: number) {
       if (clockOffsets.length > 0) {
         const estimatedTick = (nowMilliseconds - Math.min(...clockOffsets)) / millisecondsPerTick
         visualTick = Math.max(visualTick, Math.min(estimatedTick - interpolationDelayTicks, newestTick + maximumExtrapolationTicks))
       }
-      const local = localId ? players.get(localId)?.at(-1) : undefined
       return {
-        ...(trackAttacks && { tick: visualTick, localAttackStartedTick: local?.attackStartedTick }),
+        tick: visualTick,
         peers: new Map(
           Array.from(players, ([id, track]) => {
-            if (id === localId) return undefined
             const canExtrapolate = track.at(-1)?.value.state !== 'death'
             const {
               position,
-              sample: { value, attackStartedTick },
+              sample: { value },
+              next,
               visualTick: tick,
               mode,
             } = sampleTrack(track, visualTick, canExtrapolate ? maximumExtrapolationTicks : 0)
+            // A buffered snapshot may confirm a swing that began between position samples.
+            const upcoming = next?.value
+            const attack =
+              upcoming?.state === 'attack' && upcoming.attackStartedTick !== null && upcoming.attackStartedTick <= visualTick
+                ? upcoming
+                : value
+            const { attackKind, attackStartedTick } = attack
+            const elapsed = attackKind && attackStartedTick !== null ? visualTick - attackStartedTick : -1
+            const duration = attackKind === 'fire-burst' ? fireBurstDurationTicks : basicAttackDurationTicks
+            const attackFrame = attackKind && elapsed >= 0 && elapsed < duration ? { attackKind, attackElapsedTicks: elapsed } : undefined
             return [
               id,
               {
                 position,
                 visualTick: tick,
-                state: value.state,
-                facing: value.facing,
+                state: attackFrame ? 'attack' : value.state === 'attack' ? 'idle' : value.state,
+                facing: attackFrame ? attack.facing : value.facing,
                 mode,
-                ...(attackStartedTick !== undefined && { attackElapsedTicks: Math.max(0, tick - attackStartedTick) }),
+                ...attackFrame,
               },
             ] as const
-          }).filter((entry) => entry !== undefined)
+          })
         ),
         monsters: new Map(
           Array.from(monsters, ([id, track]) => {

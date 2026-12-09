@@ -1,3 +1,4 @@
+import { initialPlayerAttackBalance } from '@viesma/game-data'
 import { paperDollSlots, visualIds, type AppearanceCalibration, type PaperDollSlot } from './assets/catalog'
 import {
   defaultAppearance,
@@ -15,7 +16,13 @@ export const idlePreviewFrames = [0, 1, 2, 3] as const
 export const idlePreviewSpeeds = [0.5, 1, 2] as const
 export const weaponPreviewLengths = [36, 48, 64] as const
 export const attackPreviewFrames = [0, 1, 2] as const
-export const attackTimings = { A: [4, 1, 9], B: [4, 3, 7] } as const
+const { windupTicks, activeTicks, recoveryTicks } = initialPlayerAttackBalance
+// Keep the strike pose visible for the first two recovery ticks.
+const strikePoseRecoveryTicks = 2
+export const attackTimings = {
+  A: [windupTicks, activeTicks, recoveryTicks],
+  B: [windupTicks, activeTicks + strikePoseRecoveryTicks, recoveryTicks - strikePoseRecoveryTicks],
+} as const
 type AttackFrameIndex = (typeof attackPreviewFrames)[number]
 export type WeaponFit = Pick<WeaponPreviewSelection, 'slot' | 'lengthWorldUnits' | 'calibration'>
 type PreviewHeight = (typeof characterPreviewHeights)[number] | (typeof beginnerV2PreviewHeights)[number]

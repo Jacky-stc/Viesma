@@ -6,6 +6,7 @@ import {
   type MoveX,
   type NonNegativeSafeInteger,
   type Player,
+  type PlayerAttackKind,
   type SimulationTick,
   type WorldPoint,
 } from '@viesma/domain'
@@ -16,6 +17,7 @@ export type FacingDirection = 'left' | 'right'
 export type PlayerLocomotion = 'idle' | 'run' | 'jump' | 'fall'
 export interface PlayerSwing {
   readonly attackId: AttackId
+  readonly attackKind: PlayerAttackKind
   readonly acceptedTick: SimulationTick
   readonly inputSeq: NonNegativeSafeInteger
 }

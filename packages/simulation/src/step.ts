@@ -1,5 +1,6 @@
 import { toSimulationTick, type AttackId, type CharacterId, type MapState, type SimulationTick } from '@viesma/domain'
-import { basicAttackEnded, canStartBasicAttack, resolveCombat, type CombatDamageEvent, type CombatStepContext } from './combat.js'
+import { initialFireBurstBalance as fireBurst } from '@viesma/game-data'
+import { playerAttackEnded, requestedPlayerAttack, resolveCombat, type CombatDamageEvent, type CombatStepContext } from './combat.js'
 import type { MonsterDeathClaimedEvent } from './encounter-rewards.js'
 import { fixedDeltaSeconds } from './fixed-tick.js'
 import { advanceMonsters, type MonsterStepContext } from './monster-ai.js'
@@ -128,11 +129,11 @@ function advancePlayers(
       const selected = inputs.get(player.characterId)
       const input = selected?.conflict ? undefined : selected?.command
       const updated = applyPlayerVitalEffects(player, vitalEffects.get(player.characterId) ?? [], tick)
-      const attackInput = combat && combat.admitAttacks !== false && canStartBasicAttack(updated, input, tick) ? input : undefined
+      const attackKind = combat && combat.admitAttacks !== false && input ? requestedPlayerAttack(updated, input, tick) : undefined
       const actionKinds = combat
-        ? attackInput
+        ? attackKind
           ? startAttack
-          : basicAttackEnded(updated, tick)
+          : playerAttackEnded(updated, tick)
             ? endAttack
             : undefined
         : actionEvents.get(player.characterId)
@@ -143,14 +144,18 @@ function advancePlayers(
         return death.player
       }
       if (advanced.action.kind === 'attack') {
-        if (attackInput && !advanced.action.swing) {
+        if (attackKind && input && !advanced.action.swing) {
+          const accepted =
+            attackKind === fireBurst.id
+              ? applyPlayerVitalEffects(advanced, [{ kind: 'spendMp', amount: fireBurst.mpCost }], tick)
+              : advanced
           return {
-            ...advanced,
+            ...accepted,
             spawnProtected: false,
             lastAttackStartedTick: tick,
             action: {
               ...advanced.action,
-              swing: { attackId: context.ids.nextAttackId(), acceptedTick: tick, inputSeq: attackInput.seq },
+              swing: { attackId: context.ids.nextAttackId(), attackKind, acceptedTick: tick, inputSeq: input.seq },
             },
           }
         }

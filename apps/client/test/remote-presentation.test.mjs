@@ -1,5 +1,9 @@
+import { initialFireBurstBalance, initialPlayerAttackBalance } from '@viesma/game-data'
 import { expect, test } from 'vitest'
+import { createCombatPresentation } from '../src/multiplayer/combat-presentation.ts'
 import { createRemotePresentation } from '../src/multiplayer/remote-presentation.ts'
+import { attackFrameAt, attackTimings } from '../src/rendering/character-preview.ts'
+import { staffCandidateTiming } from '../src/rendering/staff-cast-preview.ts'
 
 const source = { mapInstanceId: 'instance', mapId: 'm1', connectionEpoch: 'connection-1', mapEpoch: 0 }
 const runner = (x, fields = {}) => ({
@@ -12,6 +16,8 @@ const runner = (x, fields = {}) => ({
   lifeStartedTick: 0,
   hp: 50,
   maxHp: 50,
+  attackStartedTick: null,
+  attackKind: null,
   ...fields,
 })
 const slime = (x, hp = 71) => ({
@@ -27,23 +33,109 @@ const slime = (x, hp = 71) => ({
 })
 const peerAt = (view, milliseconds) => view.sample(milliseconds).peers.get('peer')
 
-test('bounds attack onset from snapshots and drops the phase on hurt, death and room reset', () => {
-  const view = createRemotePresentation(true)
-  const local = (state) => runner(40, { characterId: 'local', state })
-  view.receive(source, 0, 1000, [runner(0, { state: 'idle' })], [], local('idle'))
-  view.receive(source, 3, 1100, [runner(0, { state: 'attack' })], [], local('attack'))
-  view.receive(source, 6, 1200, [runner(0, { state: 'hurt' })], [], local('hurt'))
-  const strike = view.sample(1270, 'local')
-  expect(strike.tick).toBeCloseTo(5.1)
-  expect(strike.peers.get('peer').attackElapsedTicks).toBeCloseTo(4.1)
-  expect(strike.peers.has('local')).toBe(false)
-  expect(strike.localAttackStartedTick).toBeUndefined()
-  expect(peerAt(view, 1300)).toMatchObject({ state: 'hurt' })
-  expect(peerAt(view, 1300).attackElapsedTicks).toBeUndefined()
-  view.receive(source, 9, 1300, [runner(0, { state: 'death' })], [])
-  expect(peerAt(view, 1310)).toMatchObject({ state: 'death' })
-  view.receive({ ...source, mapEpoch: 1 }, 20, 1700, [runner(0, { state: 'idle', mapEpoch: 1 })], [])
-  expect(peerAt(view, 1750).attackElapsedTicks).toBeUndefined()
+const attacking = (attackStartedTick, facing = 'left') => runner(0, { state: 'attack', attackStartedTick, attackKind: 'melee', facing })
+const tickMs = 1000 / 30
+
+test.each([
+  ['melee', initialPlayerAttackBalance, attackTimings.B],
+  ['fire-burst', initialFireBurstBalance, staffCandidateTiming],
+])('samples the authoritative %s strike on the feedback tick despite delayed first feedback', (attackKind, balance, timing) => {
+  const view = createRemotePresentation()
+  const feedback = createCombatPresentation()
+  const target = slime(25)
+  const accepted = 33
+  const hit = accepted + balance.windupTicks
+  for (const tick of [30, 33, 36, 39]) {
+    const players = [tick < accepted ? runner(0) : { ...attacking(accepted), attackKind }]
+    view.receive(source, tick, tick * tickMs, players, [target])
+    feedback.snapshot(source.mapInstanceId, tick, players, [target])
+  }
+  expect(attackFrameAt(hit - accepted - 0.01, timing, false)).toBe(0)
+  expect(attackFrameAt(hit - accepted, timing, false)).toBe(1)
+  expect(attackFrameAt(hit - accepted + timing[1], timing, false)).toBe(2)
+  const now = 41.1 * tickMs
+  feedback.receive({
+    mapInstanceId: source.mapInstanceId,
+    serverTick: 39,
+    events: [
+      {
+        id: 1,
+        tick: hit,
+        kind: 'monster',
+        attackKind,
+        targetId: target.monsterId,
+        generation: 1,
+        x: 25,
+        y: 896,
+        amount: 10,
+        critical: false,
+      },
+    ],
+  })
+  const sample = view.sample(now)
+  expect(sample.tick).toBeCloseTo(38.1)
+  const { attackElapsedTicks } = sample.peers.get('peer')
+  expect(attackElapsedTicks).toBeCloseTo(5.1)
+  expect(attackFrameAt(attackElapsedTicks, timing, false)).toBe(1)
+  expect(feedback.sample(now, sample.tick)).toMatchObject([{ id: 1, tick: hit, progress: 0 }])
+})
+
+test.each([
+  [106, 1],
+  [109, 2],
+])('reconstructs a first snapshot at tick %s in F%s after missing patches', (tick, frame) => {
+  const view = createRemotePresentation()
+  view.receive(source, 100, 100 * tickMs, [runner(0)], [])
+  view.receive(source, tick, (tick + 1) * tickMs, [attacking(102)], [])
+  const { tick: presentationTick, peers } = view.sample((tick + 4.1) * tickMs)
+  const sample = peers.get('peer')
+  expect(sample).toMatchObject({ state: 'attack', facing: 'left' })
+  expect(sample.attackElapsedTicks).toBeCloseTo(presentationTick - 102)
+  expect(attackFrameAt(sample.attackElapsedTicks, attackTimings.B, false)).toBe(frame)
+})
+
+test('samples the boundary between snapshots, expires recovery and uses a fresh start for the next swing', () => {
+  const view = createRemotePresentation()
+  const at = (tick) => peerAt(view, (tick + 3.01) * tickMs)
+  view.receive(source, 99, 99 * tickMs, [runner(0)], [])
+  view.receive(source, 102, 102 * tickMs, [attacking(100)], [])
+  expect(at(99)).toMatchObject({ state: 'run', facing: 'right' })
+  expect(at(100)).toMatchObject({ state: 'attack', facing: 'left' })
+  view.receive(source, 105, 105 * tickMs, [attacking(100)], [])
+  view.receive(source, 111, 111 * tickMs, [attacking(100)], [])
+  expect(at(113).attackElapsedTicks).toBeCloseTo(13.01)
+  expect(at(114)).toMatchObject({ state: 'idle' })
+  view.receive(source, 117, 117 * tickMs, [runner(0)], [])
+  view.receive(source, 120, 120 * tickMs, [attacking(118, 'right')], [])
+  expect(at(118)).toMatchObject({ state: 'attack', facing: 'right' })
+  expect(at(118).attackElapsedTicks).toBeCloseTo(0.01)
+
+  view.receive(source, 123, 123 * tickMs, [runner(0, { state: 'hurt' })], [])
+  expect(at(123)).toMatchObject({ state: 'hurt' })
+  view.receive(source, 126, 126 * tickMs, [runner(0, { state: 'death' })], [])
+  expect(at(125)).toMatchObject({ state: 'death' })
+  view.receive(source, 129, 129 * tickMs, [runner(0, { state: 'idle', lifeStartedTick: 129 })], [])
+  expect(at(129).attackElapsedTicks).toBeUndefined()
+  view.receive(source, 132, 132 * tickMs, [attacking(131)], [])
+  view.receive(source, 135, 135 * tickMs, [], [])
+  expect(at(135)).toBeUndefined()
+  view.receive({ ...source, mapEpoch: 1 }, 138, 138 * tickMs, [runner(0, { mapEpoch: 1 })], [])
+  expect(at(138).attackElapsedTicks).toBeUndefined()
+})
+
+test.each([
+  [106, 1],
+  [109, 2],
+])('reconstructs remote Fire Burst at tick %s in F%s and clears it on hurt', (tick, index) => {
+  const view = createRemotePresentation()
+  view.receive(source, 100, 100 * tickMs, [runner(0)], [])
+  view.receive(source, tick, tick * tickMs, [{ ...attacking(102), attackKind: 'fire-burst' }], [])
+  const sample = peerAt(view, (tick + 3.1) * tickMs)
+  expect(sample).toMatchObject({ state: 'attack', attackKind: 'fire-burst', facing: 'left' })
+  expect(attackFrameAt(sample.attackElapsedTicks, staffCandidateTiming, false)).toBe(index)
+  view.receive(source, tick + 3, (tick + 3) * tickMs, [runner(0, { state: 'hurt' })], [])
+  expect(peerAt(view, (tick + 6.1) * tickMs)).toMatchObject({ state: 'hurt' })
+  expect(peerAt(view, (tick + 6.1) * tickMs).attackKind).toBeUndefined()
 })
 
 test('interpolates presentation in server ticks without changing the authoritative samples', () => {
@@ -130,7 +222,7 @@ test('bounds history and clears removed or rejoining entities and disposed rooms
   view.receive(source, 126, 4200, [runner(88)], [])
   expect(peerAt(view, 4200).position.x).toBe(88)
   view.clear()
-  expect(view.sample(5000)).toEqual({ peers: new Map(), monsters: new Map() })
+  expect(view.sample(5000)).toEqual({ tick: -3, peers: new Map(), monsters: new Map() })
   expect(view.diagnostics()).toEqual({ clockSamples: 0, players: [], monsters: [] })
 })
 

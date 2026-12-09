@@ -25,9 +25,31 @@ export const initialPlayerAttackBalance = Object.freeze({
   reachWorldUnits: 48,
   heightWorldUnits: 40,
   maxTargets: 3,
+  hitstunTicks: 6,
   monsterCenterAboveAnchorWorldUnits: 12,
   criticalMultiplierPercent: 150,
 })
+
+export const basicAttackDurationTicks =
+  initialPlayerAttackBalance.windupTicks + initialPlayerAttackBalance.activeTicks + initialPlayerAttackBalance.recoveryTicks
+
+export const initialFireBurstBalance = Object.freeze({
+  id: 'fire-burst',
+  balanceVersion: initialBalanceVersion,
+  mpCost: 1,
+  baseDamage: 30,
+  reachWorldUnits: 240,
+  heightWorldUnits: 80,
+  maxTargets: 3,
+  windupTicks: 4,
+  activeTicks: 3,
+  recoveryTicks: 7,
+  cooldownTicks: 18,
+  hitstunTicks: 6,
+})
+
+export const fireBurstDurationTicks =
+  initialFireBurstBalance.windupTicks + initialFireBurstBalance.activeTicks + initialFireBurstBalance.recoveryTicks
 
 export type PlayerCombatStats = Pick<DerivedCombatStats, 'attackPower' | 'physicalDefense' | 'magicDefense' | 'criticalChanceBps'>
 

@@ -43,6 +43,8 @@ export async function runPlayground(
   let interactiveMilliseconds = 0
   let previousVisibleFrame: number | undefined
   if (input) {
+    surface.addEventListener('focus', renderer.prepareStaffCast, { signal, once: true })
+    if (document.activeElement === surface) renderer.prepareStaffCast()
     document.addEventListener(
       'visibilitychange',
       () => {

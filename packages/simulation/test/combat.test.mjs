@@ -84,6 +84,10 @@ function input(seq, fields = {}) {
   }
 }
 
+function cast(seq, fields = {}) {
+  return input(seq, { attackPressed: false, fireBurstPressed: true, ...fields })
+}
+
 function harness({
   players = [player()],
   monsters = [],
@@ -151,6 +155,235 @@ function harness({
 }
 
 const targetA = { characterId: 'player-a', lifeStartedTick: 0 }
+
+test('charges even a missed Fire Burst once, shares the attack lock, and accepts a fresh edge at T+18', () => {
+  const h = harness()
+  const opening = cast(1)
+  h.advance([opening, opening])
+  expect(h.body).toMatchObject({
+    vitals: { mp: 29 },
+    action: { kind: 'attack', swing: { attackKind: 'fire-burst', acceptedTick: 1, inputSeq: 1 } },
+  })
+  h.advance([input(2)])
+  h.advance([cast(3)])
+  expect(h.until(14)).toEqual([])
+  expect(h.body).toMatchObject({ vitals: { mp: 29 }, action: { swing: { acceptedTick: 1 } } })
+  h.advance()
+  expect(h.body.action.kind).toBe('none')
+  h.until(17)
+  h.advance([cast(4)])
+  expect(h.body).toMatchObject({ vitals: { mp: 29 }, action: { kind: 'none' } })
+  h.advance([cast(4)])
+  expect(h.body.action.kind).toBe('none')
+  h.advance([cast(5)])
+  expect(h.body).toMatchObject({ vitals: { mp: 28 }, action: { swing: { acceptedTick: 20 } } })
+
+  const boundary = harness()
+  boundary.advance([cast(1)])
+  boundary.until(18)
+  boundary.advance([cast(2)])
+  expect(boundary.body).toMatchObject({ vitals: { mp: 28 }, action: { swing: { acceptedTick: 19 } } })
+})
+
+test('can spend the last MP on Fire Burst exactly once', () => {
+  const body = player()
+  const h = harness({ players: [{ ...body, vitals: { ...body.vitals, mp: 1 } }] })
+  h.advance([cast(1)])
+  expect(h.body).toMatchObject({ vitals: { mp: 0 }, action: { swing: { attackKind: 'fire-burst' } } })
+  h.until(18)
+  h.advance([cast(2)])
+  expect(h.body).toMatchObject({ vitals: { mp: 0 }, action: { kind: 'none' } })
+})
+
+test('rejects an unaffordable, conflicting, dead or safe-map cast and keeps melee usable', () => {
+  const body = player()
+  const h = harness({ players: [{ ...body, vitals: { ...body.vitals, mp: 0 } }] })
+  h.advance([cast(1)])
+  expect(h.body).toMatchObject({ vitals: { mp: 0 }, action: { kind: 'none' } })
+  h.advance([cast(2), cast(2, { fireBurstPressed: false })])
+  expect(h.body.action.kind).toBe('none')
+  h.advance([cast(3, { attackPressed: true })])
+  h.advance([cast(4)])
+  expect(h.body).toMatchObject({ vitals: { mp: 0 }, action: { swing: { attackKind: 'melee', acceptedTick: 3 } } })
+
+  const safe = harness({ mapId: 'village' })
+  safe.advance([cast(1)])
+  expect(safe.body).toMatchObject({ vitals: { mp: 30 }, action: { kind: 'none' } })
+  const dead = harness({ players: [{ ...body, vitals: { ...body.vitals, hp: 0 }, action: { kind: 'death', diedAtTick: 0 } }] })
+  dead.advance([cast(1)])
+  expect(dead.body).toMatchObject({ vitals: { mp: 30 }, action: { kind: 'death' } })
+})
+
+test('allows airborne casting, but interruption preserves the MP cost and suppresses the hit', () => {
+  const h = harness()
+  h.advance([cast(1, { jumpPressed: true })])
+  expect(h.body).toMatchObject({ vitals: { mp: 29 }, physics: { grounded: false }, action: { swing: { attackKind: 'fire-burst' } } })
+  h.replace({ monsters: [monster('victim', 1020)] })
+  h.advance([], {
+    playerVitalEffects: [{ kind: 'damage', amount: 3, characterId: 'player-a', lifeStartedTick: 0, tick: 2, order: 1 }],
+  })
+  h.advance([cast(2)])
+  expect(h.body).toMatchObject({ vitals: { mp: 29, hp: 47 }, action: { kind: 'hurt' } })
+  expect(h.until(7)).toEqual([])
+  expect(h.monsters[0].hp).toBe(60)
+})
+
+test.each([
+  [240, 0, true],
+  [240 + positionQuantum, 0, false],
+  [-positionQuantum, 0, false],
+  [60, -40, true],
+  [60, 40, true],
+  [60, -40 - positionQuantum, false],
+  [60, 40 + positionQuantum, false],
+])('uses the Fire Burst forward rectangle at (%s, %s) only on T+4', (dx, dy, hits) => {
+  const platform = { kind: 'oneWay', bounds: { origin: { x: 900, y: 540 }, width: 500, height: 1 } }
+  const h = harness({
+    players: [player('player-a', 1000, { position: { x: 988, y: 492 } })],
+    monsters: [monster('victim', 1000 + dx, { y: 528 + dy })],
+    colliders: [platform],
+    stats: { ...playerStats, criticalChanceBps: 0 },
+  })
+  h.advance([cast(1)])
+  expect(h.until(4)).toEqual([])
+  const events = h.advance()
+  expect(events).toEqual(hits ? [expect.objectContaining({ attackKind: 'fire-burst', monsterId: 'victim', tick: 5, damage: 50 })] : [])
+  expect(h.until(8)).toEqual([])
+})
+
+test('Fire Burst locks facing and takes the nearest three with identity ties', () => {
+  const h = harness({
+    monsters: [monster('a-far', 965), monster('b-tie', 970), monster('a-tie', 970), monster('z-near', 980), monster('behind', 1040)],
+    stats: { ...playerStats, criticalChanceBps: 0 },
+  })
+  h.advance([cast(1, { moveX: -1 })])
+  h.advance([input(2, { moveX: 1, attackPressed: false })])
+  expect(h.body).toMatchObject({ facing: 'right', action: { facing: 'left' } })
+  expect(h.until(5).map(({ monsterId }) => monsterId)).toEqual(['z-near', 'a-tie', 'b-tie'])
+})
+
+test('two simultaneous Fire Bursts resolve separate hits on the same monster', () => {
+  const h = harness({
+    players: [player(), player('player-b', 900)],
+    monsters: [monster('target', 1035, { archetypeId: 'mushroom' })],
+    stats: { ...playerStats, criticalChanceBps: 0 },
+  })
+  h.advance([cast(1), cast(1, { characterId: 'player-b' })])
+  const hits = h.until(5).filter(({ kind }) => kind === 'monsterDamaged')
+  expect(hits).toMatchObject([
+    { attackKind: 'fire-burst', attackId: 'swing-1', monsterId: 'target', tick: 5, effectiveDamage: 48, lethal: false },
+    { attackKind: 'fire-burst', attackId: 'swing-2', monsterId: 'target', tick: 5, effectiveDamage: 42, lethal: true },
+  ])
+  expect(h.state.map.players.map(({ vitals }) => vitals.mp)).toEqual([29, 29])
+})
+
+test('settles simultaneous melee and Fire Burst against shared and separate targets', () => {
+  const h = harness({
+    players: [player(), player('player-b', 1000), player('player-c', 750)],
+    monsters: [monster('shared', 1030, { hp: 55 }), monster('ranged', 835)],
+    stats: { ...playerStats, criticalChanceBps: 0 },
+  })
+  h.advance([cast(1, { characterId: 'player-c' }), cast(1, { characterId: 'player-b' }), input(1)])
+  expect(h.until(5)).toMatchObject([
+    { kind: 'monsterDamaged', monsterId: 'shared', characterId: 'player-a', attackKind: 'melee', effectiveDamage: 20, lethal: false },
+    { kind: 'monsterDamaged', monsterId: 'shared', characterId: 'player-b', attackKind: 'fire-burst', effectiveDamage: 35, lethal: true },
+    {
+      kind: 'monsterDeathClaimed',
+      intent: {
+        claim: { lethalAttackId: 'swing-2' },
+        groups: [
+          { groupKey: 'solo:player-a', effectiveDamage: 20 },
+          { groupKey: 'solo:player-b', effectiveDamage: 35 },
+        ],
+      },
+    },
+    { kind: 'monsterDamaged', monsterId: 'ranged', characterId: 'player-c', attackKind: 'fire-burst', effectiveDamage: 50, lethal: false },
+  ])
+  expect(h.state.map.players.map(({ vitals }) => vitals.mp)).toEqual([30, 29, 29])
+  expect(h.until(15).some(({ kind }) => kind === 'monsterDeathClaimed')).toBe(false)
+})
+
+test.each(['solid', 'oneWay'])('Fire Burst uses the existing obstruction test for %s', (kind) => {
+  const wall = { kind, bounds: { origin: { x: 1030, y: 564 }, width: 3, height: 30 } }
+  const h = harness({ monsters: [monster('victim', 1060)], colliders: [wall], stats: { ...playerStats, criticalChanceBps: 0 } })
+  h.advance([cast(1)])
+  expect(h.until(5)).toHaveLength(kind === 'solid' ? 0 : 1)
+  expect(h.body.vitals.mp).toBe(29)
+})
+
+test.each([
+  [1244, 'left', true],
+  [1236, 'right', false],
+])('uses monster positions at impact when a patrol starts at %s moving %s', (x, facing, hits) => {
+  const target = monster('patrol', x, { behavior: { kind: 'patrol' }, facing })
+  target.spawn = { ...target.spawn, bounds: { ...target.spawn.bounds, max: { x: 1350, y: floorY } } }
+  const h = harness({ monsters: [target], stats: { ...playerStats, criticalChanceBps: 0 } })
+  h.advance([cast(1)])
+  expect(h.until(5)).toHaveLength(hits ? 1 : 0)
+  expect(h.monsters[0].position.x).toBe(x + (facing === 'left' ? -10 : 10))
+})
+
+test('melee and Fire Burst refresh the same hitstun deadline, interrupt windup, and resume chase at expiry', () => {
+  const h = harness({
+    players: [player(), player('player-b', 900)],
+    monsters: [monster('target', 1035, { archetypeId: 'mushroom', target: targetA })],
+    stats: { ...playerStats, criticalChanceBps: 0 },
+  })
+  h.advance([input(1)])
+  h.until(3)
+  h.advance([cast(1, { characterId: 'player-b' })])
+  expect(h.advance()).toMatchObject([{ monsterId: 'target', attackKind: 'melee', tick: 5 }])
+  expect(h.monsters[0]).toMatchObject({ hitstunUntilTick: 11, behavior: { kind: 'chase' }, position: { x: 1035 } })
+  expect(h.until(8)).toMatchObject([{ monsterId: 'target', attackKind: 'fire-burst', tick: 8 }])
+  expect(h.monsters[0]).toMatchObject({ hp: 24, hitstunUntilTick: 14 })
+  expect([...h.monsters[0].ledger.contributors.values()].map(({ effectiveDamage }) => effectiveDamage)).toEqual([18, 48])
+  expect(h.until(13)).toEqual([])
+  expect(h.monsters[0].position.x).toBe(1035)
+  h.advance()
+  expect(h.monsters[0].hitstunUntilTick).toBeNull()
+  h.until(30)
+  expect(h.monsters[0].behavior).toMatchObject({ kind: 'attack', startedAt: 30 })
+})
+
+test('Fire Burst suppresses a same-tick uncommitted strike, while a prior strike remains committed', () => {
+  const stats = { ...playerStats, criticalChanceBps: 0 }
+  const same = harness({ tick: 4, monsters: [monster('target', 1035, { target: targetA })], stats })
+  same.advance([cast(1)])
+  expect(same.until(9)).toMatchObject([{ kind: 'monsterDamaged', attackKind: 'fire-burst', lethal: false }])
+  expect(same.body.vitals.hp).toBe(50)
+  expect(same.monsters[0].behavior.kind).toBe('chase')
+
+  const prior = harness({
+    tick: 4,
+    players: [player(), player('player-b', 900)],
+    monsters: [monster('target', 1035, { target: targetA })],
+    stats,
+  })
+  prior.until(5)
+  prior.advance([cast(1, { characterId: 'player-b' })])
+  expect(prior.until(10).map(({ kind }) => kind)).toEqual(['playerDamaged', 'monsterDamaged'])
+  expect(prior.monsters[0].behavior).toMatchObject({ kind: 'attack', action: { phase: 'recovery' } })
+})
+
+test('stunned ground monsters fall and stop at solid terrain while stunned flyers hold altitude', () => {
+  const ground = monster('ground', 1050, { behavior: { kind: 'patrol' }, hitstunUntilTick: 6 })
+  const flight = monster('flight', 1040, { y: 540, archetypeId: 'bat', behavior: { kind: 'patrol' }, hitstunUntilTick: 6, facing: 'right' })
+  const obstacle = { kind: 'solid', bounds: { origin: { x: 1045, y: 590 }, width: 15, height: 1 } }
+  const h = harness({ players: [], monsters: [{ ...ground, position: { x: 1050, y: 580 } }, flight], colliders: [obstacle] })
+  h.advance()
+  expect(h.monsters.map(({ position }) => position)).toEqual([
+    { x: 1040, y: 540 },
+    { x: 1050, y: 582 },
+  ])
+  h.until(5)
+  expect(h.monsters.map(({ position }) => position)).toEqual([
+    { x: 1040, y: 540 },
+    { x: 1050, y: 590 },
+  ])
+  h.advance()
+  expect(h.monsters.every(({ hitstunUntilTick }) => hitstunUntilTick === null)).toBe(true)
+  expect(h.monsters[0].position).toEqual({ x: 1043, y: 540 })
+})
 
 test('consumes attack edges at acceptance, opens only tick T+4, ends at T+14, and permits a fresh edge at T+18', () => {
   const h = harness({ monsters: [monster('victim', 1035)] })
@@ -517,7 +750,10 @@ test('excludes dead, returning and removed monsters, and rejects a swing accepte
 
 test('replays exact HP, actions, IDs and damage events from the same seed', () => {
   function run() {
-    const h = harness({ seed: 1972, monsters: [monster('a', 1035, { target: targetA }), monster('b', 1031)] })
+    const h = harness({
+      seed: 1972,
+      monsters: [monster('a', 1035, { target: targetA }), monster('b', 1031), monster('rear', 970, { target: targetA })],
+    })
     h.advance([input(1)])
     h.until(25)
     h.advance([input(2, { moveX: 1 })])
@@ -529,62 +765,67 @@ test('replays exact HP, actions, IDs and damage events from the same seed', () =
   expect(trace.flatMap(({ events }) => events).map(({ kind }) => kind)).toContain('playerDamaged')
 })
 
-test('starts corpse timing only on a matching receipt and replays a capped set of fresh generations in ID order', () => {
-  function replay() {
-    let receipt
-    const h = harness({
-      seed: 1972,
-      monsters: [monster('old-a', 1033, { hp: 10 }), monster('old-b', 1035, { hp: 10 })],
-      receiptFor: (deathId) => receipt?.get(deathId),
-    })
-    h.advance([input(1)])
-    const events = h.until(5)
-    const claims = events.filter(({ kind }) => kind === 'monsterDeathClaimed').map(({ intent }) => intent.claim)
-    expect(claims).toHaveLength(2)
-    expect(h.monsters.map(({ hp, behavior }) => [hp, behavior.kind])).toEqual([
-      [0, 'rewardPending'],
-      [0, 'rewardPending'],
-    ])
-    expect(h.until(25)).toEqual([])
-    h.advance([input(2)])
-    expect(h.until(30)).toEqual([])
-    for (const variant of [{ deathId: 'stale' }, { encounterId: 'stale' }, { generation: 0 }, { monsterId: 'stale' }]) {
-      receipt = new Map(claims.map((claim) => [claim.deathId, { ...claim, ...variant }]))
-      expect(h.advance()).toEqual([])
-      expect(h.monsters.every(({ behavior }) => behavior.kind === 'rewardPending')).toBe(true)
-    }
-    receipt = new Map(claims.map((claim) => [claim.deathId, claim]))
-    const confirmedAt = h.state.tick + 1
-    expect(h.advance()).toEqual([])
-    expect(h.monsters.every(({ behavior }) => behavior.kind === 'dead' && behavior.startedAt === confirmedAt)).toBe(true)
-    h.until(confirmedAt + 29)
-    expect(h.monsters.every(({ behavior }) => behavior.kind === 'dead' && behavior.startedAt === confirmedAt)).toBe(true)
-    h.advance()
-    expect(h.monsters.every(({ behavior }) => behavior.kind === 'respawnWait' && behavior.startedAt === confirmedAt + 30)).toBe(true)
-    h.until(confirmedAt + 326)
-    h.advance([input(3)])
-    h.until(confirmedAt + 329)
-    expect(h.monsters.map(({ monsterId, behavior }) => [monsterId, behavior.kind])).toEqual([
-      ['old-a', 'respawnWait'],
-      ['old-b', 'respawnWait'],
-    ])
-    expect(h.advance()).toEqual([])
-    expect(h.monsters).toHaveLength(2)
-    for (const [index, body] of h.monsters.entries()) {
-      expect(body).toMatchObject({
-        monsterId: `respawned-${index + 1}`,
-        generation: 2,
-        encounterId: `encounter-${index + 1}`,
-        position: body.spawn.origin,
-        hp: 60,
-        ledger: null,
-        behavior: { kind: 'spawning' },
-        lastAttackStartedTick: null,
+test.each(['melee', 'fire-burst'])(
+  '%s starts corpse timing only on a matching receipt and respawns fresh generations in ID order',
+  (attackKind) => {
+    function replay() {
+      let receipt
+      const h = harness({
+        seed: 1972,
+        monsters: [monster('old-a', 1033, { hp: 10, hitstunUntilTick: 12 }), monster('old-b', 1035, { hp: 10, hitstunUntilTick: 12 })],
+        receiptFor: (deathId) => receipt?.get(deathId),
       })
+      h.advance([attackKind === 'melee' ? input(1) : cast(1)])
+      const events = h.until(5)
+      const claims = events.filter(({ kind }) => kind === 'monsterDeathClaimed').map(({ intent }) => intent.claim)
+      expect(claims).toHaveLength(2)
+      expect(h.monsters.every(({ hitstunUntilTick }) => hitstunUntilTick === null)).toBe(true)
+      expect(h.monsters.map(({ hp, behavior }) => [hp, behavior.kind])).toEqual([
+        [0, 'rewardPending'],
+        [0, 'rewardPending'],
+      ])
+      expect(h.until(25)).toEqual([])
+      h.advance([input(2)])
+      expect(h.until(30)).toEqual([])
+      for (const variant of [{ deathId: 'stale' }, { encounterId: 'stale' }, { generation: 0 }, { monsterId: 'stale' }]) {
+        receipt = new Map(claims.map((claim) => [claim.deathId, { ...claim, ...variant }]))
+        expect(h.advance()).toEqual([])
+        expect(h.monsters.every(({ behavior }) => behavior.kind === 'rewardPending')).toBe(true)
+      }
+      receipt = new Map(claims.map((claim) => [claim.deathId, claim]))
+      const confirmedAt = h.state.tick + 1
+      expect(h.advance()).toEqual([])
+      expect(h.monsters.every(({ behavior }) => behavior.kind === 'dead' && behavior.startedAt === confirmedAt)).toBe(true)
+      h.until(confirmedAt + 29)
+      expect(h.monsters.every(({ behavior }) => behavior.kind === 'dead' && behavior.startedAt === confirmedAt)).toBe(true)
+      h.advance()
+      expect(h.monsters.every(({ behavior }) => behavior.kind === 'respawnWait' && behavior.startedAt === confirmedAt + 30)).toBe(true)
+      h.until(confirmedAt + 326)
+      h.advance([input(3)])
+      h.until(confirmedAt + 329)
+      expect(h.monsters.map(({ monsterId, behavior }) => [monsterId, behavior.kind])).toEqual([
+        ['old-a', 'respawnWait'],
+        ['old-b', 'respawnWait'],
+      ])
+      expect(h.advance()).toEqual([])
+      expect(h.monsters).toHaveLength(2)
+      for (const [index, body] of h.monsters.entries()) {
+        expect(body).toMatchObject({
+          monsterId: `respawned-${index + 1}`,
+          generation: 2,
+          encounterId: `encounter-${index + 1}`,
+          position: body.spawn.origin,
+          hp: 60,
+          ledger: null,
+          behavior: { kind: 'spawning' },
+          lastAttackStartedTick: null,
+          hitstunUntilTick: null,
+        })
+      }
+      expect(h.advance()).toEqual([])
+      expect(h.monsters.every(({ behavior, hp }) => behavior.kind === 'patrol' && hp === 60)).toBe(true)
+      return h.trace
     }
-    expect(h.advance()).toEqual([])
-    expect(h.monsters.every(({ behavior, hp }) => behavior.kind === 'patrol' && hp === 60)).toBe(true)
-    return h.trace
+    expect(replay()).toEqual(replay())
   }
-  expect(replay()).toEqual(replay())
-})
+)

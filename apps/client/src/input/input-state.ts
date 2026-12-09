@@ -2,13 +2,14 @@ import { normalizeMovementInput, type MovementInput } from '@viesma/simulation'
 
 const auxiliaryActions = ['interact', 'pickup', 'hpPotion', 'mpPotion', 'inventory', 'party', 'ap'] as const
 export type AuxiliaryAction = (typeof auxiliaryActions)[number]
-export type InputControl = 'left' | 'right' | 'up' | 'jump' | 'attack' | AuxiliaryAction
+export type InputControl = 'left' | 'right' | 'up' | 'jump' | 'attack' | 'fireBurst' | AuxiliaryAction
 type EdgeControl = Exclude<InputControl, 'left' | 'right'>
 type InputSource = string | number
 
 export interface InputSample extends MovementInput {
   readonly portalPressed: boolean
   readonly attackPressed: boolean
+  readonly fireBurstPressed: boolean
   readonly actions: readonly AuxiliaryAction[]
 }
 
@@ -47,6 +48,7 @@ export function createInputState() {
         ...movement,
         portalPressed: edges.has('up'),
         attackPressed: edges.has('attack'),
+        fireBurstPressed: edges.has('fireBurst'),
         actions: auxiliaryActions.filter((action) => edges.has(action)),
       }
       edges.clear()

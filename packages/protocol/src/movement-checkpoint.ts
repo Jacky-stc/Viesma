@@ -3,17 +3,25 @@ import {
   toSimulationTick,
   type MoveX,
   type NonNegativeSafeInteger,
+  type PlayerAttackKind,
   type SimulationTick,
   type WorldPoint,
 } from '@viesma/domain'
 import { PROTOCOL_VERSION } from './join-version.js'
-import { isWireId, parseMapRoomJoin, type MapRoomJoin } from './map-room.js'
+import { isPlayerAttackKind, isWireId, parseMapRoomJoin, type MapRoomJoin } from './map-room.js'
 
 type Facing = 'left' | 'right'
 type Locomotion = 'idle' | 'run' | 'jump' | 'fall'
 type MovementAction =
   | { readonly kind: 'none' }
-  | { readonly kind: 'attack'; readonly facing: Facing }
+  | {
+      readonly kind: 'attack'
+      readonly attackKind: PlayerAttackKind
+      readonly facing: Facing
+      readonly acceptedTick: SimulationTick
+      /** null when this swing was accepted before the current connection bound. */
+      readonly inputSeq: NonNegativeSafeInteger | null
+    }
   | { readonly kind: 'hurt'; readonly ticksRemaining: number }
   | { readonly kind: 'death'; readonly diedAtTick: SimulationTick }
 
@@ -24,6 +32,8 @@ export interface MovementCheckpoint extends MapRoomJoin {
   readonly lifeStartedTick: SimulationTick
   /** 此序號以下的幀均已結案，包含套用、衝突及佇列捨棄。 */
   readonly ackInputSeq: NonNegativeSafeInteger | null
+  readonly mp: number
+  readonly maxMp: number
   readonly controller: {
     readonly position: WorldPoint
     readonly physics: { readonly velocity: WorldPoint; readonly grounded: boolean; readonly inVoid: boolean }
@@ -58,10 +68,25 @@ function nullableTick(value: unknown, serverTick: SimulationTick): SimulationTic
   return undefined
 }
 
-function parseAction(value: unknown, serverTick: SimulationTick): MovementAction | undefined {
-  const { kind, facing, ticksRemaining, diedAtTick } = record(value) ?? {}
+function parseAction(
+  value: unknown,
+  serverTick: SimulationTick,
+  lifeStartedTick: number,
+  ackInputSeq: NonNegativeSafeInteger | null
+): MovementAction | undefined {
+  const { kind, attackKind, facing, acceptedTick, inputSeq, ticksRemaining, diedAtTick } = record(value) ?? {}
   if (kind === 'none') return { kind }
-  if (kind === 'attack' && (facing === 'left' || facing === 'right')) return { kind, facing }
+  if (
+    kind === 'attack' &&
+    isPlayerAttackKind(attackKind) &&
+    (facing === 'left' || facing === 'right') &&
+    isNonNegativeSafeInteger(acceptedTick) &&
+    acceptedTick >= lifeStartedTick &&
+    acceptedTick <= serverTick &&
+    (inputSeq === null || (isNonNegativeSafeInteger(inputSeq) && ackInputSeq !== null && inputSeq <= ackInputSeq))
+  ) {
+    return { kind, attackKind, facing, acceptedTick: toSimulationTick(acceptedTick), inputSeq }
+  }
   if (kind === 'hurt' && isNonNegativeSafeInteger(ticksRemaining) && ticksRemaining > 0) return { kind, ticksRemaining }
   if (kind === 'death' && isNonNegativeSafeInteger(diedAtTick) && diedAtTick <= serverTick) {
     return { kind, diedAtTick: toSimulationTick(diedAtTick) }
@@ -73,13 +98,17 @@ export function parseMovementCheckpoint(payload: unknown): MovementCheckpoint | 
   const value = record(payload)
   const binding = parseMapRoomJoin(value)
   if (!value || !binding) return undefined
-  const { protocolVersion, mapInstanceId, serverTick: rawTick, lifeStartedTick, ackInputSeq } = value
+  const { protocolVersion, mapInstanceId, serverTick: rawTick, lifeStartedTick, ackInputSeq, mp, maxMp } = value
   if (
     protocolVersion !== PROTOCOL_VERSION ||
     !isWireId(mapInstanceId) ||
     !isNonNegativeSafeInteger(rawTick) ||
     !isNonNegativeSafeInteger(lifeStartedTick) ||
     lifeStartedTick > rawTick ||
+    !isNonNegativeSafeInteger(mp) ||
+    !isNonNegativeSafeInteger(maxMp) ||
+    maxMp === 0 ||
+    mp > maxMp ||
     (ackInputSeq !== null && !isNonNegativeSafeInteger(ackInputSeq))
   )
     return undefined
@@ -104,7 +133,7 @@ export function parseMovementCheckpoint(payload: unknown): MovementCheckpoint | 
   } = record(rawMovement) ?? {}
   const position = point(rawPosition)
   const velocity = point(rawVelocity)
-  const action = parseAction(rawAction, serverTick)
+  const action = parseAction(rawAction, serverTick, lifeStartedTick, ackInputSeq)
   const lastInputTick = nullableTick(rawInputTick, serverTick)
   const lastHurtTick = nullableTick(rawHurtTick, serverTick)
   if (
@@ -132,6 +161,8 @@ export function parseMovementCheckpoint(payload: unknown): MovementCheckpoint | 
     serverTick,
     lifeStartedTick: toSimulationTick(lifeStartedTick),
     ackInputSeq,
+    mp,
+    maxMp,
     controller: {
       position,
       physics: { velocity, grounded, inVoid },

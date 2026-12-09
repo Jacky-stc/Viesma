@@ -65,6 +65,14 @@ test('One-hand Slash 02 starts on the landscape touch attack button', async ({ b
 })
 
 test('One-hand Slash 02 follows local and remote combat at 150 ms RTT', async ({ page, browser, baseURL }, testInfo) => {
+  await verifyMultiplayerSlash({ page, browser, baseURL }, testInfo, 75)
+})
+
+test('One-hand Slash 02 follows local and remote combat at normal latency', async ({ page, browser, baseURL }, testInfo) => {
+  await verifyMultiplayerSlash({ page, browser, baseURL }, testInfo, 0)
+})
+
+async function verifyMultiplayerSlash({ page, browser, baseURL }, testInfo, oneWayMilliseconds) {
   const fixture = await startBrowserFixtureServer({ combatScenario: true, extraAttackTarget: true, traceMovement: true })
   const observer = await browser.newPage({ baseURL, viewport: { width: 1100, height: 720 } })
   const clients = [page, observer]
@@ -72,7 +80,9 @@ test('One-hand Slash 02 follows local and remote combat at 150 ms RTT', async ({
   const requests = []
   try {
     const actorSeat = await routeFixtureTravel(page, fixture)
-    const latency = await Promise.all(clients.map((client) => delayRoomTraffic(client, fixture.address, 75)))
+    const latency = oneWayMilliseconds
+      ? await Promise.all(clients.map((client) => delayRoomTraffic(client, fixture.address, oneWayMilliseconds)))
+      : []
     await installAtlasAudit(observer, atlasDimensions)
     observer.on('request', (request) => {
       if (request.url().includes('beginner-one-hand-slash-02-atlas')) requests.push(request.url())
@@ -152,6 +162,9 @@ test('One-hand Slash 02 follows local and remote combat at 150 ms RTT', async ({
     const result = { acceptedTicks, server: attacks, local: await rows(page), remote: await rows(observer), latency }
     await writeFile(testInfo.outputPath('local-remote-timing.json'), JSON.stringify(result, null, 2) + '\n')
     expect(acceptedTicks).toHaveLength(2)
+    expect(
+      result.local.some(({ pose, frame, timing }) => pose === 'attack' && frame === 0 && timing?.localAttackStartedTick === undefined)
+    ).toBe(true)
     expect(new Set(attacks.map(({ targetId }) => targetId)).size).toBe(2)
     expect(attacks.map(({ tick }) => tick)).toEqual([acceptedTicks[1] + 4, acceptedTicks[1] + 4])
     for (const recorded of [result.local, result.remote]) {
@@ -197,7 +210,7 @@ test('One-hand Slash 02 follows local and remote combat at 150 ms RTT', async ({
     await observer.close()
     await fixture.close()
   }
-})
+}
 
 test('One-hand Slash 02 plays and steps through the fitted poses before a gameplay attack in Forest Entrance', async ({
   page,

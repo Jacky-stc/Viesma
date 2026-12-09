@@ -18,13 +18,23 @@ const { values } = parseArgs({
     warmup: { type: 'string', default: '15' },
     seed: { type: 'string', default: '20261126' },
     output: { type: 'string' },
+    combat: { type: 'string' },
+    diagnose: { type: 'boolean', default: false },
+    players: { type: 'string', default: '20' },
   },
 })
-const { stage, output } = values
+const { stage, output, combat, diagnose } = values
 const seconds = Number(values.seconds)
 const warmup = Number(values.warmup)
+const players = Number(values.players)
+const comparison = ['idle', 'melee', 'dense'].includes(combat)
 if (
   (stage !== 'A' && stage !== 'B' && stage !== 'C') ||
+  (combat !== undefined && !comparison && combat !== 'mixed' && combat !== 'burst') ||
+  !Number.isSafeInteger(players) ||
+  players < 2 ||
+  players > 20 ||
+  (!combat && players !== 20) ||
   !Number.isSafeInteger(seconds) ||
   seconds < 1 ||
   !values.warmup.trim() ||
@@ -33,10 +43,11 @@ if (
   (output !== undefined && (!output.trim() || output.includes('\0')))
 ) {
   throw new Error(
-    'Usage: node apps/server/test/run-early-capacity.mjs --stage A|B|C [--seconds 600] [--warmup 15] [--seed seed] [--output path]'
+    'Usage: node apps/server/test/run-early-capacity.mjs --stage A|B|C [--combat mixed|burst|idle|melee|dense] [--diagnose] [--players 20] [--seconds 600] [--warmup 15] [--seed seed] [--output path]'
   )
 }
 const roomCount = { A: 1, B: 3, C: 7 }[stage]
+const population = players * roomCount
 
 const { matchMaker, Server } = await import('@colyseus/core')
 const { WebSocketTransport } = await import('@colyseus/ws-transport')
@@ -65,6 +76,9 @@ function log(kind, data) {
 
 const errors = counters()
 const runtimeErrors = []
+const backlogWakeEvidence = []
+const transferRejections = []
+const recentGc = []
 function incident(message) {
   count(errors, message)
 }
@@ -72,14 +86,37 @@ function incident(message) {
 const worldMetrics = {
   rooms: new Map(),
   tick: createHistogram(),
+  simulation: createHistogram(),
+  broadcast: createHistogram(),
+  patchSinceWake: { calls: 0, totalMs: 0, maxMs: 0 },
   drift: createHistogram(),
   wakes: counters(),
   gc: createHistogram(),
   maxSteps: 0,
   backlogPeak: 0,
+  fireBurstPeakHits: 0,
   eventLoop: monitorEventLoopDelay({ resolution: 10 }),
   network: counters(),
   measuring: false,
+  fireBurst: !!combat,
+  diagnostics: diagnose,
+  backlogWake(wake, previous) {
+    if (backlogWakeEvidence.length >= 128) return
+    const since = previous?.start ?? wake.nextTickDue
+    backlogWakeEvidence.push({
+      atUtc: new Date().toISOString(),
+      delayedMs: wake.start - wake.nextTickDue,
+      elapsedSincePreviousWakeMs: previous && wake.start - previous.start,
+      dueTicks: wake.steps + wake.backlogTicks,
+      serverCpuBetweenWakeStartsMs: previous?.cpu && (wake.cpu.user - previous.cpu.user + wake.cpu.system - previous.cpu.system) / 1000,
+      wake,
+      previous,
+      membership: checkMembers(),
+      rooms: runtimes.size,
+      gc: recentGc.filter(({ start, duration }) => start + duration >= since && start <= wake.end),
+      eventLoopMaxMs: worldMetrics.eventLoop.max / 1e6,
+    })
+  },
   incident,
 }
 const stopObserver = installObserver(worldMetrics)
@@ -90,7 +127,8 @@ const { getMonsterSpawnDefinitions } = await import('../dist/runtime/monster-spa
 const { createServerLootRng } = await import('../dist/runtime/loot-rng.js')
 stopObserver.deregister()
 
-const data = loadGrayboxGameData()
+const original = loadGrayboxGameData()
+const data = comparison ? (await import('./capacity-combat-fixture.mjs')).capacityCombatFixture(original) : original
 const version = {
   protocolVersion: PROTOCOL_VERSION,
   balanceVersion: data.balanceVersion,
@@ -116,7 +154,17 @@ let shuttingDown = false
 let interrupted
 let disconnected = false
 const gc = new PerformanceObserver((list) => {
-  if (worldMetrics.measuring) for (const event of list.getEntries()) record(worldMetrics.gc, event.duration)
+  if (!worldMetrics.measuring) return
+  for (const { startTime: start, duration } of list.getEntries()) {
+    record(worldMetrics.gc, duration)
+    if (!diagnose) continue
+    const pause = { start, duration }
+    recentGc.push(pause)
+    if (recentGc.length > 32) recentGc.shift()
+    for (const episode of backlogWakeEvidence) {
+      if (start + duration >= (episode.previous?.start ?? episode.wake.nextTickDue) && start <= episode.wake.end) episode.gc.push(pause)
+    }
+  }
 })
 process.on('SIGINT', () => (interrupted = 'SIGINT'))
 process.on('SIGTERM', () => (interrupted = 'SIGTERM'))
@@ -211,6 +259,7 @@ function observePeer(runtime, peer, kind) {
             moveX: 1,
             jumpPressed: false,
             attackPressed: true,
+            fireBurstPressed: false,
           })
         ) {
           incident('Revoked binding can still mutate or obtain private data')
@@ -342,9 +391,50 @@ transport.wss.on('connection', (socket, req) => {
 const server = new Server({ transport, gracefullyShutdown: false, greet: false })
 function define(name, mapId) {
   const ProductionRoom = createMapRoomClass(observedWorld, version, 15, mapId)
+  function observeAdmission(roomId, phase, options, admit) {
+    try {
+      return admit()
+    } catch (error) {
+      if (diagnose && transferRejections.length < 128) {
+        transferRejections.push({
+          timeMs: performance.now(),
+          atUtc: new Date().toISOString(),
+          type: options?.ticket ? 'transfer' : options?.reconnectToken ? 'reconnect' : 'fresh',
+          roomId,
+          mapId,
+          phase,
+          code: error.code,
+          reason: error.message,
+          ...world.tickDiagnostics(),
+        })
+      }
+      throw error
+    }
+  }
   server.define(
     name,
     class extends ProductionRoom {
+      onAuth(client, options) {
+        return observeAdmission(this.roomId, 'onAuth', options, () => super.onAuth(client, options))
+      }
+
+      onJoin(client, options) {
+        return observeAdmission(this.roomId, 'onJoin', options, () => super.onJoin(client, options))
+      }
+
+      broadcastPatch() {
+        if (!diagnose || !worldMetrics.measuring) return super.broadcastPatch()
+        const start = performance.now()
+        const result = super.broadcastPatch()
+        const ms = performance.now() - start
+        record(worldMetrics.broadcast, ms)
+        const patch = worldMetrics.patchSinceWake
+        patch.calls++
+        patch.totalMs += ms
+        patch.maxMs = Math.max(patch.maxMs, ms)
+        return result
+      }
+
       onBeforePatch() {
         const start = performance.now()
         super.onBeforePatch()
@@ -466,6 +556,7 @@ function snapshot() {
       monsters: room.monsters,
       liveMonsters: room.liveMonsters,
       combat: room.events,
+      fireBurstCasters: room.casters.size,
       input: room.input,
       inputDepth: room.inputDepth,
       queuedInputsPeak: room.queuedInputsPeak,
@@ -501,9 +592,14 @@ try {
   await server.listen(0, '127.0.0.1')
   const address = 'http://127.0.0.1:' + transport.server.address().port
   log('environment', {
+    atUtc: new Date().toISOString(),
+    diagnose,
     stage,
-    clients: roomCount * 20,
+    clients: population,
     combatRooms: roomCount,
+    players,
+    combat,
+    fixture: comparison ? 'high-hp-comparison' : 'production',
     seconds,
     warmup,
     seed: values.seed,
@@ -516,13 +612,13 @@ try {
     version,
     monsters: spawnDefinitions.map(({ spawnId, maxHp, baseExp }) => ({ spawnId, maxHp, baseExp })),
   })
-  message('boot', { address, rooms: roomCount, version })
+  message('boot', { address, rooms: roomCount, version, players, combat })
   await waitFor(() => ready, 30_000, 'Initial admissions did not finish')
   if (ready) {
     const members = checkMembers()
     if (
-      members.active !== roomCount * 20 ||
-      ready.some((id) => worldMetrics.rooms.get(runtimes.get(id)?.mapInstanceId)?.connections.size !== 20)
+      members.active !== population ||
+      ready.some((id) => worldMetrics.rooms.get(runtimes.get(id)?.mapInstanceId)?.connections.size !== players)
     ) {
       incident('Initial authoritative seat distribution differs from target')
     }
@@ -536,16 +632,28 @@ try {
   baseline = JSON.parse(JSON.stringify(snapshot()))
   log('baseline', baseline)
   const reconnectAt = Array.from({ length: roomCount }, (_, room) => 7 + 2 * room)
+  let nextPotionGrant = combat === 'dense' ? 25 : 45
   worldMetrics.measuring = true
   worldMetrics.eventLoop.enable()
   gc.observe({ entryTypes: ['gc'] })
   let lastSample = -5
   while (performance.now() - baseline.timeMs < seconds * 1000 && !Object.keys(errors).length && !interrupted) {
     const elapsed = (performance.now() - baseline.timeMs) / 1000
-    for (let room = 0; room < roomCount; room++) {
+    if ((combat === 'burst' || combat === 'dense') && elapsed >= nextPotionGrant) {
+      const grantId = `capacity-mp-${nextPotionGrant}`
+      nextPotionGrant += combat === 'dense' ? 25 : 45
+      for (const [characterId, route] of routes) {
+        if (route.runtime.map.id !== 'm1') continue
+        void world.queueInventoryGrant(characterId, grantId, { itemDefinitionId: 'mp_potion', quantity: 3 }).then((code) => {
+          count(lifecycle, 'fixturePotionGrant:' + code)
+        })
+      }
+    }
+    for (let room = 0; !comparison && room < roomCount; room++) {
       if (elapsed < reconnectAt[room]) continue
       reconnectAt[room] += 30
-      message('reconnect', { index: room * 20 + 16 + (Math.floor(elapsed / 30) % 4) })
+      const role = players - Math.min(4, players - 1) + (Math.floor(elapsed / 30) % Math.min(4, players - 1))
+      message('reconnect', { index: room * players + role })
     }
     if (elapsed - lastSample >= 5) {
       await sampleClient()
@@ -553,7 +661,7 @@ try {
       log('sample', { seconds: elapsed, ...current })
       lastSample = elapsed
       if (Object.keys(current.client?.errors ?? {}).length) incident('Load workload reported unresolved commands or handoffs')
-      if (current.membership.unique !== roomCount * 20 && elapsed > 1) {
+      if (current.membership.unique !== population && elapsed > 1) {
         incident('Authoritative character seat lost during load')
       }
       if (current.memory.rss - baseline.memory.rss >= 512 * 1024 * 1024) {
@@ -571,9 +679,36 @@ try {
   const tick = distribution(worldMetrics.tick)
   const elapsed = (end.timeMs - baseline.timeMs) / 1000
   const clientEvents = end.client?.events ?? {}
-  if (Object.keys(errors).length || Object.keys(end.client?.errors ?? {}).length) verdict = 'CORRECTNESS_FAILURE'
-  else if (reason || tick.p95 >= 20 || tick.p99 >= 1000 / 30) verdict = 'PERFORMANCE_LIMITED'
-  else if (seconds >= 600 && elapsed >= 600 && !interrupted) {
+  const failedTransfers = Object.entries(lifecycle).some(
+    ([key, value]) => key.startsWith('transferFailure:') && value > (baseline.lifecycle[key] ?? 0)
+  )
+  if (Object.keys(errors).length || Object.keys(end.client?.errors ?? {}).length || (diagnose && combat === 'mixed' && failedTransfers))
+    verdict = 'CORRECTNESS_FAILURE'
+  else if (
+    reason ||
+    tick.p95 >= (combat ? 10 : 20) ||
+    tick.p99 >= (combat ? 20 : 1000 / 30) ||
+    (combat && (lifecycle.backlogEpisodes ?? 0) > (baseline.lifecycle.backlogEpisodes ?? 0))
+  )
+    verdict = 'PERFORMANCE_LIMITED'
+  else if (comparison && elapsed >= seconds && !interrupted) {
+    const before = new Map(baseline.rooms.map((room) => [room.roomId, room.combat]))
+    const key = { idle: 'attacksStarted', melee: 'monsterDamaged', dense: 'fireBurstHits' }[combat]
+    const rooms = end.rooms.filter((room) => room.map === 'm1')
+    const matchesWorkload = rooms.every((room) => {
+      const activity = (room.combat[key] ?? 0) - (before.get(room.roomId)?.[key] ?? 0)
+      return combat === 'idle' ? activity === 0 : activity > 0
+    })
+    if (rooms.length === roomCount && matchesWorkload) verdict = 'VERIFIED'
+    else reason = 'Measured comparison workload did not match the selected mode'
+  } else if (combat && elapsed >= seconds && !interrupted) {
+    const combatRooms = end.rooms.filter((room) => room.map === 'm1')
+    const first = new Map(baseline.rooms.map((room) => [room.roomId, room.combat]))
+    const active = (room, key) => room.combat[key] > (first.get(room.roomId)?.[key] ?? 0)
+    const roomsActive = combatRooms.every((room) => active(room, 'fireBurstAccepted') && active(room, 'fireBurstHits'))
+    if (roomsActive && end.audit.stats.rewardCommits > (baseline.audit.stats.rewardCommits ?? 0)) verdict = 'VERIFIED'
+    else reason = 'Fire Burst casts, hits or rewards missing in the measured workload'
+  } else if (seconds >= 600 && elapsed >= 600 && !interrupted) {
     const missingWorkload = ['portalTransfers', 'reconnectSuccess', 'pickup:CONFIRMED', 'attackSent', 'jumpSent'].filter(
       (key) => !(clientEvents[key] > (baseline.client?.events[key] ?? 0))
     )
@@ -591,6 +726,13 @@ try {
     interrupted,
     elapsed,
     tick,
+    ...(diagnose && {
+      simulation: distribution(worldMetrics.simulation),
+      broadcast: distribution(worldMetrics.broadcast),
+      fireBurstPeakHitsPerTick: worldMetrics.fireBurstPeakHits,
+      backlogWakeEvidence,
+      transferRejections,
+    }),
     drift: distribution(worldMetrics.drift),
     eventLoop: distribution(worldMetrics.eventLoop),
     gc: distribution(worldMetrics.gc),

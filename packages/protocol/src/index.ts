@@ -28,7 +28,7 @@ export {
   type OwnerInventory,
 } from './inventory.js'
 export { PROTOCOL_VERSION, checkJoinVersion, type JoinVersion, type JoinVersionResult } from './join-version.js'
-export { parseInputFrame, parseMapRoomJoin } from './map-room.js'
+export { isPlayerAttackKind, parseInputFrame, parseMapRoomJoin } from './map-room.js'
 export type { InputFrame, MapRoomJoin, PublicMapRoom, PublicMonster, PublicPlayer, PublicRoomHeader } from './map-room.js'
 export {
   parseMapAdmission,

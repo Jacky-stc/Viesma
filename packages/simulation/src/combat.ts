@@ -1,6 +1,16 @@
-import type { AttackId, CharacterId, EncounterId, MapInstanceId, MonsterId, SimulationTick } from '@viesma/domain'
+import {
+  toSimulationTick,
+  type AttackId,
+  type CharacterId,
+  type EncounterId,
+  type MapInstanceId,
+  type MonsterId,
+  type PlayerAttackKind,
+  type SimulationTick,
+} from '@viesma/domain'
 import {
   initialPlayerAttackBalance as basicAttack,
+  initialFireBurstBalance as fireBurst,
   initialMonsterAiBalance,
   maxBasisPoints,
   type PlayerCombatStats,
@@ -33,6 +43,7 @@ export type MonsterDamageEvent = DamageEventFields & {
   readonly kind: 'monsterDamaged'
   readonly mapInstanceId: MapInstanceId
   readonly attackId: AttackId
+  readonly attackKind: PlayerAttackKind
   readonly critical: boolean
   readonly lethal: boolean
 }
@@ -42,23 +53,35 @@ export type CombatDamageEvent =
 
 type CombatEvent = CombatDamageEvent | PlayerLifecycleEvent | MonsterDeathClaimedEvent
 
-export function canStartBasicAttack(
+export function requestedPlayerAttack(
   player: SimulationPlayer,
-  input: PlayerInputCommand | undefined,
+  input: PlayerInputCommand,
   tick: SimulationTick
-): input is PlayerInputCommand {
-  const { lastAttackStartedTick, action, movement } = player
-  return (
-    input?.attackPressed === true &&
-    (movement.lastProcessedInputSeq === null || input.seq > movement.lastProcessedInputSeq) &&
-    action.kind !== 'attack' &&
-    (lastAttackStartedTick === null || tick - lastAttackStartedTick >= basicAttack.cooldownTicks)
+): PlayerAttackKind | undefined {
+  const { lastAttackStartedTick, lastHurtTick, action, movement, physics, vitals } = player
+  if (
+    (!input.attackPressed && !input.fireBurstPressed) ||
+    (movement.lastProcessedInputSeq !== null && input.seq <= movement.lastProcessedInputSeq) ||
+    action.kind === 'attack' ||
+    action.kind === 'death' ||
+    physics.inVoid ||
+    vitals.hp <= 0
   )
+    return
+
+  // A frame carrying both edges keeps the existing melee request.
+  const attackKind = input.attackPressed ? 'melee' : fireBurst.id
+  const { cooldownTicks } = attackKind === 'melee' ? basicAttack : fireBurst
+  if (lastAttackStartedTick !== null && tick - lastAttackStartedTick < cooldownTicks) return
+  if (attackKind === fireBurst.id && (action.kind === 'hurt' || lastHurtTick === tick || vitals.mp < fireBurst.mpCost)) return
+  return attackKind
 }
 
-export function basicAttackEnded(player: SimulationPlayer, tick: SimulationTick): boolean {
+export function playerAttackEnded(player: SimulationPlayer, tick: SimulationTick): boolean {
   const swing = player.action.kind === 'attack' ? player.action.swing : undefined
-  return swing !== undefined && tick - swing.acceptedTick >= basicAttack.windupTicks + basicAttack.activeTicks + basicAttack.recoveryTicks
+  if (!swing) return false
+  const { windupTicks, activeTicks, recoveryTicks } = swing.attackKind === fireBurst.id ? fireBurst : basicAttack
+  return tick - swing.acceptedTick >= windupTicks + activeTicks + recoveryTicks
 }
 
 function resolvePlayerHits(
@@ -71,9 +94,10 @@ function resolvePlayerHits(
   const { players, tick, mapInstanceId } = encounter
   const swings = players.flatMap((player) => {
     const { action, vitals } = player
-    if (vitals.hp <= 0 || action.kind !== 'attack' || !action.swing || tick - action.swing.acceptedTick !== basicAttack.windupTicks)
-      return []
-    return [{ player, swing: action.swing, facing: action.facing }]
+    if (vitals.hp <= 0 || action.kind !== 'attack' || !action.swing) return []
+    const balance = action.swing.attackKind === fireBurst.id ? fireBurst : basicAttack
+    if (tick - action.swing.acceptedTick !== balance.windupTicks) return []
+    return [{ player, swing: action.swing, facing: action.facing, balance }]
   })
   swings.sort(
     (a, b) =>
@@ -84,14 +108,27 @@ function resolvePlayerHits(
 
   const resolved = new Set<AttackId>()
   const { playerStats } = context
-  for (const { player, swing, facing } of swings) {
+  for (const { player, swing, facing, balance } of swings) {
     if (resolved.has(swing.attackId)) continue
     resolved.add(swing.attackId)
 
     const { attackPower, criticalChanceBps } = typeof playerStats === 'function' ? playerStats(player.characterId) : playerStats
     const center = playerCenter(player)
+    const fire = swing.attackKind === fireBurst.id
+    const candidates = fire
+      ? [...monsters.entries()]
+          .map(([index, monster]) => {
+            const target = monsterCenter(monster)
+            return { index, distance: (target.x - center.x) ** 2 + (target.y - center.y) ** 2 }
+          })
+          // The encounter already orders monsters by identity.
+          .sort((a, b) => a.distance - b.distance || a.index - b.index)
+          .map(({ index }) => index)
+      : monsters.keys()
     let hitCount = 0
-    for (const [index, monster] of monsters.entries()) {
+    for (const index of candidates) {
+      const monster = monsters[index]
+      if (!monster) continue
       if (
         monster.hp <= 0 ||
         monster.behavior.kind === 'return' ||
@@ -102,10 +139,10 @@ function resolvePlayerHits(
         continue
       const target = monsterCenter(monster)
       const forward = (target.x - center.x) * (facing === 'right' ? 1 : -1)
-      if (forward < 0 || forward > basicAttack.reachWorldUnits || Math.abs(target.y - center.y) > basicAttack.heightWorldUnits / 2) continue
+      if (forward < 0 || forward > balance.reachWorldUnits || Math.abs(target.y - center.y) > balance.heightWorldUnits / 2) continue
       if (context.isObstructed(center, target)) continue
 
-      const rawDamage = Math.max(1, attackPower - monster.spawn.defense)
+      const rawDamage = Math.max(1, attackPower + (fire ? fireBurst.baseDamage : 0) - monster.spawn.defense)
       const critical = Math.floor(rng.nextUnit() * maxBasisPoints) < criticalChanceBps
       const damage = critical ? Math.floor((rawDamage * basicAttack.criticalMultiplierPercent) / 100) : rawDamage
       const effectiveDamage = Math.min(damage, monster.hp)
@@ -114,6 +151,7 @@ function resolvePlayerHits(
         tick,
         mapInstanceId,
         attackId: swing.attackId,
+        attackKind: swing.attackKind,
         characterId: player.characterId,
         monsterId: monster.monsterId,
         encounterId: monster.encounterId,
@@ -124,11 +162,22 @@ function resolvePlayerHits(
       }
       const applied = applyEncounterHit(monster, hit, encounter)
       if (!applied) continue
-      monsters[index] = applied.monster
+      monsters[index] = hit.lethal ? applied.monster : applyMonsterHitstun(applied.monster, tick, balance.hitstunTicks)
       events.push(hit)
       if (applied.intent) events.push({ kind: 'monsterDeathClaimed', intent: applied.intent })
-      if (++hitCount === basicAttack.maxTargets) break
+      if (++hitCount === balance.maxTargets) break
     }
+  }
+}
+
+function applyMonsterHitstun(monster: SimulationMonster, tick: SimulationTick, duration: number): SimulationMonster {
+  const { behavior } = monster
+  // Player hits resolve first. An active monster strike on this tick has yet to commit.
+  const interrupted = behavior.kind === 'attack' && tick <= behavior.startedAt + initialMonsterAiBalance.windupTicks
+  return {
+    ...monster,
+    hitstunUntilTick: toSimulationTick(Math.max(monster.hitstunUntilTick ?? 0, tick + duration)),
+    behavior: interrupted ? { kind: 'chase', aggro: behavior.aggro } : behavior,
   }
 }
 

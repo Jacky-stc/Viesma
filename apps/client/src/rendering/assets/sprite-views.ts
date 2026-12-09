@@ -9,7 +9,7 @@ import {
   type CharacterPreviewOptions,
 } from '../character-preview'
 import { facingScale, type PlayerVisualFrame } from '../player-view'
-import { bindStaffFrames, staffCandidateTiming, type StaffCastPreviewOptions } from '../staff-cast-preview'
+import { bindStaffFrames, defaultStaffCastPreview, staffCandidateTiming, type StaffCastPreviewOptions } from '../staff-cast-preview'
 import { createBeginnerGraphics } from '../world-graphics'
 import type { AtlasScope } from './atlas-scope'
 import {
@@ -139,7 +139,7 @@ export function createBeginnerView(
       const mainHand = doll.attachments?.mainHand
       const staff = doll.staff
       const foot = doll.toWorld({ x: 0, y: 0 })
-      const pose = { index, name, label, slot: 'weaponBack', mainHand, foot }
+      const pose = { index, name, label, slot: 'weaponBack', mainHand, foot, flame: staffFlame?.visible === true }
       if (!staff) return { ...pose, castOrigin: undefined }
       const grip = doll.toWorld(staff.grip)
       const castOrigin = doll.toWorld(staff.castOrigin)
@@ -224,14 +224,19 @@ export function createBeginnerView(
       const attackIndex = !playback
         ? undefined
         : playback.playback === 'gameplay'
-          ? frame.state === 'attack'
+          ? frame.state === 'attack' && frame.attackKind !== 'fire-burst'
             ? attackFrameAt(frame.attackElapsedTicks ?? frame.visualTick - startedAt, attackTimings.B, false)
             : undefined
           : playback.playback === 'still'
             ? playback.frame
             : attackFrameAt((frame.visualTick - previewStarted) * playback.speed, playback.durations, playback.playback === 'loop')
       const attack = attackIndex === undefined ? undefined : attackPreview?.[attackIndex]
-      const nextStaffOptions = usePaperDoll && preview.pose === 'staff-cast' && staffPreview ? preview.staffCast : undefined
+      const previewStaffOptions = usePaperDoll && preview.pose === 'staff-cast' && staffPreview ? preview.staffCast : undefined
+      const castElapsed =
+        usePaperDoll && !previewStaffOptions && !attack && frame.state === 'attack' && frame.attackKind === 'fire-burst'
+          ? frame.attackElapsedTicks
+          : undefined
+      const nextStaffOptions = previewStaffOptions ?? (castElapsed !== undefined && staffPreview ? defaultStaffCastPreview : undefined)
       const nextStaffAppearance = nextStaffOptions ? appearanceLayers : undefined
       if (staffOptions !== nextStaffOptions || staffAppearance !== nextStaffAppearance) {
         if (nextStaffOptions && idlePose && staffPreview) {
@@ -244,9 +249,9 @@ export function createBeginnerView(
         staffOptions = nextStaffOptions
         staffAppearance = nextStaffAppearance
       }
-      let staffSelection = staffOptions?.frame
+      let staffSelection = castElapsed === undefined ? staffOptions?.frame : attackFrameAt(castElapsed, staffCandidateTiming, false)
       let staffImpact = false
-      if (staffOptions && staffPreview) {
+      if (previewStaffOptions && staffPreview) {
         if (staffStarted !== undefined && staffDurations) {
           const elapsed = frame.visualTick - staffStarted
           // Crossing F1 can be observed after that pose, including after the cast ends.
@@ -261,7 +266,7 @@ export function createBeginnerView(
             staffDurations = undefined
           }
         }
-        const request = staffOptions.playRequest
+        const request = previewStaffOptions.playRequest
         if (request !== staffPlayRequest) {
           // Record ignored requests too, so they cannot start after recovery.
           staffPlayRequest = request
@@ -542,12 +547,15 @@ export function createBeginnerView(
         staffPreview
       ) {
         const durations =
-          staffDurations ?? (staffOptions.playRequest?.timing === 'candidate' ? staffCandidateTiming : staffPreview.clip.durationsTicks)
+          castElapsed !== undefined
+            ? staffCandidateTiming
+            : (staffDurations ??
+              (staffOptions.playRequest?.timing === 'candidate' ? staffCandidateTiming : staffPreview.clip.durationsTicks))
 
         const chargeDuration = durations[0] + durations[1]
 
-        const progress =
-          staffStarted !== undefined ? Math.max(0, (frame.visualTick - staffStarted) / chargeDuration) : showingStaff.index === 0 ? 0 : 1
+        const elapsed = castElapsed ?? (staffStarted === undefined ? undefined : frame.visualTick - staffStarted)
+        const progress = elapsed === undefined ? (showingStaff.index === 0 ? 0 : 1) : Math.max(0, elapsed / chargeDuration)
 
         const flameFrame = Math.min(3, Math.floor(progress * 4))
 
@@ -565,10 +573,12 @@ export function createBeginnerView(
 
           const origin = paperDoll.toWorld(staff.castOrigin)
 
-          staffFlame.texture = texture
+          if (staffFlame.texture !== texture) {
+            staffFlame.texture = texture
+            staffFlame.width = 120
+            staffFlame.height = 120
+          }
           staffFlame.position.set(origin.x, origin.y)
-          staffFlame.width = 120
-          staffFlame.height = 120
           staffFlame.visible = true
         } else if (staffFlame) {
           staffFlame.visible = false
@@ -577,7 +587,7 @@ export function createBeginnerView(
         staffFlame.visible = false
       }
 
-      if (showingStaff?.boundsPx && staffOptions?.showAnchors && idlePose) {
+      if (showingStaff?.boundsPx && previewStaffOptions?.showAnchors && idlePose) {
         if (!staffGuide) {
           staffGuide = new Graphics()
           root.addChild(staffGuide)

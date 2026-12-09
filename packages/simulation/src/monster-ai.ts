@@ -1,5 +1,5 @@
 import { fixedDeltaSeconds, type DeathId, type SimulationTick, type WorldPoint } from '@viesma/domain'
-import { initialMonsterAiBalance as balance } from '@viesma/game-data'
+import { initialMonsterAiBalance as balance, initialPhysicsBalance } from '@viesma/game-data'
 import { positionQuantum, type SolidPointSweep } from '@viesma/physics'
 import {
   spawnFacing,
@@ -135,6 +135,8 @@ function advanceReturn(
     ledger: null,
     behavior: { kind: 'patrol' },
     lastAttackStartedTick: null,
+    hitstunUntilTick: null,
+    fallSpeed: 0,
     facing: spawnFacing(spawn, rng),
   }
 }
@@ -176,6 +178,17 @@ function chase(
   return advanced
 }
 
+function advanceGroundFall(monster: SimulationMonster, move: SolidPointSweep): SimulationMonster {
+  const { position, spawn } = monster
+  // Ground patrols use a fixed floor, including lanes supported by one-way platforms.
+  if (spawn.movement !== 'ground' || position.y >= spawn.origin.y) return monster
+  const { gravityUnitsPerSecondSquared, terminalFallSpeedUnitsPerSecond } = initialPhysicsBalance
+  const speed = Math.min(terminalFallSpeedUnitsPerSecond, monster.fallSpeed + gravityUnitsPerSecondSquared * fixedDeltaSeconds)
+  const y = Math.min(spawn.origin.y, position.y + speed * fixedDeltaSeconds)
+  const next = move(position, { x: position.x, y })
+  return { ...monster, position: next, fallSpeed: next.y < y || next.y === spawn.origin.y ? 0 : speed }
+}
+
 function advanceMonster(
   monster: SimulationMonster,
   targets: readonly TargetCandidate[],
@@ -205,6 +218,16 @@ function advanceMonster(
   }
   if (behavior.kind === 'return') return advanceReturn(monster, tick, context, rng)
   if (behavior.kind === 'spawning') return patrol(monster, context.move)
+
+  monster = advanceGroundFall(monster, context.move)
+  if (monster.hitstunUntilTick !== null) {
+    if (tick < monster.hitstunUntilTick) {
+      const attackEnded =
+        behavior.kind === 'attack' && tick - behavior.startedAt >= balance.windupTicks + balance.activeTicks + balance.recoveryTicks
+      return attackEnded ? { ...monster, behavior: { kind: 'chase', aggro: behavior.aggro } } : monster
+    }
+    monster = { ...monster, hitstunUntilTick: null }
+  }
 
   const prior = behavior.kind === 'chase' || behavior.kind === 'attack' ? behavior.aggro : undefined
   const retained = findTarget(targets, prior?.target ?? null)

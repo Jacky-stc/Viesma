@@ -1,0 +1,259 @@
+import { expect, test } from '@playwright/test'
+import { Buffer } from 'node:buffer'
+import { writeFile } from 'node:fs/promises'
+import { startBrowserFixtureServer } from '../../apps/server/test/browser-fixture-server.mjs'
+import { combatDamageMessage } from '../../packages/protocol/dist/index.js'
+import { installAtlasAudit, readAtlasAudit } from './atlas-audit.mjs'
+import { routeFixtureRoom, routeFixtureTravel } from './fixture-room-routes.mjs'
+import { delayRoomTraffic } from './room-latency.mjs'
+
+const host = (page) => page.locator('.playground-canvas')
+const mana = (page) => page.getByLabel('目前 MP')
+const castAtlases = { '894x796': 'cast', '325x76': 'staff', '512x128': 'flame', '1536x256': 'impact' }
+
+async function recordCombat(page) {
+  await host(page).evaluate((element) => {
+    const frames = []
+    const observer = new globalThis.MutationObserver(() => {
+      const { combatCasts, combatFireImpact, combatDamageLabels } = element.dataset
+      frames.push({
+        casts: JSON.parse(combatCasts ?? '{}'),
+        impacts: JSON.parse(combatFireImpact ?? '[]').filter(({ frame }) => frame !== null),
+        labels: (combatDamageLabels ?? '').split(','),
+        mp: element.ownerDocument.querySelector('[aria-label="目前 MP"]')?.textContent.trim(),
+      })
+    })
+    observer.observe(element, {
+      attributeFilter: ['data-combat-casts', 'data-combat-fire-impact', 'data-combat-damage-labels'],
+    })
+    globalThis.fireBurstFrames = frames
+  })
+  return () => page.evaluate(() => globalThis.fireBurstFrames)
+}
+
+test('delivers late Fire Burst exactly once after recovery at 150 ms RTT, then casts after reconnect and travel', async ({
+  page,
+  browser,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(75_000)
+  const observer = await browser.newPage({ baseURL })
+  const fixture = await startBrowserFixtureServer({ fireBurstLoad: true })
+  const errors = []
+  for (const client of [page, observer]) client.on('pageerror', (error) => errors.push(error.message))
+  try {
+    const extraDelay = (message) => (Buffer.from(message).includes(combatDamageMessage) ? 600 : 0)
+    const [, latency] = await Promise.all([
+      delayRoomTraffic(page, fixture.address, 75),
+      delayRoomTraffic(observer, fixture.address, 75, extraDelay),
+    ])
+    const initial = await routeFixtureRoom(page, fixture)
+    await routeFixtureRoom(observer, fixture)
+    const travel = await routeFixtureTravel(page, fixture)
+    for (const client of [page, observer]) {
+      await installAtlasAudit(client, castAtlases)
+      await client.bringToFront()
+      await client.goto('/?multiplayerDiagnostics=1')
+      await client.getByLabel('場景模式').selectOption('multiplayer')
+      await expect(client.getByLabel('目前地圖')).toHaveText('Forest Entrance', { timeout: 15_000 })
+    }
+    await expect.poll(async () => (await readAtlasAudit(page)).bitmaps).toEqual(expect.arrayContaining(Object.values(castAtlases)))
+    const actor = await host(page).getAttribute('data-multiplayer-character-id')
+    const read = await recordCombat(observer)
+    const readLocal = await recordCombat(page)
+    const stage = page.getByRole('region', { name: '平台測試場' })
+    await page.bringToFront()
+    await stage.focus()
+    const ackAtFocus = fixture.ownerAck(initial()) ?? 0
+    await expect.poll(() => fixture.ownerAck(initial()) ?? 0).toBeGreaterThan(ackAtFocus)
+    await page.keyboard.press('KeyL')
+    await expect(mana(page)).toHaveText('MP 29 / 30')
+    await expect(mana(observer)).toHaveText('MP 30 / 30')
+    const hits = () => fixture.attackPreviewEvents().filter(({ attackKind }) => attackKind === 'fire-burst')
+    await expect.poll(() => hits().length).toBeGreaterThan(0)
+    const first = hits()
+    const ids = new Set(first.map(({ id }) => id))
+    const hasImpact = ({ impacts }) => impacts.some(({ id }) => ids.has(id))
+    await expect.poll(async () => (await read()).some(hasImpact)).toBe(true)
+    await expect(host(observer)).toHaveAttribute('data-combat-fire-impact', '[]')
+    const frames = await read()
+    const local = await readLocal()
+    const impactIndex = frames.findIndex(hasImpact)
+    const castAt = ({ casts }) => casts.remote?.find(({ id }) => id === actor)
+    const recoveryIndex = frames.findIndex((frame) => castAt(frame)?.index === 2)
+    const path = testInfo.outputPath('late-fire-burst.json')
+    await writeFile(path, JSON.stringify({ hits: first, frames, local, latency }) + '\n')
+    await testInfo.attach('late-fire-burst', { path, contentType: 'application/json' })
+    expect(local.some(({ casts, mp }) => casts.local?.index === 0 && mp === 'MP 30 / 30')).toBe(true)
+    const localPoses = local.flatMap(({ casts }) => (casts.local ? [casts.local.index] : []))
+    expect(localPoses).toEqual(localPoses.toSorted((a, b) => a - b))
+    expect(recoveryIndex).toBeGreaterThan(-1)
+    expect(impactIndex).toBeGreaterThan(recoveryIndex)
+    expect(frames.slice(impactIndex).some(castAt)).toBe(false)
+    for (const { id, amount } of first) {
+      const visible = frames.map(({ impacts }) => impacts.some((entry) => entry.id === id))
+      expect(visible.filter((value, index) => value && !visible[index - 1])).toHaveLength(1)
+      expect(frames.some(({ labels }) => labels.includes(`${id}:${amount}`))).toBe(true)
+    }
+    expect(latency.downstream.some(({ delay }) => delay >= 674)).toBe(true)
+
+    const oldSeat = initial()
+    const revision = Number(await host(page).getAttribute('data-multiplayer-scene-revision'))
+    expect(fixture.drop(oldSeat)).toBe(true)
+    await expect.poll(() => Boolean(travel()?.sessionId && travel().sessionId !== oldSeat.sessionId)).toBe(true)
+    await expect.poll(() => fixture.ownerAck(travel())).toBeGreaterThan(0)
+    await expect(host(page)).toHaveAttribute('data-multiplayer-scene-revision', String(revision + 1), { timeout: 15_000 })
+    await expect(host(page)).toHaveAttribute('data-multiplayer-character-id', actor)
+    await expect(mana(page)).toHaveText('MP 29 / 30')
+    await expect(host(page)).toHaveAttribute('data-combat-fire-impact', '[]')
+    for (const [portal, destination] of [
+      ['p_to_village', 'Village'],
+      ['p_to_m1', 'Forest Entrance'],
+    ]) {
+      fixture.placeAtLootFixturePortal(travel(), portal)
+      await expect.poll(() => fixture.movementAt(travel()).eligiblePortal).toBe(portal)
+      await expect(host(page)).toHaveAttribute('data-local-predicted-x', String(fixture.movementAt(travel()).x))
+      await page.keyboard.press('ArrowUp')
+      await expect(page.getByLabel('目前地圖')).toHaveText(destination)
+      await expect(host(page)).toHaveAttribute('data-combat-fire-impact', '[]')
+    }
+    await page.keyboard.press('KeyL')
+    await expect(mana(page)).toHaveText('MP 28 / 30')
+    await expect.poll(() => hits().length).toBeGreaterThan(first.length)
+    expect(errors).toEqual([])
+  } finally {
+    await observer.close()
+    await fixture.close()
+  }
+})
+
+for (const rtt of [0, 150]) {
+  test(`production Fire Burst renders in both browsers at ${rtt ? `${rtt} ms RTT` : 'ordinary latency'}`, async ({
+    page,
+    browser,
+    baseURL,
+  }, testInfo) => {
+    test.setTimeout(60_000)
+    const observer = await browser.newPage({ baseURL })
+    const fixture = await startBrowserFixtureServer({ combatScenario: true, extraAttackTarget: true, traceMovement: true })
+    const latency = []
+    try {
+      const seats = await Promise.all(
+        [page, observer].map(async (client) => {
+          await installAtlasAudit(client, castAtlases)
+          if (rtt) latency.push(await delayRoomTraffic(client, fixture.address, rtt / 2))
+          const seat = await routeFixtureRoom(client, fixture)
+          await client.goto('/?multiplayerDiagnostics=1')
+          await client.getByLabel('場景模式').selectOption('multiplayer')
+          await expect(client.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+          await expect(mana(client)).toHaveText('MP 30 / 30')
+          await expect.poll(() => fixture.ownerAck(seat())).toBeGreaterThan(0)
+          await expect.poll(async () => (await readAtlasAudit(client)).bitmaps).toEqual(expect.arrayContaining(Object.values(castAtlases)))
+          await expect(client.getByText('角色預覽', { exact: true })).toHaveCount(0)
+          return seat
+        })
+      )
+      expect(seats[0]().roomId).toBe(seats[1]().roomId)
+      const attackerId = await host(page).getAttribute('data-multiplayer-character-id')
+      const [localFrames, remoteFrames] = await Promise.all([recordCombat(page), recordCombat(observer)])
+      const stage = page.getByRole('region', { name: '平台測試場' })
+      const state = page.getByLabel('Beginner 狀態')
+      const attackEvents = (kind) => fixture.attackPreviewEvents().filter(({ attackKind }) => attackKind === kind)
+      await page.bringToFront()
+      await stage.focus()
+      await page.keyboard.press('KeyJ')
+      await expect.poll(() => attackEvents('melee').length).toBeGreaterThan(0)
+      const melee = attackEvents('melee')
+      await expect
+        .poll(async () => (await localFrames()).some(({ labels }) => labels.includes(`${melee[0].id}:${melee[0].amount}`)))
+        .toBe(true)
+      await expect(mana(page)).toHaveText('MP 30 / 30')
+      await expect(host(page)).toHaveAttribute('data-combat-fire-impact', '[]')
+      await expect.poll(() => fixture.movementAt(seats[0]()).action).toBe('none')
+
+      // Step out of melee range before testing the two ranged casts.
+      await page.keyboard.down('ArrowLeft')
+      try {
+        await expect.poll(() => fixture.movementAt(seats[0]()).x).toBeLessThanOrEqual(355)
+      } finally {
+        await page.keyboard.up('ArrowLeft')
+      }
+      await expect(state).toContainText('朝左')
+      await page.keyboard.press('KeyL')
+      await expect(mana(page)).toHaveText('MP 29 / 30')
+      await expect.poll(async () => (await localFrames()).some(({ casts }) => casts.local?.index === 0 && casts.local.flame)).toBe(true)
+      await expect.poll(async () => (await localFrames()).some(({ casts }) => casts.local?.index === 2 && !casts.local.flame)).toBe(true)
+      await expect.poll(() => fixture.movementAt(seats[0]()).action).toBe('none')
+      expect(attackEvents('fire-burst')).toEqual([])
+      expect((await localFrames()).flatMap(({ impacts }) => impacts)).toEqual([])
+
+      await page.keyboard.press('ArrowRight', { delay: 180 })
+      await expect(state).toContainText('朝右')
+      await page.keyboard.press('KeyL')
+      await expect(mana(page)).toHaveText('MP 28 / 30')
+      await expect(mana(observer)).toHaveText('MP 30 / 30')
+      await expect.poll(() => attackEvents('fire-burst').length).toBe(2)
+      const hits = attackEvents('fire-burst')
+      expect(new Set(hits.map(({ targetId }) => targetId)).size).toBe(2)
+      expect(hits[0].tick).toBe(hits[1].tick)
+      for (const read of [localFrames, remoteFrames]) {
+        await expect
+          .poll(async () =>
+            (await read()).some(({ impacts, labels }) =>
+              hits.every(
+                ({ id, targetId, amount }) =>
+                  impacts.some((impact) => impact.id === id && impact.targetId === targetId) && labels.includes(`${id}:${amount}`)
+              )
+            )
+          )
+          .toBe(true)
+        await expect.poll(async () => (await read()).find(({ impacts }) => impacts.some(({ frame }) => frame === 5))).toBeDefined()
+      }
+      await expect
+        .poll(async () =>
+          (await remoteFrames()).some(({ casts }) =>
+            casts.remote?.some(({ id, index, flame }) => id === attackerId && index === 1 && flame)
+          )
+        )
+        .toBe(true)
+      await expect
+        .poll(async () =>
+          (await remoteFrames()).some(({ casts }) =>
+            casts.remote?.some(({ id, index, flame }) => id === attackerId && index === 2 && !flame)
+          )
+        )
+        .toBe(true)
+      await expect(host(page)).toHaveAttribute('data-combat-fire-impact', '[]')
+      await expect(host(observer)).toHaveAttribute('data-combat-fire-impact', '[]')
+      await expect(host(page)).not.toHaveAttribute('data-staff-fire-impact')
+      const [local, remote] = await Promise.all([localFrames(), remoteFrames()])
+      const path = testInfo.outputPath('fire-burst-timeline.json')
+      await writeFile(path, JSON.stringify({ hits, local, remote }) + '\n')
+      await testInfo.attach('fire-burst-timeline', { path, contentType: 'application/json' })
+      for (const trace of [local, remote]) {
+        const positionCounts = hits.map(({ id }) => {
+          let starts = 0
+          let visible = false
+          const positions = new Set()
+          for (const { impacts } of trace) {
+            const impact = impacts.find((entry) => entry.id === id)
+            if (impact && !visible) starts++
+            visible = Boolean(impact)
+            if (impact) positions.add(`${impact.x},${impact.y}`)
+          }
+          expect(starts, `damage event ${id}`).toBe(1)
+          return positions.size
+        })
+        expect(Math.max(...positionCounts)).toBeGreaterThan(1)
+      }
+      expect((await readAtlasAudit(page)).textures).toEqual(expect.arrayContaining(Object.values(castAtlases)))
+      for (const { upstream, downstream } of latency) {
+        expect(upstream.some(({ delay }) => delay >= rtt / 2 - 1)).toBe(true)
+        expect(downstream.some(({ delay }) => delay >= rtt / 2 - 1)).toBe(true)
+      }
+    } finally {
+      await observer.close()
+      await fixture.close()
+    }
+  })
+}

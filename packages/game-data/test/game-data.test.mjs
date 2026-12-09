@@ -73,7 +73,7 @@ test('loads the documented progression, world and reward fixtures', () => {
 test('keeps starter items, cash and archetype materials under the existing balance version', () => {
   const data = loadGameData(createInitialGameDataSource())
   const item = (itemId) => data.items.find(({ id }) => id === itemId)
-  expect(data.balanceVersion).toBe('mvp-1')
+  expect(data.balanceVersion).toBe('mvp-3')
   expect(item('hp_potion')).toMatchObject({ kind: 'consumable', resource: 'hp', restoreAmount: 50, maxStack: 99 })
   expect(item('mp_potion')).toMatchObject({ kind: 'consumable', resource: 'mp', restoreAmount: 30, maxStack: 99 })
   expect(item('currency')).toBeUndefined()
@@ -596,7 +596,7 @@ test('rejects mismatched protocol, balance, and map versions in the join contrac
     code: 'PROTOCOL_VERSION_MISMATCH',
   })
 
-  source.balanceVersion = 'mvp-2'
+  source.balanceVersion = 'mvp-1'
   source.items[0].restoreAmount += 1
   const client = version(loadGameData(source))
   expect(client.mapContentHash).toBe(server.mapContentHash)

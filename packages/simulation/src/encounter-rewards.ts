@@ -189,7 +189,14 @@ export function applyEncounterHit(
 
   const intent = freezeRewardIntent(monster, hit.attackId, contributors, context)
   return {
-    monster: { ...monster, hp, ledger: null, behavior: { kind: 'rewardPending', deathId: intent.claim.deathId } },
+    monster: {
+      ...monster,
+      hp,
+      ledger: null,
+      hitstunUntilTick: null,
+      fallSpeed: 0,
+      behavior: { kind: 'rewardPending', deathId: intent.claim.deathId },
+    },
     intent,
   }
 }

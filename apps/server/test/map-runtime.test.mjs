@@ -1,5 +1,6 @@
 import { loadGrayboxGameData } from '@viesma/game-data'
-import { PROTOCOL_VERSION } from '@viesma/protocol'
+import { MapRoomSchema, readPublicPlayers, updateMapRoomSchema } from '@viesma/network-colyseus'
+import { parseMovementCheckpoint, PROTOCOL_VERSION } from '@viesma/protocol'
 import { fixedDeltaSeconds } from '@viesma/simulation'
 import { expect, test, vi } from 'vitest'
 import { createMapRuntime } from '../src/runtime/map-runtime.ts'
@@ -51,6 +52,7 @@ function frame(binding, seq, movement = {}) {
     moveX: 1,
     jumpPressed: false,
     attackPressed: false,
+    fireBurstPressed: false,
     ...movement,
   }
 }
@@ -86,8 +88,66 @@ test('rejects forged combat fields and stale epochs before consuming an attack e
   expect(room.receive(connection, attack, 68)).toBe(false)
   wake(102)
   expect(room.checkpoint(connection).ackInputSeq).toBe(1)
-  expect(room.checkpoint(connection).controller.action).toEqual({ kind: 'attack', facing: 'right' })
+  const action = { kind: 'attack', attackKind: 'melee', facing: 'right', acceptedTick: 3, inputSeq: 1 }
+  const checkpoint = room.checkpoint(connection)
+  expect(parseMovementCheckpoint(checkpoint).controller.action).toEqual(action)
+  for (const fields of [{ acceptedTick: 4 }, { inputSeq: 2 }, { inputSeq: undefined }]) {
+    expect(
+      parseMovementCheckpoint({ ...checkpoint, controller: { ...checkpoint.controller, action: { ...action, ...fields } } })
+    ).toBeUndefined()
+  }
   expect(room.player(binding.characterId).action.swing).toMatchObject({ attackId: expect.any(String), acceptedTick: 3, inputSeq: 1 })
+  const schema = new MapRoomSchema()
+  updateMapRoomSchema(schema, room.snapshot())
+  expect(readPublicPlayers(schema)[0]).toMatchObject({ state: 'attack', attackStartedTick: 3 })
+  expect(readPublicPlayers(schema)[0]).not.toHaveProperty('inputSeq')
+  room.detach(connection)
+  const newConnection = {}
+  room.rebind(binding.characterId, newConnection, 102)
+  expect(parseMovementCheckpoint(room.checkpoint(newConnection)).controller.action).toEqual({ ...action, inputSeq: null })
+  expect(room.receive(newConnection, frame(room.binding(newConnection), 1), 102)).toBe(true)
+  wake(136)
+  expect(parseMovementCheckpoint(room.checkpoint(newConnection)).controller.action).toEqual({ ...action, inputSeq: null })
+  for (let tick = 5; tick <= 17; tick++) wake(tick * 34)
+  updateMapRoomSchema(schema, room.snapshot())
+  expect(readPublicPlayers(schema)[0]).toMatchObject({ state: 'idle', attackStartedTick: null })
+})
+
+test('validates Fire Burst edges before sequencing and never charges a conflicting or replayed input', () => {
+  const { world, wake } = harness()
+  const room = world.createRoom()
+  const connection = {}
+  const binding = room.join(connection, 0)
+  wake(34)
+  const cast = frame(binding, 1, { moveX: 0, fireBurstPressed: true })
+  for (const forged of [
+    { ...cast, protocolVersion: PROTOCOL_VERSION - 1 },
+    { ...cast, fireBurstPressed: 'fire-burst' },
+    { ...cast, skillId: 'unknown' },
+    { ...cast, targets: ['victim'] },
+  ]) {
+    expect(room.receive(connection, forged, 34)).toBe(false)
+  }
+  expect(room.receive(connection, cast, 34)).toBe(true)
+  expect(room.receive(connection, { ...cast, fireBurstPressed: false }, 34)).toBe(false)
+  wake(68)
+  expect(room.checkpoint(connection)).toMatchObject({ ackInputSeq: 1, mp: 30, controller: { action: { kind: 'none' } } })
+
+  const fresh = { ...cast, seq: 2 }
+  expect(room.receive(connection, fresh, 68)).toBe(true)
+  expect(room.receive(connection, fresh, 68)).toBe(false)
+  wake(102)
+  expect(room.receive(connection, fresh, 102)).toBe(false)
+  expect(parseMovementCheckpoint(room.checkpoint(connection))).toMatchObject({
+    ackInputSeq: 2,
+    mp: 29,
+    controller: { action: { kind: 'attack', attackKind: 'fire-burst', inputSeq: 2, acceptedTick: 3 } },
+  })
+  const schema = new MapRoomSchema()
+  updateMapRoomSchema(schema, room.snapshot())
+  expect(readPublicPlayers(schema)[0]).toMatchObject({ state: 'attack', attackKind: 'fire-burst', attackStartedTick: 3 })
+  expect(readPublicPlayers(schema)[0]).not.toHaveProperty('mp')
+  world.disposeRoom(room)
 })
 
 test('runs one shared 30 Hz driver, bounds catch-up and stops with the last room', () => {

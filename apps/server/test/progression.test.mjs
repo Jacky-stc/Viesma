@@ -68,14 +68,27 @@ function harness(wrapRewardPort, dependencies = {}) {
   return { world, m1, peer, join, advance, snapshot, body, payload, request, attack, expectResult, running: () => Boolean(wake) }
 }
 
-test('settles a real frozen death and publishes rewards only to the owner', async () => {
+test.each(['melee', 'fire-burst'])('settles a real %s death and publishes rewards only to the owner', async (attackKind) => {
   let port
   const h = harness((memory) => (port = { ...memory, commitReward: vi.fn(memory.commitReward) }))
   const owner = h.join()
   const observer = h.join()
   await h.advance()
-  h.attack(owner)
-  await h.advance(8)
+  const edge = attackKind === 'melee' ? { attackPressed: true } : { fireBurstPressed: true }
+  expect(sendCombatInput(h.world, h.m1, owner, edge)).toBe(true)
+  await h.advance()
+  const checkpoint = h.m1.checkpoint(owner.connection)
+  expect(checkpoint).toMatchObject({
+    mp: attackKind === 'melee' ? 30 : 29,
+    controller: { action: { attackKind, acceptedTick: 2 } },
+  })
+  expect(h.m1.checkpoint(observer.connection).mp).toBe(30)
+  expect(h.m1.snapshot().players.every((player) => !Object.hasOwn(player, 'mp'))).toBe(true)
+  await h.advance(3)
+  expect(h.m1.combatDamageSince(1)).toBeUndefined()
+  await h.advance()
+  expect(h.m1.combatDamageSince(5)?.events).toMatchObject([{ kind: 'monster', attackKind, tick: 6, amount: 20, generation: 1 }])
+  await h.advance(3)
   const [[intent]] = port.commitReward.mock.calls
   const [{ value: receipt }] = port.commitReward.mock.results
   expect(Object.isFrozen(intent)).toBe(true)

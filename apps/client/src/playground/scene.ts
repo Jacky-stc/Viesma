@@ -1,6 +1,7 @@
 import { isNonNegativeSafeInteger, type CharacterId, type MoveX } from '@viesma/domain'
-import { initialPlayerLifecycleBalance, loadGrayboxGameData } from '@viesma/game-data'
+import { fireBurstDurationTicks, initialFireBurstBalance, initialPlayerLifecycleBalance, loadGrayboxGameData } from '@viesma/game-data'
 import {
+  applyPlayerVitalEffects,
   createFixedTickDriver,
   createLocalWorld,
   createSeededRng,
@@ -56,6 +57,8 @@ export function createPlayground(startMilliseconds: number, input?: InteractiveP
   let previous = current
   let frameMilliseconds = startMilliseconds
   let attackEndTick = 0
+  let castStartedTick: number | undefined
+  let nextCastTick = 0
   const rng = createSeededRng(1)
 
   const driver = createFixedTickDriver({ nowMilliseconds: () => frameMilliseconds }, ({ tick, dtSeconds }) => {
@@ -72,10 +75,17 @@ export function createPlayground(startMilliseconds: number, input?: InteractiveP
     const moveX: MoveX = sample?.moveX ?? (cycleTick >= 13 && cycleTick < 151 ? 1 : cycleTick >= 155 && cycleTick < 218 ? -1 : 0)
     const { lifeStartedTick } = player
     const alive = player.action.kind !== 'death'
+    const startCast =
+      sample?.fireBurstPressed &&
+      !sample.attackPressed &&
+      player.action.kind === 'none' &&
+      player.vitals.mp >= initialFireBurstBalance.mpCost &&
+      tick >= nextCastTick
     const playerActionEvents: PlayerActionEvent[] = []
     if (sample && alive) {
       if (tick === attackEndTick) playerActionEvents.push({ kind: 'attackEnded', characterId, lifeStartedTick })
-      if (sample.attackPressed && tick >= attackEndTick) playerActionEvents.push({ kind: 'attackStarted', characterId, lifeStartedTick })
+      if (startCast || (sample.attackPressed && tick >= attackEndTick))
+        playerActionEvents.push({ kind: 'attackStarted', characterId, lifeStartedTick })
     } else if (!input) {
       const action = actionTicks.get(cycleTick)
       if (action !== undefined) playerActionEvents.push({ kind: action, characterId, lifeStartedTick })
@@ -107,15 +117,28 @@ export function createPlayground(startMilliseconds: number, input?: InteractiveP
     )
     const relocated = result.state.mapEpoch !== state.mapEpoch
     state = result.state
-    const [nextPlayer] = state.map.players
+    let [nextPlayer] = state.map.players
     if (!nextPlayer) throw new Error('Missing playground player')
     if (sample) {
-      if (nextPlayer.action.kind !== 'attack') attackEndTick = 0
-      else if (tick >= attackEndTick) attackEndTick = tick + attackFixtureTicks
+      if (nextPlayer.action.kind !== 'attack') {
+        attackEndTick = 0
+        castStartedTick = undefined
+      } else if (startCast) {
+        // The offline playground executes only the cast pose and updates its own practice MP.
+        nextPlayer = applyPlayerVitalEffects(nextPlayer, [{ kind: 'spendMp', amount: initialFireBurstBalance.mpCost }], tick)
+        state = { ...state, map: { ...state.map, players: [nextPlayer] } }
+        castStartedTick = tick
+        nextCastTick = tick + initialFireBurstBalance.cooldownTicks
+        attackEndTick = tick + fireBurstDurationTicks
+      } else if (tick >= attackEndTick) {
+        castStartedTick = undefined
+        attackEndTick = tick + attackFixtureTicks
+      }
     }
     player = nextPlayer
     previous = current
     current = projectPlayer(player, state.tick)
+    if (castStartedTick !== undefined) current = { ...current, attackKind: 'fire-burst', attackStartedTick: castStartedTick }
     if (relocated) previous = current
     // 傳送或對話開關時保留實體按鍵狀態；死亡及重生會清除輸入。
     const lifeChanged = result.events.some(({ kind }) => kind === 'playerDied' || kind === 'playerRespawned')

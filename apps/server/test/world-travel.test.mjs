@@ -260,6 +260,7 @@ function walkToPortal({ world, advance }, room, ...peers) {
           moveX: -1,
           jumpPressed: false,
           attackPressed: false,
+          fireBurstPressed: false,
         })
       ).toBe(true)
     }
@@ -325,6 +326,7 @@ function rewardHarness(createCommit = (memory) => vi.fn(memory.commitReward), { 
         moveX: 0,
         jumpPressed: false,
         attackPressed: true,
+        fireBurstPressed: false,
       })
     ).toBe(true)
   }
@@ -658,6 +660,7 @@ test('routes a stable actor through Village and M1 before either room steps, wit
       moveX: -1,
       jumpPressed: false,
       attackPressed: false,
+      fireBurstPressed: false,
     })
   ).toBe(false)
 
@@ -740,6 +743,7 @@ test('rejects an overlapping Up request while airborne', () => {
       moveX: 0,
       jumpPressed: true,
       attackPressed: false,
+      fireBurstPressed: false,
     })
   ).toBe(true)
   advance()
@@ -880,6 +884,7 @@ test('recovers pre-commit at the source and post-commit at the destination while
     moveX: 1,
     jumpPressed: true,
     attackPressed: false,
+    fireBurstPressed: false,
   })
   expect(world.receive(m1, original.connection, frame(connectionEpoch, 0))).toBe(true)
   expect(request(world, m1, original)).toBe(true)
@@ -948,6 +953,7 @@ test('expires grace seats at 30 seconds and keeps an unconfirmed token only for 
       moveX: 1,
       jumpPressed: true,
       attackPressed: false,
+      fireBurstPressed: false,
     })
   ).toBe(true)
   world.leave(room, original.connection, true)
@@ -1023,6 +1029,7 @@ test('retains a disconnected Death body until the recovered owner can take the V
       moveX: 1,
       jumpPressed: false,
       attackPressed: false,
+      fireBurstPressed: false,
     })
     advance()
   }

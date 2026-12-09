@@ -14,6 +14,7 @@ import {
   beginnerV2PreviewHeights,
   characterPreviewHeights,
   defaultCharacterPreview,
+  defaultGameplayCharacter,
   diagnosticSpriteId,
 } from '../src/rendering/character-preview.ts'
 import { loadProjectAssets } from '../tools/asset-project.ts'
@@ -340,6 +341,77 @@ test('Thorn Staff is above the cached body and clothing and only below the separ
     view.cancelStaffCast(newCast.playRequest)
     expect(drawAt(64, newCast)).toBe(false)
     expect(view.staffDiagnostics.index).toBe('idle')
+
+    const cast = { ...frame, state: 'attack', attackKind: 'fire-burst' }
+    const sword = appearance.selectWeapon('training-sword-01')
+    const normalLayers = {
+      ...hair,
+      ...resolveWeaponLayers(sword, { visible: true, slot: null, lengthWorldUnits: null, calibration: null }),
+    }
+    view.draw(frame, defaultGameplayCharacter, 'left', normalLayers)
+    await vi.waitFor(() => {
+      view.draw(frame, defaultGameplayCharacter, 'left', normalLayers)
+      expect(view.appearance.weapon).toBeDefined()
+    })
+    const normalWeapon = view.appearance.weapon
+    for (const [tick, index, hasFlame] of [
+      [0, 0, true],
+      [3.99, 0, true],
+      [4, 1, true],
+      [6.99, 1, true],
+      [7, 2, false],
+      [13.99, 2, false],
+    ]) {
+      const visualFrame = { ...cast, attackElapsedTicks: tick, visualTick: 200 + tick }
+      expect(view.draw(visualFrame, defaultGameplayCharacter, 'left', normalLayers)).toBe(false)
+      const left = view.staffDiagnostics
+      expect(left).toMatchObject({ index, flame: hasFlame, slot: 'weaponBack', lengthWorldUnits: 100 })
+      expect(view.staffCastPlaying).toBe(false)
+      if (hasFlame) {
+        const flameSprite = view.root.children.find((child) => child.visible && flameTextures.includes(child.texture))
+        expect(flameSprite.position).toMatchObject(left.castOrigin)
+        expect(flameSprite.width).toBe(120)
+        expect(flameSprite.height).toBe(120)
+      }
+      view.draw(visualFrame, defaultGameplayCharacter, 'right', normalLayers)
+      const right = view.staffDiagnostics
+      expect(right.textureUid).toEqual(left.textureUid)
+      for (const anchor of ['grip', 'castOrigin']) {
+        expect(left[anchor].x + right[anchor].x).toBeCloseTo(left.foot.x * 2)
+        expect(right[anchor].y).toBeCloseTo(left[anchor].y)
+      }
+    }
+    view.draw(frame, defaultGameplayCharacter, 'left', normalLayers)
+    expect(view.staffDiagnostics).toBeUndefined()
+    expect(flame()).toBeUndefined()
+    expect(view.appearance.weapon).toEqual(normalWeapon)
+
+    const gameplay = { ...defaultGameplayCharacter, pose: 'attack' }
+    const combatView = createBeginnerView({ width: 24, height: 48 }, scope, idlePose, modularIdlePose, catalog.beginnerAttack, {
+      clip: catalog.staffCast,
+      weapon,
+    })
+    try {
+      const attackLayers = catalog.beginnerAttack.map(() => normalLayers)
+      await vi.waitFor(() => {
+        combatView.draw(
+          { ...cast, attackKind: 'melee', attackElapsedTicks: 4 },
+          gameplay,
+          'left',
+          normalLayers,
+          undefined,
+          undefined,
+          attackLayers
+        )
+        expect(combatView.appearance).toMatchObject({ pose: 'attack', frameIndex: 1 })
+      })
+      combatView.draw({ ...cast, attackElapsedTicks: 4 }, gameplay, 'left', normalLayers)
+      expect(combatView.appearance).toMatchObject({ pose: 'staff-cast', frameIndex: 1 })
+      combatView.draw({ ...frame, state: 'hurt' }, gameplay, 'left', normalLayers)
+      expect(combatView.staffDiagnostics).toBeUndefined()
+    } finally {
+      combatView.root.destroy({ children: true, context: true })
+    }
   } finally {
     view.root.destroy({ children: true, context: true })
     scope.destroy()

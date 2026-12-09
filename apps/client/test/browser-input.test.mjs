@@ -129,7 +129,14 @@ describe('playground browser input', () => {
         emit(portrait, 'change')
       }
       expect(right.hasPointerCapture(1)).toBe(false)
-      expect(sample()).toEqual({ moveX: 0, jumpPressed: false, portalPressed: false, attackPressed: false, actions: [] })
+      expect(sample()).toEqual({
+        moveX: 0,
+        jumpPressed: false,
+        portalPressed: false,
+        attackPressed: false,
+        fireBurstPressed: false,
+        actions: [],
+      })
       if (interruption === 'visibility' || interruption === 'rotation') {
         expect(keyDown('ArrowRight').defaultPrevented).toBe(false)
         pointerDown('jump', 2)
@@ -221,6 +228,13 @@ describe('playground browser input', () => {
     expect(button.hasPointerCapture(1)).toBe(false)
     expect(keyDown('KeyJ').defaultPrevented).toBe(false)
     expect(pointerDown('left', 2).hasPointerCapture(2)).toBe(false)
-    expect(sample()).toEqual({ moveX: 0, jumpPressed: false, portalPressed: false, attackPressed: false, actions: [] })
+    expect(sample()).toEqual({
+      moveX: 0,
+      jumpPressed: false,
+      portalPressed: false,
+      attackPressed: false,
+      fireBurstPressed: false,
+      actions: [],
+    })
   })
 })

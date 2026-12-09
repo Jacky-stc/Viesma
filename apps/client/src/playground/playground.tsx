@@ -355,15 +355,16 @@ export function Playground() {
         <p>點一下場景或用 Tab 移入焦點，再使用以下按鍵。</p>
         {mode === 'multiplayer' ? (
           <p>
-            可使用 ←／A、→／D 與 Space 移動及跳躍。站在 Village 或 M1 的傳送門內，按 ↑／W 或觸控 ↑ 往返。按 K
-            或點觸控「能力點數」查看成長與配置 AP。按 F 或「拾取」撿起附近的個人掉落物，按 1／2 或「HP 藥水」／「MP 藥水」使用藥水。
+            可使用 ←／A、→／D 與 Space 移動及跳躍。按 J 普攻，按 L 或點觸控「Fire Burst」施法。站在 Village 或 M1 的傳送門內，按 ↑／W 或觸控
+            ↑ 往返。按 K 或點觸控「能力點數」查看成長與配置 AP。按 F 或「拾取」撿起附近的個人掉落物，按 1／2 或「HP 藥水」／「MP
+            藥水」使用藥水。
           </p>
         ) : (
           <>
             <ul>
               <li>移動 ←／A、→／D</li>
               <li>站在傳送門內，按 ↑／W 或觸控 ↑ 傳送</li>
-              <li>跳躍 Space、攻擊 J</li>
+              <li>跳躍 Space、攻擊 J、練習施法 L（1 MP）</li>
               <li>靠近 Guide 時，按 E 或觸控「互動」開關對話</li>
               <li>拾取 F、HP／MP 藥水 1／2</li>
               <li>物品欄 I、隊伍 P、能力點數 K</li>
@@ -482,6 +483,9 @@ export function Playground() {
               </span>
               <span>
                 HP {multiplayer.hp} / {multiplayer.maxHp}
+              </span>
+              <span aria-label="目前 MP">
+                MP {multiplayer.mp} / {multiplayer.maxMp}
               </span>
               <span aria-label="同房角色數">同房 {multiplayer.players} 人</span>
               {progression && (

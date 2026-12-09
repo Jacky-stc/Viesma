@@ -13,7 +13,7 @@ const ledge = { kind: 'solid', bounds: { origin: { x: 20, y: 140 }, width: 160, 
 const map = { ...m1, bounds, colliders: [floor, ledge] }
 const binding = { characterId: 'beginner', connectionEpoch: 'connection', mapEpoch: 0 }
 const roomId = 'fixture-room'
-const neutral = { moveX: 0, jumpPressed: false, attackPressed: false }
+const neutral = { moveX: 0, jumpPressed: false, attackPressed: false, fireBurstPressed: false }
 const runRight = { ...neutral, moveX: 1 }
 const start = { x: 300, y: 252 }
 const controller = createPlayerController(map)
@@ -28,6 +28,8 @@ function checkpoint(serverTick, ackInputSeq = null, state = initial, fields = {}
     lifeStartedTick: 0,
     serverTick,
     ackInputSeq,
+    mp: 30,
+    maxMp: 30,
     controller: state,
     ...fields,
   }
@@ -80,10 +82,119 @@ test('restores action timing before replay and applies a newly finalized gap wit
     action: { kind: 'hurt', ticksRemaining: 2 },
     movement: { lastProcessedInputSeq: 2, jumpBufferTicksRemaining: 0 },
   })
-  const attacking = { ...hurt, facing: 'left', action: { kind: 'attack', facing: 'right' } }
+  const attacking = {
+    ...hurt,
+    facing: 'left',
+    action: { kind: 'attack', attackKind: 'melee', facing: 'right', inputSeq: 2, acceptedTick: 12 },
+  }
   expect(prediction.receive(checkpoint(12, 2, attacking))).toBe('reconciled')
-  expect(prediction.predicted.controller.action).toEqual({ kind: 'attack', facing: 'right' })
+  expect(prediction.predicted.controller.action).toEqual(attacking.action)
   expect(prediction.diagnostics.pendingInputs).toBe(0)
+})
+
+test('reconciles a predicted windup by input sequence and samples the confirmed swing without replaying it', () => {
+  const prediction = createLocalPrediction(map, roomId, binding)
+  prediction.receive(checkpoint(10))
+  const edge = prediction.step({ ...neutral, moveX: -1, attackPressed: true }, 1)
+  expect(prediction.sampleAttack(8)).toEqual({ attackKind: 'melee', facing: 'left', elapsedTicks: 0 })
+  prediction.step(neutral, 2)
+  expect(prediction.receive(checkpoint(11))).toBe('reconciled')
+  expect(prediction.sampleAttack(10)).toEqual({ attackKind: 'melee', facing: 'left', elapsedTicks: 0 })
+
+  const attacking = { ...initial, action: { kind: 'attack', attackKind: 'melee', facing: 'left', inputSeq: edge.seq, acceptedTick: 12 } }
+  expect(prediction.receive(checkpoint(13, edge.seq, attacking))).toBe('reconciled')
+  expect(prediction.sampleAttack(11)).toEqual({ attackKind: 'melee', facing: 'left', elapsedTicks: 0, acceptedTick: 12 })
+  expect(prediction.sampleAttack(16)?.elapsedTicks).toBe(4)
+  expect(prediction.receive(checkpoint(18, 2, attacking))).toBe('reconciled')
+  expect(prediction.sampleAttack(19)?.elapsedTicks).toBe(7)
+  expect(prediction.receive(checkpoint(26, 2))).toBe('reconciled')
+  expect(prediction.sampleAttack(25.99)?.elapsedTicks).toBeCloseTo(13.99)
+  expect(prediction.sampleAttack(26)).toBeUndefined()
+
+  prediction.receive(checkpoint(30, 2))
+  const next = prediction.step({ ...runRight, attackPressed: true }, 3)
+  expect(prediction.sampleAttack(27)).toEqual({ attackKind: 'melee', facing: 'right', elapsedTicks: 0 })
+  expect(prediction.receive(checkpoint(29, 1, attacking))).toBe('ignored')
+  expect(prediction.receive(checkpoint(31, 2))).toBe('reconciled')
+  expect(prediction.sampleAttack(28)).toEqual({ attackKind: 'melee', facing: 'right', elapsedTicks: 0 })
+  expect(prediction.receive(checkpoint(32, next.seq))).toBe('reconciled')
+  expect(prediction.sampleAttack(28)).toBeUndefined()
+})
+
+test('sends Fire Burst with movement sequencing and reads MP only from accepted checkpoints', () => {
+  const prediction = createLocalPrediction(map, roomId, binding)
+  prediction.receive(checkpoint(10))
+  const cast = prediction.step({ ...runRight, fireBurstPressed: true }, 1)
+  expect(cast).toMatchObject({ seq: 1, moveX: 1, fireBurstPressed: true, attackPressed: false })
+  expect(prediction.mana).toEqual({ mp: 30, maxMp: 30 })
+  prediction.step({ ...neutral, attackPressed: true }, 2)
+  expect(prediction.sampleAttack(12)).toEqual({ attackKind: 'fire-burst', facing: 'right', elapsedTicks: 0 })
+  const action = { kind: 'attack', attackKind: 'fire-burst', facing: 'right', inputSeq: cast.seq, acceptedTick: 12 }
+  prediction.receive(parseMovementCheckpoint(checkpoint(13, 2, { ...initial, action }, { mp: 29 })))
+  expect(prediction.mana).toEqual({ mp: 29, maxMp: 30 })
+  expect(prediction.sampleAttack(16)).toEqual({ attackKind: 'fire-burst', facing: 'right', acceptedTick: 12, elapsedTicks: 4 })
+  expect(prediction.sampleAttack(19)?.elapsedTicks).toBe(7)
+  prediction.receive(checkpoint(26, 2, initial, { mp: 29 }))
+  expect(prediction.sampleAttack(25.5)?.elapsedTicks).toBe(13.5)
+  expect(prediction.sampleAttack(26)).toBeUndefined()
+})
+
+test('drops rejected or hurt-interrupted cast poses and preserves authority over MP', () => {
+  const prediction = createLocalPrediction(map, roomId, binding)
+  const cast = { ...neutral, fireBurstPressed: true }
+  prediction.receive(checkpoint(10))
+  prediction.step(cast, 1)
+  expect(prediction.sampleAttack(10)).toMatchObject({ attackKind: 'fire-burst', elapsedTicks: 0 })
+  prediction.receive(checkpoint(11, 1))
+  expect(prediction.sampleAttack(11)).toBeUndefined()
+  expect(prediction.mana.mp).toBe(30)
+
+  prediction.step(cast, 2)
+  const action = { kind: 'attack', attackKind: 'fire-burst', facing: 'left', inputSeq: 2, acceptedTick: 12 }
+  prediction.receive(checkpoint(12, 2, { ...initial, action }, { mp: 29 }))
+  expect(prediction.sampleAttack(12)).toMatchObject({ attackKind: 'fire-burst', elapsedTicks: 0 })
+  const hurt = { ...initial, action: { kind: 'hurt', ticksRemaining: 3 }, lastHurtTick: 14 }
+  prediction.receive(checkpoint(14, 2, hurt, { mp: 29 }))
+  expect(prediction.sampleAttack(13)).toBeUndefined()
+  prediction.receive(checkpoint(18, 2, { ...initial, lastHurtTick: 14 }, { mp: 29 }))
+  expect(prediction.sampleAttack(18)).toBeUndefined()
+  expect(prediction.mana.mp).toBe(29)
+})
+
+test('skips cosmetic prediction with insufficient MP or in Village and gives J priority over L', () => {
+  for (const [mapId, mp] of [
+    ['village', 30],
+    ['m1', 0],
+  ]) {
+    const prediction = createLocalPrediction({ ...map, id: mapId }, roomId, binding)
+    prediction.receive(checkpoint(10, null, initial, { mp }))
+    expect(prediction.step({ ...neutral, fireBurstPressed: true }, 1).fireBurstPressed).toBe(true)
+    expect(prediction.sampleAttack(11)).toBeUndefined()
+  }
+  const prediction = createLocalPrediction(map, roomId, binding)
+  prediction.receive(checkpoint(10))
+  prediction.step({ ...neutral, attackPressed: true, fireBurstPressed: true }, 1)
+  expect(prediction.sampleAttack(11)).toMatchObject({ attackKind: 'melee', elapsedTicks: 0 })
+})
+
+test('clears an outstanding windup on death, respawn, suspension and map binding changes', () => {
+  const prediction = createLocalPrediction(map, roomId, binding)
+  prediction.receive(checkpoint(10))
+  const edge = { ...neutral, attackPressed: true }
+  prediction.step(edge, 1)
+  const dead = { ...initial, action: { kind: 'death', diedAtTick: 11 } }
+  expect(prediction.receive(checkpoint(11, 1, dead))).toBe('reset')
+  expect(prediction.sampleAttack(11)).toBeUndefined()
+  expect(prediction.receive(checkpoint(12, 1, initial, { lifeStartedTick: 12 }))).toBe('reset')
+  prediction.step(edge, 2)
+  expect(prediction.sampleAttack(12)?.elapsedTicks).toBe(0)
+  prediction.suspend()
+  expect(prediction.sampleAttack(12)).toBeUndefined()
+  prediction.receive(checkpoint(13, 1, initial, { lifeStartedTick: 12 }))
+  prediction.step(edge, 3)
+  expect(prediction.sampleAttack(13)?.elapsedTicks).toBe(0)
+  expect(prediction.receive(checkpoint(14, 3, initial, { lifeStartedTick: 12, mapEpoch: 1 }))).toBe('reset')
+  expect(prediction.sampleAttack(14)).toBeUndefined()
 })
 
 test('replays a buffered jump from the touchdown checkpoint after pruning the original edge', () => {

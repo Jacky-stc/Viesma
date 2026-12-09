@@ -258,7 +258,10 @@ test('keeps grants and their unique IDs stable across recipient order, table ord
   const allGrants = [...first, ...rollSoloPersonalLoot(death(groups, { deathId: 'another-death' }), data, seed())]
   expect(new Set(allGrants.map(({ lootId }) => lootId)).size).toBe(allGrants.length)
   expect(
-    first.every(({ state, placement, balanceVersion }) => state === 'pending' && placement.kind === 'pending' && balanceVersion === 'mvp-1')
+    first.every(
+      ({ state, placement, balanceVersion }) =>
+        state === 'pending' && placement.kind === 'pending' && balanceVersion === data.balanceVersion
+    )
   ).toBe(true)
   expect(first.every((grant) => !Object.hasOwn(grant, 'expiresAtUtcMilliseconds'))).toBe(true)
 })
@@ -304,7 +307,7 @@ test('recovers the original receipt after lost acknowledgement, clock changes an
   const committed = repository.findCommittedReward(intent.claim.deathId)
   rng = createServerLootRng(createSecretKey(Buffer.alloc(32, 0xa1)))
   nowUtcMilliseconds.mockReturnValue(1_795_000_200_000)
-  const updatedData = { ...data, balanceVersion: 'mvp-2', lootTables: [] }
+  const updatedData = { ...data, balanceVersion: 'rotated-balance', lootTables: [] }
   Object.assign(rewardData, updatedData)
   const retries = await Promise.all([
     Promise.resolve().then(() => repository.commitReward(intent)),
@@ -313,11 +316,11 @@ test('recovers the original receipt after lost acknowledgement, clock changes an
   expect(retries.every((receipt) => receipt === committed)).toBe(true)
   expect(nowUtcMilliseconds).toHaveBeenCalledTimes(1)
   expect(randomForEntry).toHaveBeenCalledTimes(10)
-  expect(new Set(committed.grants.map(({ balanceVersion }) => balanceVersion))).toEqual(new Set(['mvp-1']))
+  expect(new Set(committed.grants.map(({ balanceVersion }) => balanceVersion))).toEqual(new Set([data.balanceVersion]))
   for (const conflict of [
     death(intent.groups, { mapInstanceId: 'new-room' }),
     death([solo('owner'), solo('third-owner')]),
-    { ...intent, balanceVersion: 'mvp-2' },
+    { ...intent, balanceVersion: updatedData.balanceVersion },
   ]) {
     expect(() => repository.commitReward(conflict)).toThrow(expect.objectContaining({ code: 'REWARD_IDENTITY_CONFLICT' }))
   }
@@ -339,7 +342,7 @@ test('stores immutable server-only content and makes currency a grant', () => {
     ownerCharacterId: 'owner',
     tableEntryId: 'currency',
     content: { kind: 'currency', amount: 6 },
-    balanceVersion: 'mvp-1',
+    balanceVersion: data.balanceVersion,
     mapId: 'm1',
     placement: { kind: 'pending', sourceMapInstanceId: 'old-map-instance', deathPosition: { x: 321, y: 123 } },
     expiresAtUtcMilliseconds: 1_795_000_120_000,

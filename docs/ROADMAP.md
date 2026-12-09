@@ -6,6 +6,10 @@ Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 F
 
 VF.Staff.1 `LOCAL_VERIFIED`。已套用三幀人工校正並複驗施法後回持杖 Idle、長杖遮擋順序與左右朝向。Idle 和 F2 共用最新長杖掛載參數。 [實作與驗證](evidence/VF.Staff.1.md#idle-共用-f2-掛載)
 
+VF.Staff.5 `DONE`，Staff Cast／Fire Burst 開發序列完成。VF.Staff.5.1 的 140 人／7 房連續量測 600.079 秒，tick p95／p99 為 2.591／3.545 ms，零積欠、意外斷線或換圖失敗，完成 184 次換圖及 140 次受控重連。20 人密集 Fire Burst 達每秒 82.77 次命中，正式版 rAF p95／p99 16.80／17.10 ms，權威結算、效果去重與生命週期驗收均通過。下一個 MVP 功能里程碑為 [M5.6 Village NPC 藥水商店](#m56--village-npc-藥水商店)（`NOT_STARTED`）。 [量測與結案](evidence/VF.Staff.5.md#vfstaff5-結案--2026-12-09)
+
+歷史喚醒長停頓的根因仍未知。`TD.Runtime.01` 獨立追蹤，MVP 功能開發可繼續，於 M8.5 發布就緒審查回查。 [技術債與調查觸發條件](evidence/VF.Staff.5.md#tdruntime01--intermittent-tick-wake-up-stall)
+
 VF.Character.V2.01 `LOCAL_VERIFIED`。開發版可切換 V2 六片靜態素體，提供 80／100／120 WU、左右朝向與共用腳點。已在 Village 與 Forest Entrance 複驗，等待使用者評估比例。 [素材與驗證](evidence/VF.Character.V2.01.md)
 
 VF.Character.V2.02 `LOCAL_VERIFIED`。V2 預覽預設 180 WU 與 Lavender Long 01，可切換素體。已驗證來源座標、兩種朝向、圖集生命週期與 V1 回歸。 [驗證](evidence/VF.Character.V2.01.md#vfcharacterv202-lavender-long-01)
@@ -647,7 +651,7 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 
 - **Task ID**：M8.5
 - **目標**：確認完整 multiplayer MVP 可以進入受控首發。
-- **範圍**：核對 PRD A1–A4／B1–B5 與 N01–N10、完整 regression、已知限制、assets／runbook、release checklist；不擴充 post-MVP features。
+- **範圍**：核對 PRD A1–A4／B1–B5 與 N01–N10、完整 regression、已知限制（含 [TD.Runtime.01](evidence/VF.Staff.5.md#tdruntime01--intermittent-tick-wake-up-stall) 的監測與調查狀態）、assets／runbook、release checklist；不擴充 post-MVP features。
 - **Dependencies**：M8.1、M8.2、M8.3、M8.4。
 - **Deliverables**：versioned release candidate、acceptance evidence index、release notes、remaining risks／capacity／操作說明。
 - **Acceptance criteria**：沒有未解決 blocker；所有必要測試有結果，production persistence／20人共享世界／party／mobile 成立；發布動作另依使用者指示。

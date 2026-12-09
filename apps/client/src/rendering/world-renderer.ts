@@ -15,7 +15,7 @@ import { createForestTerrainView, type ForestRenderMode } from './forest-terrain
 import type { ParallaxLayer } from './parallax-layout'
 import { createParallaxRenderer, type ParallaxStats } from './parallax-renderer'
 import type { PlayerVisualFrame } from './player-view'
-import { createStaffFireImpactView, selectStaffImpactTargets, staffFireImpactPreview } from './staff-fire-impact'
+import { createStaffFireImpactView, selectStaffImpactTargets, staffFireImpactSpriteId } from './staff-fire-impact'
 import { drawCollisionOverlay, drawTerrain, worldColors } from './world-graphics'
 
 const sprites = indexSprites(catalog)
@@ -34,6 +34,7 @@ interface ParallaxPreviewView {
 }
 
 export interface WorldRenderer {
+  prepareStaffCast(): void
   resetRoom(): void
   parallaxStats(): ParallaxStats | undefined
   terrainStats(): { readonly decodedBytes: number; readonly cells: number } | undefined
@@ -44,6 +45,7 @@ export interface WorldRenderer {
       readonly peers?: ReadonlyMap<string, PlayerVisualFrame>
       readonly monsters?: ReadonlyMap<string, MonsterVisualFrame>
       readonly damage?: readonly (CombatDamage & { readonly progress: number })[]
+      readonly damageVisualTick?: number
       readonly groundLoot?: ReadonlyMap<string, GroundLootView> | undefined
     },
     preview?: ParallaxPreviewView
@@ -165,22 +167,31 @@ export async function createWorldRenderer(
     const monsterViews = new Map<string, ReturnType<typeof createSharedMonsterView>>()
     const damageLayer = new Container()
     const damageViews = new Map<number, Text>()
-    const impactAsset = import.meta.env.DEV && staffCast ? sprites.get(staffFireImpactPreview.spriteId)?.sprite : undefined
-    const fireImpact = impactAsset && createStaffFireImpactView(entityAssets, impactAsset, damageLayer)
+    const impactAsset = sprites.get(staffFireImpactSpriteId)?.sprite
+    const fireImpact = impactAsset && createStaffFireImpactView(entityAssets, impactAsset)
+    const previewImpact =
+      import.meta.env.DEV && impactAsset && staffCast && createStaffFireImpactView(entityAssets, impactAsset, damageLayer)
     const lootLayer = new Container()
     let visibleLoot: ReadonlyMap<string, GroundLootView> | undefined
     let mapSprites: ReturnType<typeof createMapSpriteView> | undefined
     let mapTerrain: ReturnType<typeof createForestTerrainView> | undefined
     let collisionOverlay: Graphics | undefined
-    function clearStaffImpact() {
-      fireImpact?.clear()
+    function prepareStaffCast() {
+      if (!staffCast) return
+      characterAssets.prepare(staffCast.clip.frames[0].body.spriteId, true)
+      characterAssets.prepare(staffCast.weapon.spriteId, true)
+      characterAssets.prepare('staff-flame-01', true)
+    }
+    function clearStaffPreview() {
+      if (previewImpact) previewImpact.clear()
       const wasPlaying = player.staffCastPlaying
       player.cancelStaffCast(characterPreview?.current.staffCast.playRequest)
       if (wasPlaying) characterPreview?.onStaffCastPlayingChange?.(false)
       if (appearanceDiagnostics) delete host.dataset.staffFireImpact
     }
     function clearRoomSprites() {
-      clearStaffImpact()
+      clearStaffPreview()
+      fireImpact?.clear()
       for (const view of peerViews.values()) view.root.destroy({ children: true, context: true })
       for (const view of monsterViews.values()) view.root.destroy()
       for (const view of damageViews.values()) view.destroy()
@@ -189,7 +200,11 @@ export async function createWorldRenderer(
       damageViews.clear()
       for (const view of lootLayer.removeChildren()) view.destroy({ context: true })
       visibleLoot = undefined
-      if (diagnostics) delete host.dataset.groundLootSprites
+      if (diagnostics) {
+        delete host.dataset.groundLootSprites
+        delete host.dataset.combatCasts
+        delete host.dataset.combatFireImpact
+      }
     }
     releaseAssets = () => {
       mapSprites?.destroy()
@@ -203,6 +218,7 @@ export async function createWorldRenderer(
       player.root.destroy({ children: true, context: true })
       clearRoomSprites()
       fireImpact?.destroy()
+      if (previewImpact) previewImpact.destroy()
       peers.destroy({ children: true, context: true })
       monsters.destroy({ children: true })
       damageLayer.destroy({ children: true })
@@ -221,6 +237,7 @@ export async function createWorldRenderer(
     }
     actors.addChild(monsters, peers, player.root, lootLayer)
     if (fireImpact) actors.addChild(fireImpact.root)
+    if (previewImpact) actors.addChild(previewImpact.root)
     actors.addChild(damageLayer)
     if (parallax) app.stage.addChild(parallax.background, geometry, parallax.foreground, actors)
     else app.stage.addChild(geometry, actors)
@@ -242,6 +259,7 @@ export async function createWorldRenderer(
     let hasParallaxBackdrop = false
     let hasTerrainArt = false
     return {
+      prepareStaffCast,
       resetRoom: clearRoomSprites,
       parallaxStats: () => parallax?.stats(),
       terrainStats: () => mapTerrain?.stats(),
@@ -250,7 +268,7 @@ export async function createWorldRenderer(
         const character = (import.meta.env.DEV ? characterPreview?.current : undefined) ?? defaultGameplayCharacter
         const useAttack = character?.mode === 'paper-doll' && character.pose === 'attack' && attack
         const useStaffCast = character?.mode === 'paper-doll' && character.pose === 'staff-cast' && staffCast
-        if (useStaffCast) fireImpact?.prepare()
+        if (useStaffCast && previewImpact) previewImpact.prepare()
         const characterSpriteId = character && characterPreviewModes[character.mode].spriteId
         if (characterSpriteId) characterAssets?.prepare(characterSpriteId)
         if (character?.mode === 'animated-base-body' || character?.mode === 'paper-doll')
@@ -311,7 +329,11 @@ export async function createWorldRenderer(
         const forestMode = import.meta.env.DEV && map.id === 'm1' && parallax ? (preview?.mode ?? gameplayForestMode) : 'graybox'
         const modeChanged = forestMode !== activeForestMode
         if (mapChanged) {
-          if (activeMap) clearStaffImpact()
+          if (activeMap) clearRoomSprites()
+          if (frame.peers && map.id !== 'village') {
+            prepareStaffCast()
+            fireImpact?.prepare()
+          }
           mapSprites?.destroy()
           mapSprites = undefined
           collisionOverlay?.destroy({ context: true })
@@ -411,6 +433,9 @@ export async function createWorldRenderer(
             view = createDamageNumber(hit.amount, hit.critical)
             damageViews.set(hit.id, view)
             damageLayer.addChild(view)
+            if (hit.kind === 'monster' && hit.attackKind === 'fire-burst' && frame.damageVisualTick !== undefined) {
+              fireImpact?.spawnHit(hit, frame.damageVisualTick)
+            }
           }
           drawDamageNumber(view, hit.x + (hit.kind === 'player' ? body.width / 2 : 0), hit.y, hit.progress)
         }
@@ -424,6 +449,11 @@ export async function createWorldRenderer(
           const damageLabels = [...damageViews].map(([id, view]) => `${id}:${view.text}`).join(',')
           if (host.dataset.combatDamageSprites !== visibleDamage) host.dataset.combatDamageSprites = visibleDamage
           if (host.dataset.combatDamageLabels !== damageLabels) host.dataset.combatDamageLabels = damageLabels
+        }
+        if (frame.damageVisualTick !== undefined) fireImpact?.draw(frame.damageVisualTick, frame.monsters)
+        if (diagnostics) {
+          const impacts = JSON.stringify(fireImpact?.diagnostics() ?? [])
+          if (host.dataset.combatFireImpact !== impacts) host.dataset.combatFireImpact = impacts
         }
         for (const [id, view] of monsterViews) {
           if (!frame.monsters?.has(id)) {
@@ -465,24 +495,34 @@ export async function createWorldRenderer(
         for (const [id, peer] of frame.peers ?? []) {
           let view = peerViews.get(id)
           if (!view) {
-            view = createBeginnerView(body, characterAssets, idlePose, modularPose, attack, undefined, v2)
+            view = createBeginnerView(body, characterAssets, idlePose, modularPose, attack, staffCast, v2)
             peerViews.set(id, view)
             peers.addChild(view.root)
           }
-          view.draw(peer, peerPreview, peer.facing, peerAppearance, undefined, undefined, peerAttackLayers)
+          const peerCasting = peer.attackKind === 'fire-burst'
+          view.draw(
+            peer,
+            peerCasting ? defaultGameplayCharacter : peerPreview,
+            peer.facing,
+            peerAppearance,
+            undefined,
+            undefined,
+            peerAttackLayers
+          )
         }
         if (diagnostics && frame.peers) {
           const spriteCount = String(peerViews.size)
           if (host.dataset.peerSprites !== spriteCount) host.dataset.peerSprites = spriteCount
         }
         const clothingId = useAttack ? null : (character?.clothingId ?? null)
-        const facing = character && character.facing !== 'gameplay' ? character.facing : frame.facing
         const wasStaffCastPlaying = player.staffCastPlaying
+        const gameplayCast = frame.attackKind === 'fire-burst' && !wasStaffCastPlaying
+        const facing = !gameplayCast && character.facing !== 'gameplay' ? character.facing : frame.facing
         const staffImpact = player.draw(
           frame,
-          character,
+          gameplayCast ? defaultGameplayCharacter : character,
           facing,
-          useStaffCast ? localStaffAppearance : localAppearance,
+          gameplayCast ? (localStaffAppearance ?? defaultPeerAppearance) : useStaffCast ? localStaffAppearance : localAppearance,
           appearances?.selectClothing(clothingId),
           clothingId === null ? undefined : character?.clothingCalibrations.get(clothingId),
           localAttackLayers
@@ -490,15 +530,15 @@ export async function createWorldRenderer(
         if (wasStaffCastPlaying !== player.staffCastPlaying) {
           characterPreview?.onStaffCastPlayingChange?.(player.staffCastPlaying)
         }
-        if (fireImpact) {
+        if (previewImpact) {
           const previewMonsters = frame.monsters ?? mapSprites?.previewMonsters
           if (staffImpact) {
             const targets = selectStaffImpactTargets(target, facing, previewMonsters, map.colliders)
-            fireImpact.spawn(targets, frame.visualTick)
+            previewImpact.spawnPreview(targets, frame.visualTick)
           }
-          fireImpact.draw(frame.visualTick, previewMonsters)
+          previewImpact.draw(frame.visualTick, previewMonsters)
           if (appearanceDiagnostics) {
-            const impacts = fireImpact.diagnostics()
+            const impacts = previewImpact.diagnostics()
             if (impacts.length === 0) delete host.dataset.staffFireImpact
             else {
               const sample = JSON.stringify(impacts)
@@ -506,7 +546,17 @@ export async function createWorldRenderer(
             }
           }
         }
-        const staff = useStaffCast ? player.staffDiagnostics : undefined
+        if (diagnostics && frame.peers) {
+          const casts = JSON.stringify({
+            local: gameplayCast ? player.staffDiagnostics : undefined,
+            remote: [...peerViews].flatMap(([id, view]) => {
+              const staff = frame.peers?.get(id)?.attackKind === 'fire-burst' ? view.staffDiagnostics : undefined
+              return staff ? [{ id, ...staff }] : []
+            }),
+          })
+          if (host.dataset.combatCasts !== casts) host.dataset.combatCasts = casts
+        }
+        const staff = useStaffCast || gameplayCast ? player.staffDiagnostics : undefined
         if (appearanceDiagnostics) {
           const sample = JSON.stringify({
             mode: character?.mode,

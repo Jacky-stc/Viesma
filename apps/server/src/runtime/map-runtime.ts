@@ -53,6 +53,7 @@ interface QueuedFrame {
 interface CharacterSeat extends MapRoomJoin {
   readonly characterId: CharacterId
   readonly joinedMilliseconds: number
+  readonly boundAtTick: SimulationTick
   readonly pending: QueuedFrame[]
   lastReceivedInputSeq: ParsedFrame['seq'] | null
   ackInputSeq: ParsedFrame['seq'] | null
@@ -63,10 +64,16 @@ interface CharacterSeat extends MapRoomJoin {
   lastRefillMilliseconds: number
 }
 
-function createSeat(binding: MapRoomJoin & { characterId: CharacterId }, nowMilliseconds: number, dead = false): CharacterSeat {
+function createSeat(
+  binding: MapRoomJoin & { characterId: CharacterId },
+  nowMilliseconds: number,
+  boundAtTick: SimulationTick,
+  dead = false
+): CharacterSeat {
   return {
     ...binding,
     joinedMilliseconds: nowMilliseconds,
+    boundAtTick,
     pending: [],
     lastReceivedInputSeq: null,
     ackInputSeq: null,
@@ -178,6 +185,7 @@ export function createMapRuntime(
         kind: 'monster',
         targetId: monster.monsterId,
         generation: monster.generation,
+        attackKind: event.attackKind,
         critical: event.critical,
       })
     } else {
@@ -255,7 +263,7 @@ export function createMapRuntime(
         player(characterId)
       )
         return undefined
-      const seat = createSeat(binding, nowMilliseconds)
+      const seat = createSeat(binding, nowMilliseconds, state.tick)
       const arrival = { ...state, map: { ...state.map, players: [...state.map.players, body] } }
       return () => {
         reservations.delete(characterId)
@@ -319,7 +327,7 @@ export function createMapRuntime(
     join(connection: object, nowMilliseconds: number): MapRoomJoin | undefined {
       if (!hasCapacity() || bindings.has(connection)) return undefined
       const binding = { characterId: nextId() as CharacterId, connectionEpoch: nextId(), mapEpoch: initialMapEpoch }
-      const seat = createSeat(binding, nowMilliseconds)
+      const seat = createSeat(binding, nowMilliseconds, state.tick)
       seats.set(binding.characterId, seat)
       bindings.set(connection, seat)
       return binding
@@ -343,7 +351,7 @@ export function createMapRuntime(
       const previous = seats.get(characterId)
       if (disposed || !previous) return undefined
       const binding = { characterId, connectionEpoch: nextId(), mapEpoch: previous.mapEpoch }
-      const seat = createSeat(binding, nowMilliseconds, previous.dead)
+      const seat = createSeat(binding, nowMilliseconds, state.tick, previous.dead)
       seats.set(characterId, seat)
       bindings.set(connection, seat)
       clearInput(seat, true)
@@ -380,7 +388,10 @@ export function createMapRuntime(
         if (
           last &&
           frame.seq === last.seq &&
-          (frame.moveX !== last.moveX || frame.jumpPressed !== last.jumpPressed || frame.attackPressed !== last.attackPressed)
+          (frame.moveX !== last.moveX ||
+            frame.jumpPressed !== last.jumpPressed ||
+            frame.attackPressed !== last.attackPressed ||
+            frame.fireBurstPressed !== last.fireBurstPressed)
         ) {
           newest.conflict = true
         }
@@ -388,7 +399,9 @@ export function createMapRuntime(
       }
       actor.lastReceivedInputSeq = frame.seq
       if (actor.pending.length === inputQueueCapacity) {
-        const evicted = actor.pending.findIndex(({ conflict, frame }) => conflict || (!frame.jumpPressed && !frame.attackPressed))
+        const evicted = actor.pending.findIndex(
+          ({ conflict, frame }) => conflict || (!frame.jumpPressed && !frame.attackPressed && !frame.fireBurstPressed)
+        )
         if (evicted === -1) return decide('queue-full', frame.seq)
         const [removed] = actor.pending.splice(evicted, 1)
         if (removed)
@@ -445,6 +458,7 @@ export function createMapRuntime(
             moveX: applied.moveX,
             jumpPressed: applied.jumpPressed,
             attackPressed: applied.attackPressed,
+            fireBurstPressed: applied.fireBurstPressed,
           })
       }
       const observedController: typeof controller = (before, input, events, tick) => {
@@ -528,6 +542,8 @@ export function createMapRuntime(
           x: player.position.x,
           y: player.position.y,
           state: getPlayerPresentationState(player),
+          attackStartedTick: player.action.kind === 'attack' ? (player.action.swing?.acceptedTick ?? null) : null,
+          attackKind: player.action.kind === 'attack' ? (player.action.swing?.attackKind ?? null) : null,
           facing: player.action.kind === 'attack' ? player.action.facing : player.facing,
           hp: player.vitals.hp,
           maxHp: player.vitals.maxHp,
@@ -556,6 +572,7 @@ export function createMapRuntime(
       if (!actor || !player) return undefined
       const { characterId, connectionEpoch, mapEpoch, ackInputSeq } = actor
       const { position, physics, movement, facing, locomotion, action, lastHurtTick, lifeStartedTick } = player
+      const swing = action.kind === 'attack' && action.swing
       return {
         protocolVersion: PROTOCOL_VERSION,
         characterId,
@@ -565,13 +582,26 @@ export function createMapRuntime(
         serverTick: state.tick,
         lifeStartedTick,
         ackInputSeq,
+        mp: player.vitals.mp,
+        maxMp: player.vitals.maxMp,
         controller: {
           position,
           physics,
           movement,
           facing,
           locomotion,
-          action: action.kind === 'attack' ? { kind: 'attack', facing: action.facing } : action,
+          action:
+            action.kind !== 'attack'
+              ? action
+              : swing
+                ? {
+                    kind: 'attack',
+                    attackKind: swing.attackKind,
+                    facing: action.facing,
+                    acceptedTick: swing.acceptedTick,
+                    inputSeq: swing.acceptedTick > actor.boundAtTick ? swing.inputSeq : null,
+                  }
+                : { kind: 'none' },
           lastHurtTick,
         },
       }

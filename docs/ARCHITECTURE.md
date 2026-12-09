@@ -140,7 +140,7 @@ Client 以同樣30Hz跑 local physics，render 以 `requestAnimationFrame` 自�
 - 本機 server 註冊 `map`（M1）及 `village` 房型。開發角色初次進入 M1。Colyseus 管理 WebSocket、一次性 transport seat、逾時及空房銷毀。傳送與重連另由 WorldCoordinator 驗證角色所有權及 application seat。
 - 每個 server 建立一個 WorldCoordinator。第一間房註冊時啟動單一 monotonic `createFixedTickDriver`，依 map instance ID 順序同步步進各房。新房以當前 world tick 為起點。房間各自擁有 state、actor registry 與待處理輸入。補跑以每次喚醒最多 5 ticks 為限，維持 `dt = 1 / 30`，剩餘時間留到下次喚醒。補跑尚有欠步時記錄告警並暫停新連線入房，追上後恢復。最後一房離開 coordinator 時停止 scheduler。
 - 初次 Join 在 tick 邊界以 `m1/spawn_from_village` 建立 body。主動離房立即撤銷輸入並釋放角色席位，下一 tick 移除 body。異常斷線進入 §6 的重連保留期。房間銷毀會清空房間狀態並解除 scheduler 註冊。
-- 線上 `InputFrame` 驗證 exact fields、版本、連線／地圖 epoch、序號和型別。每角色以 40/s、burst 80 限流，WebSocket payload 上限為 4 KiB。M4.2 將 §5.1 佇列出隊的 `attackPressed` 與角色、生命及輸入序號綁定，交給 simulation 安排攻擊。含 damage、HP、attack ID、hit result 或 target 位置的輸入幀整筆拒絕。
+- 線上 `InputFrame` 驗證 exact fields、版本、連線／地圖 epoch、序號和型別。每角色以 40/s、burst 80 限流，WebSocket payload 上限為 4 KiB。§5.1 佇列出隊的 `attackPressed` 與 `fireBurstPressed` 邊緣都與角色、生命及輸入序號綁定。含 damage、HP、attack ID、hit result 或 target 位置的輸入幀整筆拒絕。
 - `@viesma/protocol` 定義 wire DTO。Server 把 domain state 投影成角色 ID、左上角座標、朝向、狀態與 HP／MaxHP，再由 `@viesma/network-colyseus` 的 Schema 送出。公開房間欄位包含 map ID、map instance ID、內容 hash 與 server tick。Colyseus 每 100 ms 評估一次最新快照。只有本人收到自己的角色 ID 與連線／地圖 epoch。
 - Browser 以同一份地圖資料計算版本資訊並檢查入房版本。線上模式提供匿名開發角色、即時移動、M1 ↔ Village 傳送及重連。本地模式提供七圖走訪。
 
@@ -150,7 +150,7 @@ Client 以同樣30Hz跑 local physics，render 以 `requestAnimationFrame` 自�
 
 | Message                                   | Payload 核心欄位                                                                                                                   | 處理契約                                                                                 |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `InputFrame`                              | `protocolVersion, connectionEpoch, mapEpoch, seq, moveX, jumpPressed, attackPressed`                                               | 30Hz；moveX 僅 -1／0／1，jump／attack 為單次 edge；不接收 damage／EXP／absolute position |
+| `InputFrame`                              | `protocolVersion, connectionEpoch, mapEpoch, seq, moveX, jumpPressed, attackPressed, fireBurstPressed`                             | 30Hz；moveX 僅 -1／0／1，jump／attack／Fire Burst 為單次 edge；不接收 damage／EXP／absolute position |
 | `InteractPortal`／`InteractNpc`           | `requestId, mapEpoch, objectId`                                                                                                    | Portal 由 Up 按下邊緣發起，server 驗證來源交疊後解析目的地。NPC 由互動按鍵發起。         |
 | `PickupLoot`                              | `protocolVersion, requestId, requestEpoch?, connectionEpoch, mapEpoch, expectedCharacterVersion, lootId`                          | 重新驗證 owner、距離、expiry、容量                                                       |
 | `AllocateAP`                              | `protocolVersion, requestId, connectionEpoch, mapEpoch, expectedCharacterVersion, deltas`                                          | 由目前 socket 綁定辨識本人，驗證角色狀態、版本與整數增量                                 |
@@ -184,7 +184,7 @@ Personal loot／inventory **不放 public room Schema**；預設用 server 指�
 
 ### 5.3 Prediction、reconciliation 與 interpolation
 
-- **預測**。本人輸入由既有鍵盤／觸控 adapter 取樣，以獨立於 rAF 的固定 30 Hz driver 推進。Client 使用和 server 相同的 `createPlayerController`、Tiled 碰撞幾何及平衡資料。預測只保有移動控制器狀態，送往 server 的只有方向、按下邊緣和序號／epoch。瀏覽器的 HUD 從 server 投影取得 HP，從本地預測取得本人的動作和朝向。
+- **預測**。本人輸入由既有鍵盤／觸控 adapter 取樣，以獨立於 rAF 的固定 30 Hz driver 推進。Client 使用和 server 相同的 `createPlayerController`、Tiled 碰撞幾何及平衡資料。送往 server 的只有方向、按下邊緣和序號／epoch。瀏覽器的 HUD 從 server 投影取得 HP，本人移動與普攻起手可先在本地呈現。
 - **歷史與重播**。本地歷史最多 120 幀，保留 `InputFrame` 完整意圖、序號、地圖／連線 epoch 與本地 tick。Checkpoint 必須屬於本人的 room、角色及連線，server tick 須較新，epoch、生命及 ack 邊界須單調。相同 ack 可出現在更新的 tick，代表 authority 已步進而未結案更多輸入。缺少 ack 欄位的 payload 會被拒絕，`null` 則表示尚未結案。接收時剪除已結案的前綴，從完整 authoritative controller 恢復，在後續固定 ticks 按序重播未確認幀。重播沿用原本的 jump edge，保留 Attack 欄位但沒有戰鬥效果。已送出的輸入不因重播而再次發送。
 - **畫面校正**。重播結果立即成為新的預測碰撞狀態。小於或等於 64 world units 且整段 AABB 路徑無 solid 的誤差，可在 100 ms 內衰減畫面 offset。大誤差、受阻的路徑，或衰減期間失去淨空時，畫面立即使用校正後的位置。Camera 跟隨本人最終的畫面位置。
 - **重設**。新連線、Death、生命或地圖 epoch 變更清除歷史與畫面 offset。傳送或同圖瞬移可用新地圖 epoch 讓畫面立即定位。切到背景／回前景會暫停預測並從較新的 checkpoint 恢復。歷史達上限後再次取樣會清空並回到最後的權威位置，等較新的 checkpoint 才繼續。斷線或卸載會銷毀該連線的時鐘、歷史與畫面狀態，重新入房使用新的連線 epoch 及序號。
@@ -227,9 +227,19 @@ M1 啟用已驗證的 10 個出生點，Village 維持安全區，Bat 以現有 
 
 Return 到出生點後重置 HP、攻擊與 aggro 狀態，記錄重置 tick 並分配新 encounter ID，保留原 monster ID 與 generation。M4.4 的 Protocol v4 公開快照包含怪物 HP、generation 與表現狀態（`patrol`、`attack`、`rewardPending`、`dead`、`respawnWait`、`spawning`），以及角色的重生保護狀態。AI 目標、encounter ID、帳本及獎勵資格留在伺服器。
 
-同房快照以 server tick 遞增套用。角色及怪物動作、死亡和新生世代由快照呈現。另以 `CombatDamage` 傳送伺服器有效傷害，附 map instance、事件序號、結算 tick、目標位置及生命／世代。每房保留最近 12 ticks、至多 128 筆供下一次公開 patch 後傳送。新綁定的第一份快照建立事件起點，重連和換圖重設事件接收與渲染狀態。晚到、重複或不符目前生命／世代的事件不再顯示。M4.4 的 client 與 server 須一併部署以讀取新增的 v4 Schema 欄位，既有 `InputFrame` 與 checkpoint 仍沿用 v4 欄位和累積 ACK。
+同房快照以 server tick 遞增套用。角色及怪物動作、死亡和新生世代由快照呈現。另以 `CombatDamage` 傳送伺服器有效傷害，附 map instance、事件序號、結算 tick、目標位置及生命／世代。每房保留最近 12 ticks、至多 128 筆供下一次公開 patch 後傳送。新綁定的第一份快照建立事件起點，重連和換圖重設事件接收與渲染狀態。
 
 M4.2 在角色控制器與怪物 FSM 步進後，以同一份 map state 先結算玩家命中，再依 monster ID 結算怪物命中。Swing ID、接受 tick、輸入序號及鎖定朝向留在角色動作。凡在 Return 重置 tick 或之前接受的 swing 都不能命中新 encounter。HP 歸零的怪物保留原 ID 及 encounter，進入停止戰鬥的狀態。這一階段的傷害結果留在 `step` events，兩端仍使用公開 HP 和既有本人動作 checkpoint。按住、衝突或已過期輸入不會在 cooldown 結束時補發攻擊。
+
+VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。客戶端與伺服器須一併部署 v9 及 `mvp-3`。
+
+Fire Burst 在既有固定 tick 中檢查並扣 MP，使用相同攻擊 ID、接受 tick、鎖定朝向與 encounter reward pipeline。怪物的 `hitstunUntilTick` 只由 simulation 更新。玩家命中先於怪物命中結算，因此同 tick 的未結算打擊可被打斷。客戶端用輸入序號對齊本機預測 F0 和權威接受 tick，遠端用公開快照的 `attackKind` 和開始 tick 取樣同一套呈現時鐘。
+
+怪物傷害事件的 `attackKind` 同時決定是否播放 Fire Impact。事件去重與回饋釋放後，爆炸和既有傷害浮字同時起播。爆炸追蹤畫面上相同 ID 與世代的怪物中心，目標離場後沿用最後座標。若有效事件晚到且原目標已離場，從事件座標播放。換房或重連時清除效果。MP、有效傷害與暴擊資訊由伺服器提供。
+
+- 本人送出可預測的攻擊邊緣時立即呈現 F0，並鎖定預測朝向。F0 保持至同一輸入獲接受後由共用畫面時鐘進入 F1，或在輸入結案但未被接受、受到確認傷害或場景重設時退出。確認不重播 F0，若確認到達時畫面時鐘已越過相位邊界，直接顯示當時的權威相位。
+- 遠端以公開起點從既有插值時鐘取樣。已緩衝的下一筆快照可補出兩筆位置快照間的起手。若第一筆帶起點的快照晚到，直接取當時的相位。已知起點的自然收招到期即停止，較晚到達的 Hurt／Death 依快照與生命邊界處理。
+- 有效傷害於畫面時鐘到達結算 tick 之後的首個可繪製影格出現。若有效事件在較新的快照之後才到達，下一個影格從頭顯示 800 ms 傷害數字。沿用同房有序傳輸、事件序號去重、入房起點與目標世代檢查。晚到事件不回撥角色動作。若網路或繪製延遲超過 F1 的顯示窗口，傷害數字仍可能與後續姿勢同時出現。
 
 M4.3 將 first-hit lock、角色累計傷害、最近傷害 tick 與已使用的 attack IDs 留在 monster encounter。Return 到出生點時銷毀帳本。死亡時帳本轉成唯讀快照，包含當前 `balanceVersion`、各組傷害及 [GAME_DESIGN §6.3](GAME_DESIGN.md#63-death-time-eligibility) 的合格角色。MapRuntime 從當前 seat 提供 connected 狀態、以交接前的凍結排除 transfer 角色，並可注入權威 party membership 查詢。佇列接受的意圖由 world reward worker 持有，完成回呼只提供結果，由下一次固定 tick 接受 receipt。記憶體 port 按 deathId 重用 receipt，提交失敗或確認遺失時保留原意圖重試；房間釋放後已接受的工作仍可完成。未完成意圖達 256 時停止接受新 swings，已接受的 swings 依固定 tick 結算。記憶體 receipt 僅記錄完成，角色 version 集合為空。
 

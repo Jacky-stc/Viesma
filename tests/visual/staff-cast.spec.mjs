@@ -111,7 +111,7 @@ test('Fire Impact begins on Forest Entrance F1 and survives recovery until expir
   expect(await sample(20)).toEqual({ pose: 'idle', impacts: [] })
 })
 
-test('Fire Impact previews two live monsters without changing their authoritative HP', async ({ page }) => {
+test('Fire Impact preview is isolated and L requests real Fire Burst damage', async ({ page }) => {
   const fixture = await startBrowserFixtureServer({ combatScenario: true, extraAttackTarget: true })
   await installAtlasAudit(page, { '1536x256': 'fire-impact' })
   const host = page.locator('.playground-canvas')
@@ -136,6 +136,8 @@ test('Fire Impact previews two live monsters without changing their authoritativ
     await expect(host).toHaveAttribute('data-staff-diagnostics', /Idle 持杖/)
     await expect.poll(() => readAtlasAudit(page)).toMatchObject({ bitmaps: expect.arrayContaining(['fire-impact']) })
     await expect.poll(async () => (await hp()).length).toBeGreaterThanOrEqual(2)
+    const mana = page.getByLabel('目前 MP')
+    await expect(mana).toHaveText('MP 30 / 30')
     const before = await hp()
     await host.evaluate((element) => {
       const observer = new globalThis.MutationObserver(() => {
@@ -154,10 +156,67 @@ test('Fire Impact previews two live monsters without changing their authoritativ
     expect(await hp()).toEqual(before)
     expect(fixture.attackPreviewEvents()).toEqual([])
     await expect(host).toHaveAttribute('data-combat-damage-seen', '0')
+    await expect(mana).toHaveText('MP 30 / 30')
+    await expect(host).not.toHaveAttribute('data-staff-fire-impact')
+
+    await host.evaluate((element) => {
+      const observer = new globalThis.MutationObserver(() => {
+        const { local } = JSON.parse(element.dataset.combatCasts ?? '{}')
+        if (!local || !local.flame) return
+        observer.disconnect()
+        globalThis.sampledGameplayCast = local
+      })
+      observer.observe(element, { attributeFilter: ['data-combat-casts'] })
+    })
+    const stage = page.getByRole('region', { name: '平台測試場' })
+    await stage.focus()
+    await page.keyboard.press('KeyL')
+    await expect(mana).toHaveText('MP 29 / 30')
+    await expect
+      .poll(() => page.evaluate(() => globalThis.sampledGameplayCast))
+      .toMatchObject({ slot: 'weaponBack', lengthWorldUnits: 100 })
+    await expect(host).toHaveAttribute('data-combat-damage-seen', '2')
+    const hits = fixture.attackPreviewEvents()
+    expect(hits).toHaveLength(2)
+    expect(
+      hits.every(
+        ({ kind, attackKind, tick, generation }) =>
+          kind === 'monster' && attackKind === 'fire-burst' && tick === hits[0].tick && generation === 1
+      )
+    ).toBe(true)
+    const beforeById = new Map(before)
+    const afterById = new Map(await hp())
+    for (const hit of hits) expect(afterById.get(hit.targetId)).toBe(beforeById.get(hit.targetId) - hit.amount)
+    await expect(host).not.toHaveAttribute('data-staff-fire-impact')
+    await page.keyboard.press('Digit2')
+    await expect(mana).toHaveText('MP 30 / 30')
+
     await page.getByRole('button', { name: '卸載場景' }).click()
     await expect(canvas).toHaveCount(0)
     await expect(host).not.toHaveAttribute('data-staff-fire-impact')
   } finally {
+    await fixture.close()
+  }
+})
+
+test('Fire Burst accepts a landscape touch request', async ({ browser, baseURL }) => {
+  const fixture = await startBrowserFixtureServer({ combatScenario: true, extraAttackTarget: true })
+  const mobile = await browser.newPage({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  try {
+    let seat
+    await mobile.route('**/multiplayer/matchmake/joinOrCreate/map', async (route) => {
+      seat = await fixture.reserve(route.request().postDataJSON())
+      await route.fulfill({ json: seat })
+    })
+    await mobile.goto('/?multiplayerDiagnostics=1')
+    await mobile.getByLabel('場景模式').selectOption('multiplayer')
+    await expect(mobile.getByLabel('目前 MP')).toHaveText('MP 30 / 30')
+    await expect.poll(() => fixture.ownerAck(seat)).toBeGreaterThan(0)
+    await mobile.getByRole('button', { name: 'Fire Burst', exact: true }).tap()
+    await expect(mobile.getByLabel('目前 MP')).toHaveText('MP 29 / 30')
+    await expect(mobile.locator('.playground-canvas')).toHaveAttribute('data-combat-damage-seen', '2')
+  } finally {
+    await mobile.close()
     await fixture.close()
   }
 })

@@ -31,6 +31,8 @@ export interface MapState {
   readonly attacks: readonly Attack[]
 }
 
+export type PlayerAttackKind = 'melee' | 'fire-burst'
+
 export interface Attack {
   readonly attackId: AttackId
   readonly acceptedTick: SimulationTick

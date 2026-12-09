@@ -46,6 +46,8 @@ export interface SimulationMonster extends Monster {
   readonly hp: number
   readonly behavior: MonsterBehavior
   readonly lastAttackStartedTick: SimulationTick | null
+  readonly hitstunUntilTick: SimulationTick | null
+  readonly fallSpeed: number
   readonly encounterResetTick: SimulationTick | null
   readonly ledger: EncounterLedger | null
 }
@@ -92,6 +94,8 @@ export function spawnMonster(
     hp: spawn.maxHp,
     behavior: { kind: 'spawning' },
     lastAttackStartedTick: null,
+    hitstunUntilTick: null,
+    fallSpeed: 0,
     encounterResetTick,
     ledger: null,
   }

@@ -23,6 +23,7 @@
 | [VF.3.3b](VF3.md#vf33b-paper-doll-layer-renderer) | Idle 視覺驗收、Paper Doll 掛載與遮擋、鏡射及資源共用 |
 | [VF.3.4a.1](VF3.md#vf34a1-face-01-校正與外觀連續性) | Face 01 校正、非 Idle 狀態的外觀連續性與多人複驗 |
 | [VF.Staff.1](VF.Staff.1.md) | Thorn Staff 衍生、PXO 圖層比對、掛載、三幀校正與左右診斷 |
+| [VF.Staff.5](VF.Staff.5.md) | Fire Burst 多人驗收 `DONE`，含權威戰鬥、正式版畫面、七房 soak、歷史失敗紀錄及 [TD.Runtime.01](VF.Staff.5.md#tdruntime01--intermittent-tick-wake-up-stall) |
 | [VF.Character.V2.01–03](VF.Character.V2.01.md) | V2 素體、Lavender Long 01 與 Lavender Face 01 的來源、圖集比對與瀏覽器驗證 |
 
 每次驗證記錄日期、環境與版本、指令或操作、結果與樣本數、量測條件、已知限制及未驗證項目。有遠端紀錄時連結實作 SHA 和對應 workflow run。保留歷史原值與當時結論，追加後續結果時標明適用提交與檢查範圍。當前的工具鏈 pins 見 [README 版本矩陣](../../README.md#版本矩陣)。

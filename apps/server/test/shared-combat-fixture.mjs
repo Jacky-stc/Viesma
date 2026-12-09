@@ -60,6 +60,7 @@ export function combatInput(peer, fields) {
     moveX: 0,
     jumpPressed: false,
     attackPressed: false,
+    fireBurstPressed: false,
     ...fields,
   }
 }

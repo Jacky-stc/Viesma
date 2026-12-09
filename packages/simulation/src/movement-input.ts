@@ -24,6 +24,7 @@ export interface PlayerInputCommand extends MovementInput {
   readonly lifeStartedTick: SimulationTick
   readonly seq: NonNegativeSafeInteger
   readonly attackPressed?: boolean
+  readonly fireBurstPressed?: boolean
 }
 
 export interface LocalMapInputCommand extends PlayerInputCommand {
@@ -73,11 +74,24 @@ function parsePlayerInputCommand(
   if (!isPlainRecord(value)) return undefined
   const hasNpcInteraction = expectedMapEpoch !== undefined && Object.hasOwn(value, 'npcInteraction')
   const hasAttack = Object.hasOwn(value, 'attackPressed')
+  const hasFireBurst = Object.hasOwn(value, 'fireBurstPressed')
   const fields: string[] = [...(expectedMapEpoch === undefined ? commandFields : mapCommandFields)]
   if (hasNpcInteraction) fields.push('npcInteraction')
   if (hasAttack) fields.push('attackPressed')
+  if (hasFireBurst) fields.push('fireBurstPressed')
   if (!hasExactFields(value, fields)) return undefined
-  const { kind, characterId, lifeStartedTick, seq: rawSeq, moveX, jumpPressed, attackPressed, mapEpoch, portalPressed } = value
+  const {
+    kind,
+    characterId,
+    lifeStartedTick,
+    seq: rawSeq,
+    moveX,
+    jumpPressed,
+    attackPressed,
+    fireBurstPressed,
+    mapEpoch,
+    portalPressed,
+  } = value
   const seq = rawSeq === 0 ? 0 : rawSeq
   if (
     kind !== 'input' ||
@@ -87,7 +101,8 @@ function parsePlayerInputCommand(
     !isNonNegativeSafeInteger(seq) ||
     (moveX !== -1 && moveX !== 0 && moveX !== 1) ||
     typeof jumpPressed !== 'boolean' ||
-    (hasAttack && typeof attackPressed !== 'boolean')
+    (hasAttack && typeof attackPressed !== 'boolean') ||
+    (hasFireBurst && typeof fireBurstPressed !== 'boolean')
   ) {
     return undefined
   }
@@ -100,6 +115,7 @@ function parsePlayerInputCommand(
     moveX: moveX || 0,
     jumpPressed,
     ...(attackPressed === true && { attackPressed }),
+    ...(fireBurstPressed === true && { fireBurstPressed }),
   }
   if (expectedMapEpoch === undefined) return command
   if (mapEpoch !== expectedMapEpoch || typeof portalPressed !== 'boolean') return undefined
@@ -141,6 +157,7 @@ export function selectInputCommands(
       (command.moveX !== previous.command.moveX ||
         command.jumpPressed !== previous.command.jumpPressed ||
         command.attackPressed !== previous.command.attackPressed ||
+        command.fireBurstPressed !== previous.command.fireBurstPressed ||
         ('portalPressed' in command && 'portalPressed' in previous.command && !mapInputsMatch(command, previous.command)))
     ) {
       selected.set(command.characterId, { command: previous.command, conflict: true })

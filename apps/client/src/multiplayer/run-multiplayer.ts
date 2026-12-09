@@ -69,6 +69,8 @@ import { createOwnerLootView, matchesOwnerLoot } from './owner-loot-view'
 import { createRemotePresentation } from './remote-presentation'
 
 export type MultiplayerPresentation = Pick<PublicPlayer, 'hp' | 'maxHp' | 'state' | 'facing' | 'spawnProtected'> & {
+  readonly mp: number
+  readonly maxMp: number
   readonly players: number
   readonly mapName: string
   readonly progression: OwnerProgression | undefined
@@ -406,6 +408,7 @@ export async function runMultiplayer(
       stopInput(active)
       active.remote.clear()
       active.combat.clear()
+      renderer?.resetRoom()
     }
     travel = undefined
     recovery = {
@@ -492,7 +495,7 @@ export async function runMultiplayer(
       location,
       map,
       correction: createCorrectionPresentation(map),
-      remote: createRemotePresentation(import.meta.env.DEV && Boolean(characterPreview)),
+      remote: createRemotePresentation(),
       combat: createCombatPresentation(),
       groundLoot: createOwnerLootView(),
       requestId: 0,
@@ -540,8 +543,7 @@ export async function runMultiplayer(
         serverTick,
         performance.now(),
         peers,
-        monsters,
-        import.meta.env.DEV && characterPreview ? self : undefined
+        monsters
       )
       if (smokeTrace?.targetCharacterId)
         smokeTrace.record({
@@ -569,7 +571,7 @@ export async function runMultiplayer(
       receiveState(room.state)
     })
     const unbindCombatDamage = room.onMessage(combatDamageMessage, (payload: unknown) => {
-      if (isCurrent() && active === scene && !recovery) scene.combat.receive(payload, performance.now(), usesAttackTimeline())
+      if (isCurrent() && active === scene && !recovery) scene.combat.receive(payload)
     })
     const unbindProgression = room.onMessage(ownerProgressionMessage, (payload: unknown) => {
       const { binding } = scene
@@ -868,30 +870,35 @@ export async function runMultiplayer(
     animation = requestAnimationFrame(draw)
     const scene = active
     const self = scene?.prediction?.predicted
-    if (!scene?.latest || !self) return
+    const mana = scene?.prediction?.mana
+    if (!scene?.latest || !self || !mana) return
+    const { mp, maxMp } = mana
     const { controller, tick } = self
     const { hp, maxHp, state: authoritativeState, spawnProtected } = scene.latest.self
-    const state = authoritativeState === 'death' ? 'death' : getPlayerPresentationState(controller)
-    const facing = controller.action.kind === 'attack' ? controller.action.facing : controller.facing
     const position = scene.correction.positionAt(controller.position, now)
-    const {
-      peers,
-      monsters,
-      tick: remoteTick = scene.latest.serverTick,
-      localAttackStartedTick,
-    } = scene.remote.sample(now, scene.latest.self.characterId)
-    const damage = scene.combat.sample(now, usesAttackTimeline() ? remoteTick : undefined)
+    const { peers, monsters, tick: remoteTick } = scene.remote.sample(now)
+    const attack = authoritativeState === 'death' ? undefined : scene.prediction?.sampleAttack(remoteTick)
+    const facing = attack?.facing ?? controller.facing
+    const state =
+      authoritativeState === 'death'
+        ? 'death'
+        : attack
+          ? 'attack'
+          : controller.action.kind === 'attack'
+            ? controller.locomotion
+            : getPlayerPresentationState(controller)
+    const damage = scene.combat.sample(now, remoteTick)
     renderer.render({
       position,
       state,
       facing,
       visualTick: state === 'death' ? scene.latest.serverTick : tick,
-      ...(state === 'attack' &&
-        localAttackStartedTick !== undefined && { attackElapsedTicks: Math.max(0, remoteTick - localAttackStartedTick) }),
+      ...(attack && { attackKind: attack.attackKind, attackElapsedTicks: attack.elapsedTicks }),
       map: scene.map,
       peers,
       monsters,
       damage,
+      damageVisualTick: (now * ticksPerSecond) / 1000,
       groundLoot: !travel && !recovery ? scene.groundLoot.loot() : undefined,
     })
     if (smokeTrace?.targetCharacterId) {
@@ -918,7 +925,7 @@ export async function runMultiplayer(
           host.dataset.attackTimeline = JSON.stringify({
             snapshot: scene.latest.serverTick,
             presentation: remoteTick,
-            localAttackStartedTick,
+            localAttackStartedTick: attack?.acceptedTick,
             feedback: damage.map(({ id, kind, tick, targetId, progress }) => ({ id, kind, tick, targetId, progress })),
           })
         } else if (host.dataset.attackTimeline !== undefined) {
@@ -932,6 +939,8 @@ export async function runMultiplayer(
       players !== previous?.players ||
       hp !== previous.hp ||
       maxHp !== previous.maxHp ||
+      mp !== previous.mp ||
+      maxMp !== previous.maxMp ||
       spawnProtected !== previous.spawnProtected ||
       state !== previous.state ||
       facing !== previous.facing ||
@@ -947,6 +956,8 @@ export async function runMultiplayer(
       previous = {
         hp,
         maxHp,
+        mp,
+        maxMp,
         state,
         facing,
         players,

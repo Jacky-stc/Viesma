@@ -1,9 +1,11 @@
+import { initialFireBurstBalance } from '@viesma/game-data'
 import type { BeginnerIdlePose, IdleAttachment, ModularIdlePose, PixelPoint, StaffCastClip, StaffWeaponAnchors } from './assets/catalog'
 import { resolveWeaponLayers, type WeaponPart } from './assets/character-appearance'
 import type { PaperDollLayers, PaperDollPoseFrame } from './assets/paper-doll-view'
 
 export const staffFrames = [0, 1, 2] as const
-export const staffCandidateTiming = [4, 3, 7] as const
+const { windupTicks, activeTicks, recoveryTicks } = initialFireBurstBalance
+export const staffCandidateTiming = [windupTicks, activeTicks, recoveryTicks] as const
 export type StaffFrameIndex = (typeof staffFrames)[number]
 
 export interface StaffCastPreviewOptions {

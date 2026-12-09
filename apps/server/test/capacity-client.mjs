@@ -1,5 +1,5 @@
 import { Client } from '@colyseus/sdk'
-import { initialEncounterRewardBalance, initialPhysicsBalance } from '@viesma/game-data'
+import { initialEncounterRewardBalance, initialFireBurstBalance, initialPhysicsBalance } from '@viesma/game-data'
 import { MapRoomSchema } from '@viesma/network-colyseus'
 import {
   combatDamageMessage,
@@ -32,6 +32,8 @@ let actors = []
 let timer
 let started
 let stopped = false
+let combat
+let comparison
 const events = counters()
 const errors = counters()
 const processStart = process.cpuUsage()
@@ -68,6 +70,7 @@ async function open(actor, enter) {
   room.onLeave(() => {
     sockets.delete(room)
     link.closed = true
+    if (combat && !stopped && !actor.reconnecting && !link.handoff) count(errors, 'unexpectedDisconnect')
   })
   room.onMessage(mapRoomJoinedMessage, (binding) => {
     if (actor.characterId && actor.characterId !== binding.characterId) fail(new Error('Character changed across handoff'))
@@ -122,6 +125,7 @@ async function open(actor, enter) {
     if (requestId !== null) link.portalPending = false
   })
   room.onMessage(transferOfferMessage, (offer) => {
+    link.handoff = true
     count(events, offer.requestId === null ? 'respawnOffers' : 'portalOffers')
     void (async () => {
       const joined = await open(actor, () =>
@@ -145,6 +149,13 @@ function movement(actor, link, now, position, grounded) {
   const map = room.state.mapId
   const feetX = position.x + initialPhysicsBalance.bodyWidthWorldUnits / 2
   const feetY = position.y + initialPhysicsBalance.bodyHeightWorldUnits
+  if (comparison) {
+    if (combat === 'dense') refillMp(actor, link, now)
+    link.nextComparisonAttack ??= started + actor.role * 35
+    const attack = map === 'm1' && combat !== 'idle' && grounded && now >= link.nextComparisonAttack
+    if (attack) link.nextComparisonAttack = now + 700
+    return { moveX: 0, jumpPressed: false, attackPressed: attack && combat === 'melee', fireBurstPressed: attack && combat === 'dense' }
+  }
   const phase = Math.floor((now - started) / 1000)
   if (map === 'village' || (actor.role === 0 && phase >= actor.portalAt)) {
     const target = map === 'village' ? 1104 : 208
@@ -200,21 +211,44 @@ function movement(actor, link, now, position, grounded) {
     const bagSlot = link.inventory?.bag.findIndex((item) => item?.itemDefinitionId === 'hp_potion')
     if (bagSlot >= 0) mutate(actor, link, now, consumeItemMessage, { bagSlot, itemDefinitionId: 'hp_potion' })
   }
+  const usesFire = combat === 'burst' || (combat === 'mixed' && actor.role % 2 === 1)
+  if (usesFire) refillMp(actor, link, now)
 
   const distance = (nearestLoot && lootDistance > 45 ? nearestLoot.position.x : (target?.x ?? (actor.role >= 6 ? 930 : 430))) - feetX
+  const targetAhead = target && link.checkpoint.controller.facing === (target.x < feetX ? 'left' : 'right')
+  const fireBurstPressed = !!(
+    usesFire &&
+    grounded &&
+    now >= (link.nextFire ?? 0) &&
+    (combat === 'burst' ||
+      (link.checkpoint.mp > 0 &&
+        targetAhead &&
+        Math.abs(target.x - feetX) <= initialFireBurstBalance.reachWorldUnits - 15 &&
+        Math.abs(target.y - feetY) <= 30))
+  )
+  if (fireBurstPressed) link.nextFire = now + (combat === 'burst' ? 180 : 1850) + actor.role * 17
   const shouldAttack =
+    !fireBurstPressed &&
+    (combat !== 'burst' || actor.role % 4 === 1) &&
     target &&
     grounded &&
     Math.abs(target.x - feetX) <= 46 &&
     Math.abs(target.y - feetY) <= 17 &&
-    link.checkpoint.controller.facing === (target.x < feetX ? 'left' : 'right') &&
+    targetAhead &&
     now >= (link.nextAttack ?? 0)
   if (shouldAttack) link.nextAttack = now + 520 + 13 * actor.role
   return {
     moveX: Math.abs(distance) > 12 || (!shouldAttack && target) ? Math.sign(distance) : 0,
     jumpPressed: false,
     attackPressed: !!shouldAttack,
+    fireBurstPressed,
   }
+}
+
+function refillMp(actor, link, now) {
+  if (link.checkpoint.mp > 3 || now < (link.nextMutation ?? 0)) return
+  const bagSlot = link.inventory?.bag.findIndex((item) => item?.itemDefinitionId === 'mp_potion')
+  if (bagSlot >= 0) mutate(actor, link, now, consumeItemMessage, { bagSlot, itemDefinitionId: 'mp_potion' })
 }
 
 function mutate(actor, link, now, type, detail) {
@@ -250,12 +284,14 @@ function drive() {
       connectionEpoch: link.binding.connectionEpoch,
       mapEpoch: link.binding.mapEpoch,
       seq: link.seq++,
+      fireBurstPressed: false,
       ...input,
     })
     count(events, 'inputSent')
     if (input.moveX) count(events, 'movementSent')
     if (input.jumpPressed) count(events, 'jumpSent')
     if (input.attackPressed) count(events, 'attackSent')
+    if (input.fireBurstPressed) count(events, 'fireBurstSent')
   }
 }
 
@@ -284,27 +320,39 @@ async function reconnect(index) {
 async function boot(message) {
   client = new Client(message.address)
   version = message.version
+  combat = message.combat
+  comparison = ['idle', 'melee', 'dense'].includes(combat)
   for (let group = 0; group < message.rooms; group++) {
-    const cohort = Array.from({ length: 20 }, (_, role) => ({ index: group * 20 + role, role, portalAt: 15 + group * 3 }))
+    const cohort = Array.from({ length: message.players }, (_, role) => ({
+      index: group * message.players + role,
+      role,
+      portalAt: 15 + group * 3,
+    }))
     const first = await open(cohort[0], () => client.create(mapRoomName, version, MapRoomSchema))
-    const joins = await Promise.allSettled(
-      cohort.slice(1).map((actor) => open(actor, () => client.joinById(first.room.roomId, version, MapRoomSchema)))
-    )
-    for (const outcome of joins) {
-      if (outcome.status === 'rejected') count(errors, 'initialAdmission:' + (outcome.reason.code ?? outcome.reason.message))
+    const batchSize = combat ? 4 : cohort.length
+    for (let start = 1; start < cohort.length; start += batchSize) {
+      const joins = await Promise.allSettled(
+        cohort.slice(start, start + batchSize).map((actor) => open(actor, () => client.joinById(first.room.roomId, version, MapRoomSchema)))
+      )
+      for (const outcome of joins) {
+        if (outcome.status === 'rejected') count(errors, 'initialAdmission:' + (outcome.reason.code ?? outcome.reason.message))
+      }
+      if (joins.some(({ status }) => status === 'rejected')) throw new Error('Fresh admission did not fill the cohort')
+      if (combat) await delay(80)
     }
-    if (joins.some(({ status }) => status === 'rejected')) throw new Error('Fresh admission did not fill the cohort')
     acquired.push(first.room.roomId)
     actors.push(...cohort)
   }
-  assert.equal(new Set(actors.map(({ characterId }) => characterId)).size, message.rooms * 20)
-  try {
-    const extra = await client.joinById(acquired[0], version, MapRoomSchema)
-    sockets.add(extra)
-    throw new Error('Transport accepted a 21st seat in a full room')
-  } catch (error) {
-    if (error.code === undefined) throw error
-    send({ kind: 'fullRejection', error: safeError(error) })
+  assert.equal(new Set(actors.map(({ characterId }) => characterId)).size, message.rooms * message.players)
+  if (message.players === 20) {
+    try {
+      const extra = await client.joinById(acquired[0], version, MapRoomSchema)
+      sockets.add(extra)
+      throw new Error('Transport accepted a 21st seat in a full room')
+    } catch (error) {
+      if (error.code === undefined) throw error
+      send({ kind: 'fullRejection', error: safeError(error) })
+    }
   }
   send({ kind: 'ready', rooms: acquired })
   started = performance.now()

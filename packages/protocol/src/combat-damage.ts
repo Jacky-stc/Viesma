@@ -1,11 +1,11 @@
-import { isNonNegativeSafeInteger, type WorldPoint } from '@viesma/domain'
-import { isWireId } from './map-room.js'
+import { isNonNegativeSafeInteger, type PlayerAttackKind, type WorldPoint } from '@viesma/domain'
+import { isPlayerAttackKind, isWireId } from './map-room.js'
 
 export const maxCombatDamageEvents = 128
 export const maxCombatDamageAgeTicks = 12
 
 type DamageTarget =
-  | { readonly kind: 'monster'; readonly generation: number }
+  | { readonly kind: 'monster'; readonly generation: number; readonly attackKind: PlayerAttackKind }
   | { readonly kind: 'player'; readonly lifeStartedTick: number; readonly mapEpoch: number }
 
 export type CombatDamage = WorldPoint &
@@ -34,7 +34,10 @@ export function parseCombatDamageBatch(value: unknown): CombatDamageBatch | unde
   let previousTick = 0
   for (const event of events as unknown[]) {
     if (typeof event !== 'object' || event === null) return undefined
-    const { id, tick, targetId, amount, critical, x, y, kind, generation, lifeStartedTick, mapEpoch } = event as Record<string, unknown>
+    const { id, tick, targetId, amount, critical, x, y, kind, generation, attackKind, lifeStartedTick, mapEpoch } = event as Record<
+      string,
+      unknown
+    >
     if (
       !isNonNegativeSafeInteger(id) ||
       id <= previousId ||
@@ -53,8 +56,8 @@ export function parseCombatDamageBatch(value: unknown): CombatDamageBatch | unde
     )
       return undefined
     const fields = { id, tick, targetId, amount, critical, x, y }
-    if (kind === 'monster' && isNonNegativeSafeInteger(generation) && generation > 0) {
-      parsed.push({ ...fields, kind, generation })
+    if (kind === 'monster' && isNonNegativeSafeInteger(generation) && generation > 0 && isPlayerAttackKind(attackKind)) {
+      parsed.push({ ...fields, kind, generation, attackKind })
     } else if (
       kind === 'player' &&
       isNonNegativeSafeInteger(lifeStartedTick) &&
