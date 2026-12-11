@@ -227,12 +227,18 @@ for (const rtt of [0, 150]) {
       expect(attackEvents('fire-burst')).toEqual([])
       expect((await localFrames()).flatMap(({ impacts }) => impacts)).toEqual([])
 
-      await page.keyboard.press('ArrowRight', { delay: 180 })
-      await expect(state).toContainText('朝右')
+      await stage.focus()
+      await page.keyboard.down('ArrowRight')
+      try {
+        await expect.poll(() => fixture.movementAt(seats[0]()).facing, { intervals: [20, 30, 50] }).toBe('right')
+      } finally {
+        await page.keyboard.up('ArrowRight')
+      }
       await page.keyboard.press('KeyL')
       await expect(mana(page)).toHaveText('MP 28 / 30')
       await expect(mana(observer)).toHaveText('MP 30 / 30')
       await expect.poll(() => attackEvents('fire-burst').length).toBe(2)
+      await expect(state).toContainText('朝右')
       const hits = attackEvents('fire-burst')
       expect(new Set(hits.map(({ targetId }) => targetId)).size).toBe(2)
       expect(hits[0].tick).toBe(hits[1].tick)

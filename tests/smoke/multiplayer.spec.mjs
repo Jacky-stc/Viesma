@@ -1411,13 +1411,13 @@ test('buys Village potions on desktop after earning currency and retains them th
 
     fixture.placeAtGuide(desktopSeat(), -60)
     const world = stage.locator('canvas')
+    await expect(page.getByText('按 E 或點觸控「互動」與 Guide 對話')).toBeVisible()
     await expect
       .poll(() => {
         const position = fixture.movementAt(desktopSeat())
         return guidePixelIsVisible(world, position)
       })
       .toBe(true)
-    await expect(page.getByText('按 E 或點觸控「互動」與 Guide 對話')).toBeVisible()
     await surface.focus()
     await page.keyboard.press('e')
     const guide = page.getByRole('dialog', { name: 'Guide' })

@@ -13,15 +13,33 @@ export async function guidePixelIsVisible(world, playerPosition) {
   const { origin, scale } = followCamera(target, map.bounds, { width, height })
   const png = await world.screenshot()
   return world.evaluate(
-    async (_element, { image, x, y }) => {
+    async (_element, { image, bounds }) => {
       const response = await globalThis.fetch(`data:image/png;base64,${image}`)
       const bitmap = await globalThis.createImageBitmap(await response.blob())
       const context = new globalThis.OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
       context.drawImage(bitmap, 0, 0)
-      const [red, green, blue] = context.getImageData(Math.round(x * bitmap.width), Math.round(y * bitmap.height), 1, 1).data
+      const left = Math.max(0, Math.floor(bounds.left * bitmap.width))
+      const top = Math.max(0, Math.floor(bounds.top * bitmap.height))
+      const right = Math.min(bitmap.width, Math.ceil(bounds.right * bitmap.width))
+      const bottom = Math.min(bitmap.height, Math.ceil(bounds.bottom * bitmap.height))
       bitmap.close()
-      return Math.abs(red - 88) + Math.abs(green - 153) + Math.abs(blue - 133) < 30
+      if (right <= left || bottom <= top) return false
+      const pixels = context.getImageData(left, top, right - left, bottom - top).data
+      let guidePixels = 0
+      for (let index = 0; index < pixels.length; index += 4) {
+        const distance = Math.abs(pixels[index] - 88) + Math.abs(pixels[index + 1] - 153) + Math.abs(pixels[index + 2] - 133)
+        if (distance < 30) guidePixels++
+      }
+      return guidePixels >= 3
     },
-    { image: png.toString('base64'), x: ((position.x - origin.x) * scale) / width, y: ((position.y - 10 - origin.y) * scale) / height }
+    {
+      image: png.toString('base64'),
+      bounds: {
+        left: ((position.x - 16 - origin.x) * scale) / width,
+        top: ((position.y - 48 - origin.y) * scale) / height,
+        right: ((position.x + 16 - origin.x) * scale) / width,
+        bottom: ((position.y - origin.y) * scale) / height,
+      },
+    }
   )
 }

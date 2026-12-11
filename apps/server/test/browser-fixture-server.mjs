@@ -37,7 +37,7 @@ function joinVersion(data) {
   }
 }
 
-function movementState({ position, physics, movement, locomotion, action, lastHurtTick, vitals, spawnProtected }) {
+function movementState({ position, physics, movement, locomotion, facing, action, lastHurtTick, vitals, spawnProtected }) {
   return {
     x: position.x,
     y: position.y,
@@ -46,6 +46,7 @@ function movementState({ position, physics, movement, locomotion, action, lastHu
     grounded: physics.grounded,
     inVoid: physics.inVoid,
     locomotion,
+    facing,
     action: action.kind,
     hurtRemaining: action.kind === 'hurt' ? action.ticksRemaining : undefined,
     lastHurtTick,
