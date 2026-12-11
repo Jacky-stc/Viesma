@@ -156,7 +156,7 @@ Client 以同樣30Hz跑 local physics，render 以 `requestAnimationFrame` 自�
 | `AllocateAP`                              | `protocolVersion, requestId, connectionEpoch, mapEpoch, expectedCharacterVersion, deltas`                                          | 由目前 socket 綁定辨識本人，驗證角色狀態、版本與整數增量                                 |
 | `EquipItem`／`UnequipItem`                | 角色指令 envelope 與 `itemInstanceId/slot`                                                                                       | version stale 回傳最新 snapshot，不能套用 client bag                                     |
 | `ConsumeItem`                            | 角色指令 envelope 與 `bagSlot, itemDefinitionId`                                                                                 | 驗證來源 stack、生命、數值、冷卻與角色版本                                                 |
-| `PurchaseItem`（M5.6）                    | `protocolVersion, requestId, sessionEpoch, connectionEpoch, mapEpoch, npcId, itemDefinitionId, quantity, expectedCharacterVersion` | 以 socket 與 session 辨識本人，依權威位置及店點驗證互動，查 server 商品目錄計價          |
+| `PurchaseItem`（M5.6）                    | `protocolVersion, requestId, requestEpoch?, connectionEpoch, mapEpoch, npcId, itemDefinitionId, quantity, expectedCharacterVersion` | 以 socket 與 session 辨識本人，依權威位置及店點驗證互動，查 server 商品目錄計價          |
 | `PartyCommand`                            | `requestId, type, targetId/inviteId, expectedPartyRevision`                                                                        | PartyService 序列處理；不信任 client roster                                              |
 
 入房先驗證版本與連線資格。M3.4 的 `InteractPortal` 使用表列的三個欄位，由已驗證的實際 socket 綁定角色及連線世代。每綁定使用單調遞增的安全整數 `requestId`，同時最多一個待處理請求。後續經濟與隊伍 mutation envelope 帶 `protocolVersion` 和 `connectionEpoch`，並驗證 schema、大小、數值與速率。
@@ -173,7 +173,7 @@ Input seq 在 connection epoch 內單調遞增。Server 拒絕舊 epoch、已見
 - **Self movement checkpoint，10 Hz owner-only**。`MovementCheckpoint` 在同 tick 的 public patch 之後由 server 專門發給本人，帶版本、角色、map instance、connection／map epoch、生命開始 tick 及 server tick。`ackInputSeq` 是累積結案邊界，初值為 `null`，在權威步進完成後才更新。它涵蓋已套用、衝突、過期、淘汰或滿隊拒收的幀，以及較新序號關閉的缺口。ACK 不跨過最早未決幀，佇列清空後涵蓋已結案的尾端。控制器自己的 `lastProcessedInputSeq` 和 `lastInputTick` 則記錄實際套用的輸入。完整狀態包含 position、velocity、grounded／void、水平意圖、jump buffer／coyote、facing、locomotion、action 及最近受擊 tick。HP／MaxHP 沿用公開投影。
 - **Reliable visual messages**：attack／damage／death／respawn event，含 eventId 與 tick；純顯示事件可在 reconnect 丟棄，不重播舊 damage numbers。EventId 做短期去重。
 - **Owner-only messages**：character／bag／equipment snapshot、loot snapshot／delta、request result、reward receipt。`privateRevision` 不連續時重新要求完整 snapshot；重新入房／重連一定重建完整 owner view。
-- **購買結果（M5.6）**。只有本人收到帶 requestId 的 pending／拒絕／已提交結果。成功後用同一角色版本回報餘額與 bag 更新，換圖或重連由完整 owner view 恢復。
+- **購買結果（M5.6）**。沿用 v9 角色指令 envelope，伺服器從目前 socket 綁定辨識 play session。`OwnerLootCommandResult` 新增 `purchase`，只有本人收到帶 requestId 與原始 requestEpoch 的 pending／拒絕／已提交結果。成功或重送已提交收據時，先由 `OwnerInventory` 發送目前已提交的餘額、bag 及角色版本。換圖或重連由完整 owner view 恢復。
 - **M5.1（protocol 5）**。`OwnerProgression` 綁定 `characterId`、`connectionEpoch` 與 `mapEpoch`，在入房／重連及角色版本變更時傳送全量進度，可附 AP 請求的結案碼。較舊版本的快照不得覆寫已確認資料。
 - **M5.3（protocol 6）**。`OwnerInventory` 沿用同一綁定與 characterVersion，傳送本人全量 bag、equipment、currency，可附裝備操作結案。裝備指令包含來源物品身分與預期版本。AP 與裝備重送以原請求 epoch 和 requestId 識別，傳送時須附目前連線和地圖 epoch。
 - **M5.4（protocol 7）**。`OwnerGroundLoot` 與 `OwnerLootCommandResult` 僅經目前角色綁定的 socket 傳送，另帶 delivery instance ID。匿名 play session 由伺服器的角色路由和目前房間座席辨識。每個 owner／instance 的 `privateRevision` 單調增加，delta 附 `baseRevision`；客戶端以完整 snapshot 起始，跳號時要求全量，遞送交錯時以已接受的 revision 為準。Pickup／consume 共用 AP／裝備的收據範圍。
@@ -231,7 +231,7 @@ Return 到出生點後重置 HP、攻擊與 aggro 狀態，記錄重置 tick 並
 
 M4.2 在角色控制器與怪物 FSM 步進後，以同一份 map state 先結算玩家命中，再依 monster ID 結算怪物命中。Swing ID、接受 tick、輸入序號及鎖定朝向留在角色動作。凡在 Return 重置 tick 或之前接受的 swing 都不能命中新 encounter。HP 歸零的怪物保留原 ID 及 encounter，進入停止戰鬥的狀態。這一階段的傷害結果留在 `step` events，兩端仍使用公開 HP 和既有本人動作 checkpoint。按住、衝突或已過期輸入不會在 cooldown 結束時補發攻擊。
 
-VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。客戶端與伺服器須一併部署 v9 及 `mvp-3`。
+VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。VF.Staff.3 發布配對為 v9／`mvp-3`。M5.6 使用同一 wire 版本及 `mvp-4`，入房時比對 balanceVersion。
 
 Fire Burst 在既有固定 tick 中檢查並扣 MP，使用相同攻擊 ID、接受 tick、鎖定朝向與 encounter reward pipeline。怪物的 `hitstunUntilTick` 只由 simulation 更新。玩家命中先於怪物命中結算，因此同 tick 的未結算打擊可被打斷。客戶端用輸入序號對齊本機預測 F0 和權威接受 tick，遠端用公開快照的 `attackKind` 和開始 tick 取樣同一套呈現時鐘。
 

@@ -9,6 +9,7 @@ import { URL } from 'node:url'
 import { joinSmokePeer, startBrowserFixtureServer } from '../../apps/server/test/browser-fixture-server.mjs'
 import { movementSmokeMaxPlayerX } from '../../apps/server/test/movement-smoke-fixture.mjs'
 import { routeFixtureRoom, routeFixtureTravel } from './fixture-room-routes.mjs'
+import { guidePixelIsVisible } from './guide-pixel.mjs'
 import { installMovementRecorder, startMobileJumpTrace } from './mobile-jump-trace.mjs'
 import { delayRoomTraffic } from './room-latency.mjs'
 
@@ -1343,6 +1344,186 @@ test('plays the solo combat loop from an authoritative kill through rewards, rec
         await fixture.close()
       }
     }
+  }
+})
+
+async function travelForShop(target, fixture, seat, portal, name, touch = false) {
+  const stage = target.locator('.playground-canvas')
+  fixture.placeAtLootFixturePortal(seat, portal)
+  await expect.poll(() => fixture.movementAt(seat).eligiblePortal).toBe(portal)
+  await expect(stage).toHaveAttribute('data-local-predicted-x', String(fixture.movementAt(seat).x))
+  await expect(target.getByRole('dialog', { name: '藥水商店' })).toHaveCount(0)
+  if (touch) await target.getByRole('button', { name: '進入傳送門' }).tap()
+  else {
+    await target.getByLabel('平台測試場').focus()
+    await target.keyboard.press('ArrowUp')
+  }
+  await expect(target.getByLabel('目前地圖'), {
+    message: `Expected ${portal} to lead to ${name}`,
+  }).toHaveText(name, { timeout: 10_000 })
+}
+
+test('buys Village potions on desktop after earning currency and retains them through travel and reconnection', async ({ page }) => {
+  test.slow()
+  const fixture = await startBrowserFixtureServer({ soloLoopScenario: true, groundLootScenario: true })
+  let droppedConfirmation = false
+  let recoveringPurchase = false
+  try {
+    await page.routeWebSocket(
+      ({ host }) => host === fixture.address,
+      (socket) => {
+        const server = socket.connectToServer()
+        server.onMessage((message) => {
+          if (
+            recoveringPurchase &&
+            !droppedConfirmation &&
+            Buffer.isBuffer(message) &&
+            message.includes('OwnerLootCommandResult') &&
+            message.includes('purchase') &&
+            message.includes('CONFIRMED')
+          ) {
+            droppedConfirmation = true
+            return
+          }
+          socket.send(message)
+        })
+      }
+    )
+    const desktopSeat = await routeFixtureTravel(page, fixture)
+    const desktop = await joinProgression(page, fixture)
+    const stage = page.locator('.playground-canvas')
+    const surface = page.getByLabel('平台測試場')
+
+    await surface.focus()
+    await page.keyboard.press('j')
+    await expect(desktop.hud).toContainText('Lv. 2')
+    await expect(stage).toHaveAttribute('data-ground-loot-sprites', '3')
+    for (let remaining = 2; remaining >= 0; remaining--) {
+      await page.keyboard.press('f')
+      await expect(stage).toHaveAttribute('data-ground-loot-sprites', String(remaining))
+    }
+    await expect(desktop.hud).toContainText('金幣 3')
+    fixture.deliverGroundLoot(desktop.seat, { kind: 'currency', amount: 50_080 }, 'shop-capacity-funds')
+    await expect(stage).toHaveAttribute('data-ground-loot-sprites', '1')
+    await page.keyboard.press('f')
+    await expect(desktop.hud).toContainText('金幣 50083')
+    await travelForShop(page, fixture, desktop.seat, 'p_to_village', 'Village')
+
+    fixture.placeAtGuide(desktopSeat(), -60)
+    const world = stage.locator('canvas')
+    await expect
+      .poll(() => {
+        const position = fixture.movementAt(desktopSeat())
+        return guidePixelIsVisible(world, position)
+      })
+      .toBe(true)
+    await expect(page.getByText('按 E 或點觸控「互動」與 Guide 對話')).toBeVisible()
+    await surface.focus()
+    await page.keyboard.press('e')
+    const guide = page.getByRole('dialog', { name: 'Guide' })
+    await expect(guide.getByRole('listitem')).toHaveCount(5)
+    await expect(guide.getByRole('button', { name: '關閉' })).toBeFocused()
+    await guide.getByRole('button', { name: '藥水商店', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    const shop = page.getByRole('dialog', { name: '藥水商店' })
+    const before = fixture.inventoryAt(desktopSeat())
+    const quantity = shop.getByRole('spinbutton', { name: '數量' })
+    const buy = shop.getByRole('button', { name: '購買', exact: true })
+    await quantity.fill('2376')
+    await expect(shop.getByText('總價 47520')).toBeVisible()
+    await buy.click()
+    await expect(shop.getByRole('status')).toHaveText('背包空間不足')
+    expect(fixture.inventoryAt(desktopSeat())).toEqual(before)
+
+    await quantity.fill('1')
+    const x = fixture.movementAt(desktopSeat()).x
+    for (const key of ['ArrowRight', 'j', 'l', 'ArrowUp', '1', '2']) await quantity.press(key)
+    await expect(shop).toBeVisible()
+    expect(fixture.movementAt(desktopSeat()).x).toBe(x)
+    expect(fixture.inventoryAt(desktopSeat())).toEqual(before)
+
+    await quantity.fill('1')
+    recoveringPurchase = true
+    await quantity.press('Enter')
+    await expect(shop.getByRole('status')).toHaveText('購買成功')
+    expect(droppedConfirmation).toBe(true)
+    await expect(shop.getByText('持有貨幣 50063')).toBeVisible()
+    await shop.getByRole('button', { name: /MP Potion/ }).click()
+    await quantity.fill('2')
+    await buy.click()
+    await expect(shop.getByRole('status')).toHaveText('購買成功')
+    await expect(shop.getByText('持有貨幣 50003')).toBeVisible()
+    const bought = fixture.inventoryAt(desktopSeat())
+    expect(bought.bag[0].quantity).toBe(before.bag[0].quantity + 1)
+    expect(bought.bag[1].quantity).toBe(before.bag[1].quantity + 2)
+    expect(bought.characterVersion).toBe(before.characterVersion + 2)
+
+    await travelForShop(page, fixture, desktopSeat(), 'p_to_m1', 'Forest Entrance')
+    await expect(shop).toHaveCount(0)
+    const field = desktopSeat()
+    expect(fixture.inventoryAt(field)).toMatchObject({ currency: 50_003, bag: bought.bag })
+    expect(fixture.drop(field)).toBe(true)
+    await expect.poll(() => desktopSeat().sessionId).not.toBe(field.sessionId)
+    await expect(stage).toHaveAttribute('data-multiplayer-scene-revision', '4')
+    await expect(stage).toHaveAttribute('data-multiplayer-character-id', desktop.authority.characterId)
+    const rebound = desktopSeat()
+    await expect.poll(() => fixture.inventoryAt(rebound)?.currency).toBe(50_003)
+    expect(fixture.inventoryAt(rebound).bag).toEqual(bought.bag)
+
+    fixture.setLootVitals(rebound, { hp: 7, mp: 1 })
+    await expect(desktop.hud).toContainText('HP 7 /')
+    await surface.focus()
+    await page.keyboard.press('1')
+    await expect.poll(() => fixture.inventoryAt(rebound).bag[0].quantity).toBe(bought.bag[0].quantity - 1)
+    await expect.poll(() => fixture.movementAt(rebound).hp).toBe(57)
+    await page.keyboard.press('i')
+    const inventory = page.getByRole('dialog', { name: '物品欄' })
+    await expect(inventory.getByRole('button', { name: new RegExp(`HP Potion ×${bought.bag[0].quantity - 1}$`) })).toBeVisible()
+    await inventory.getByRole('button', { name: '關閉' }).click()
+    await expect(surface).toBeFocused()
+    fixture.advanceWorldTicks(31)
+    await page.keyboard.press('2')
+    await expect.poll(() => fixture.inventoryAt(rebound).bag[1].quantity).toBe(bought.bag[1].quantity - 1)
+    await expect.poll(() => fixture.movementAt(rebound).mp).toBe(Math.min(31, fixture.progressionAt(rebound).stats.maxMp))
+  } finally {
+    await fixture.close()
+  }
+})
+
+test('buys Village potions with landscape mobile touch and closes the shop on death', async ({ browser, baseURL }) => {
+  test.slow()
+  const fixture = await startBrowserFixtureServer({ inventoryScenario: true, groundLootScenario: true })
+  const mobile = await browser.newPage({ baseURL, viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true })
+  try {
+    const mobileSeat = await routeFixtureTravel(mobile, fixture)
+    const touch = await joinProgression(mobile, fixture)
+
+    await travelForShop(mobile, fixture, touch.seat, 'p_to_village', 'Village', true)
+    fixture.placeAtGuide(mobileSeat())
+    await expect(mobile.getByText('按 E 或點觸控「互動」與 Guide 對話')).toBeVisible()
+    await mobile.getByRole('button', { name: '互動', exact: true }).tap()
+    await mobile.getByRole('button', { name: '藥水商店', exact: true }).tap()
+    const touchShop = mobile.getByRole('dialog', { name: '藥水商店' })
+    await touchShop.getByRole('button', { name: '購買', exact: true }).tap()
+    await expect(touchShop.getByRole('status')).toHaveText('貨幣不足')
+    expect(fixture.inventoryAt(mobileSeat())).toMatchObject({ currency: 0, characterVersion: 0 })
+    fixture.deliverGroundLoot(mobileSeat(), { kind: 'currency', amount: 30 }, 'touch-shop-funds')
+    await mobile.getByRole('button', { name: '拾取', exact: true }).tap()
+    await expect(touchShop.getByText('持有貨幣 30')).toBeVisible()
+    await touchShop.getByRole('button', { name: /MP Potion/ }).tap()
+    await touchShop.getByRole('button', { name: '購買', exact: true }).tap()
+    await expect(touchShop.getByRole('status')).toHaveText('購買成功')
+    await expect(touchShop.getByText('持有貨幣 0')).toBeVisible()
+    expect(fixture.inventoryAt(mobileSeat()).bag[1].quantity).toBe(4)
+    fixture.setLootVitals(mobileSeat(), { hp: 0 })
+    await expect(touchShop).toHaveCount(0)
+    await expect(touch.hud).toContainText('HP 0 /')
+    fixture.advanceWorldTicks(91)
+    await expect(touch.hud).toContainText('HP 50 / 50')
+    await expect(touchShop).toHaveCount(0)
+  } finally {
+    await mobile.close()
+    await fixture.close()
   }
 })
 

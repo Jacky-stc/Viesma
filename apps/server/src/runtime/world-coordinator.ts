@@ -13,6 +13,7 @@ import {
   getStarterWeaponModifiers,
   initialBaseAttributes,
   type GameData,
+  type GuideDefinition,
   type NormalizedMap,
 } from '@viesma/game-data'
 import {
@@ -24,6 +25,7 @@ import {
   parseGroundLootRefresh,
   parseGroundLootRequest,
   parsePortalRequest,
+  parsePurchaseRequest,
   PROTOCOL_VERSION,
   readCharacterRequestId,
   type CharacterRequestHeader,
@@ -44,6 +46,7 @@ import {
   canUseGroundedInteraction,
   createFixedTickDriver,
   findOverlappingPortal,
+  isGuideInRange,
   maxCatchUpTicks,
   parseInventoryGrant,
   placePlayerAtSpawn,
@@ -91,7 +94,7 @@ export interface RoomPeer {
   readonly close: () => void
 }
 
-type CommandKind = 'ap' | 'equipment' | 'pickup' | 'consume'
+type CommandKind = 'ap' | 'equipment' | 'pickup' | 'consume' | 'purchase'
 type ConsumeAdmission =
   | { readonly code: CharacterCommandCode }
   | {
@@ -178,7 +181,11 @@ function reportFailure(peer: RoomPeer | undefined, failure: TransferFailure): vo
   }
 }
 
-export function createWorldCoordinator(data: GameData, mapContentHash: string, dependencies: WorldDependencies) {
+export function createWorldCoordinator(
+  data: GameData & { readonly guide?: GuideDefinition },
+  mapContentHash: string,
+  dependencies: WorldDependencies
+) {
   const m1 = data.tiledMaps.find(({ id }) => id === 'm1')
   const village = data.tiledMaps.find(({ id }) => id === 'village')
   const m1Spawn = m1?.spawns.find(({ id }) => id === 'spawn_from_village')
@@ -338,7 +345,9 @@ export function createWorldCoordinator(data: GameData, mapContentHash: string, d
       if (kind === 'ap' && isApResultCode(code)) route.peer?.progression?.(progressionSnapshot(route, binding, { ...identity, code }))
       if (kind === 'equipment' && isEquipmentResultCode(code))
         route.peer?.inventory?.(inventorySnapshot(route, binding, { ...identity, code }))
-      if ((kind === 'pickup' || kind === 'consume') && isLootResultCode(code))
+      if (kind === 'purchase' && (code === 'CONFIRMED' || code === 'STALE_VERSION'))
+        route.peer?.inventory?.(inventorySnapshot(route, binding))
+      if ((kind === 'pickup' || kind === 'consume' || kind === 'purchase') && isLootResultCode(code))
         route.peer?.lootResult?.({
           ...binding,
           protocolVersion: PROTOCOL_VERSION,
@@ -416,6 +425,12 @@ export function createWorldCoordinator(data: GameData, mapContentHash: string, d
     if (consume && 'code' in consume) return consume
     if (!available) return false
     const body = route.room.player(route.characterId)
+    if (operation.kind === 'purchase') {
+      const guide = data.guide
+      if (!body || !guide || operation.npcId !== guide.npc.id || route.room.map.id !== guide.mapId || !canUseGroundedInteraction(body))
+        return { code: 'UNAVAILABLE' as const }
+      return isGuideInRange(guide, route.room.map.id, body) ? true : { code: 'TOO_FAR' as const }
+    }
     if (operation.kind === 'pickup' && body) {
       const grant = ground.inspectPickup(
         operation.lootId,
@@ -469,7 +484,9 @@ export function createWorldCoordinator(data: GameData, mapContentHash: string, d
         ? parseAllocateAp(payload)
         : kind === 'equipment'
           ? parseEquipmentRequest(payload)
-          : parseGroundLootRequest(payload, kind)
+          : kind === 'purchase'
+            ? parsePurchaseRequest(payload)
+            : parseGroundLootRequest(payload, kind)
     const report = (code: CharacterCommandCode | LootResultCode) =>
       reportCommand(route, binding, kind, requestId, code, header?.requestEpoch)
     if (!header) return report(kind === 'ap' ? 'INVALID_ALLOCATION' : 'INVALID_ITEM')
@@ -495,7 +512,7 @@ export function createWorldCoordinator(data: GameData, mapContentHash: string, d
     const existing = route.commands.find((command) => command.kind === 'request' && command.request.key === request.key)
     if (existing?.kind === 'request') {
       if (existing.request.fingerprint !== request.fingerprint) report('REQUEST_CONFLICT')
-      else if (kind === 'pickup' || kind === 'consume') report('PENDING')
+      else if (kind === 'pickup' || kind === 'consume' || kind === 'purchase') report('PENDING')
       return
     }
     if (scope !== binding.connectionEpoch || requestId < route.lastCommandId) return report('STALE_REQUEST')
@@ -519,7 +536,7 @@ export function createWorldCoordinator(data: GameData, mapContentHash: string, d
     route.lastCommandId = requestId
     route.commands.push({ kind: 'request', commandKind: kind, header, request, ...(consume && { consume }) })
     clearUnconfirmedToken(route)
-    if (kind === 'pickup' || kind === 'consume') report('PENDING')
+    if (kind === 'pickup' || kind === 'consume' || kind === 'purchase') report('PENDING')
   }
 
   function clearTransfer(route: CharacterRoute, reservationConsumed = false) {
@@ -921,6 +938,9 @@ export function createWorldCoordinator(data: GameData, mapContentHash: string, d
     },
     requestEquipment(room: MapRuntime, connection: object, payload: unknown): void {
       requestCommand(room, connection, payload, 'equipment')
+    },
+    requestPurchase(room: MapRuntime, connection: object, payload: unknown): void {
+      requestCommand(room, connection, payload, 'purchase')
     },
     requestGroundLoot(room: MapRuntime, connection: object, payload: unknown, kind: 'pickup' | 'consume'): void {
       requestCommand(room, connection, payload, kind)

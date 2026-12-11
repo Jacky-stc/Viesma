@@ -5,6 +5,7 @@ import {
   initialPhysicsBalance,
   loadGrayboxGameData,
   serializeMapManifest,
+  type GuideDefinition,
   type ItemDefinition,
   type NormalizedMap,
 } from '@viesma/game-data'
@@ -34,6 +35,7 @@ import {
   parseTransferOffer,
   pickupLootMessage,
   PROTOCOL_VERSION,
+  purchaseItemMessage,
   refreshGroundLootMessage,
   transferFailureMessage,
   transferOfferMessage,
@@ -49,12 +51,15 @@ import {
   type OwnerInventory,
   type OwnerProgression,
   type PublicPlayer,
+  type PurchaseRequest,
   type TransferOffer,
 } from '@viesma/protocol'
 import {
+  canUseGroundedInteraction,
   createFixedTickDriver,
   findOverlappingPortal,
   getPlayerPresentationState,
+  isGuideInRange,
   ticksPerSecond,
   type FixedTickDriver,
   type PlayerControllerState,
@@ -80,6 +85,11 @@ export type MultiplayerPresentation = Pick<PublicPlayer, 'hp' | 'maxHp' | 'state
   readonly equipmentStatus: 'PENDING' | EquipmentResultCode | undefined
   readonly pickupStatus: LootResultCode | undefined
   readonly consumeStatus: LootResultCode | undefined
+  readonly purchaseStatus: LootResultCode | undefined
+  readonly guide: GuideDefinition | undefined
+  readonly canInteractWithGuide: boolean
+  readonly closeGuide: () => void
+  readonly purchase: (itemDefinitionId: ItemDefinitionId, quantity: number) => void
   readonly changeEquipment: (operation: EquipmentOperation, snapshot: OwnerInventory) => boolean
   readonly apStatus: 'PENDING' | ApResultCode | undefined
   readonly allocateAp: (deltas: Attributes, snapshot: OwnerProgression) => boolean
@@ -107,6 +117,8 @@ interface RoomScene {
   equipmentStatus?: 'PENDING' | EquipmentResultCode
   pickupStatus?: LootResultCode
   consumeStatus?: LootResultCode
+  purchaseStatus?: LootResultCode
+  guideLifeStartedTick?: PublicPlayer['lifeStartedTick'] | undefined
   prediction?: ReturnType<typeof createLocalPrediction>
   latest?: { self: PublicPlayer; serverTick: number; mapInstanceId: string }
   recoveryTarget?: { readonly requestId: number | null; readonly location: RoomLocation } | undefined
@@ -247,7 +259,45 @@ export async function runMultiplayer(
   let economyRequestId = 0
   let pendingAp: AllocateApRequest | undefined
   let pendingEquipment: EquipmentRequest | undefined
-  const pendingLoot = new Map<GroundLootOperation['kind'], GroundLootRequest>()
+  const pendingLoot = new Map<GroundLootOperation['kind'] | 'purchase', GroundLootRequest | PurchaseRequest>()
+  let nextPurchaseRetry = 0
+
+  function closeGuide() {
+    if (active) active.guideLifeStartedTick = undefined
+    surface.focus({ preventScroll: true })
+  }
+
+  function purchase(itemDefinitionId: ItemDefinitionId, quantity: number) {
+    const scene = active
+    const binding = scene?.binding
+    const inventory = scene?.inventory
+    const guide = data.guide
+    if (
+      scene?.guideLifeStartedTick === undefined ||
+      !binding ||
+      !inventory ||
+      !guide ||
+      pendingLoot.has('purchase') ||
+      !canSend(scene, binding, inventory)
+    )
+      return
+    const request: PurchaseRequest = {
+      kind: 'purchase',
+      npcId: guide.npc.id,
+      itemDefinitionId,
+      quantity,
+      protocolVersion: PROTOCOL_VERSION,
+      connectionEpoch: binding.connectionEpoch,
+      mapEpoch: binding.mapEpoch,
+      requestEpoch: binding.connectionEpoch,
+      expectedCharacterVersion: inventory.characterVersion,
+      requestId: ++economyRequestId,
+    }
+    pendingLoot.set('purchase', request)
+    scene.purchaseStatus = 'PENDING'
+    nextPurchaseRetry = performance.now() + 1500
+    sendLootRequest(scene, request)
+  }
 
   function canSend(scene: RoomScene, binding: MapRoomSession, snapshot: OwnerProgression | OwnerInventory): boolean {
     return (
@@ -296,11 +346,11 @@ export async function runMultiplayer(
     return true
   }
 
-  function sendLootRequest(scene: RoomScene, request: GroundLootRequest) {
+  function sendLootRequest(scene: RoomScene, request: GroundLootRequest | PurchaseRequest) {
     const { binding } = scene
     if (!binding) return
     const { kind, ...payload } = request
-    scene.room.send(kind === 'pickup' ? pickupLootMessage : consumeItemMessage, {
+    scene.room.send(kind === 'pickup' ? pickupLootMessage : kind === 'consume' ? consumeItemMessage : purchaseItemMessage, {
       ...payload,
       connectionEpoch: binding.connectionEpoch,
       mapEpoch: binding.mapEpoch,
@@ -396,7 +446,8 @@ export async function runMultiplayer(
       for (const request of pendingLoot.values()) {
         if (request.connectionEpoch === connectionEpoch) continue
         if (request.kind === 'pickup') scene.pickupStatus = 'PENDING'
-        else scene.consumeStatus = 'PENDING'
+        else if (request.kind === 'consume') scene.consumeStatus = 'PENDING'
+        else scene.purchaseStatus = 'PENDING'
         sendLootRequest(scene, request)
       }
     }
@@ -644,7 +695,8 @@ export async function runMultiplayer(
       if (!pending || result.requestId !== pending.requestId || result.requestEpoch !== pending.requestEpoch) return
       if (result.code !== 'PENDING') pendingLoot.delete(result.kind)
       if (result.kind === 'pickup') scene.pickupStatus = result.code
-      else scene.consumeStatus = result.code
+      else if (result.kind === 'consume') scene.consumeStatus = result.code
+      else scene.purchaseStatus = result.code
     })
     const unbindCheckpoint = room.onMessage(movementCheckpointMessage, (payload: unknown) => {
       const { binding, latest, correction } = scene
@@ -789,10 +841,25 @@ export async function runMultiplayer(
       ({ tick }) => {
         if (active !== scene || !driver || !prediction.ready || !room.connection.isOpen) return undefined
         localTick = tick
-        const intent = input.sample()
+        let intent = input.sample()
         if (intent.actions.includes('ap')) toggleApPanel()
         if (intent.actions.includes('inventory')) toggleInventory()
         const controller = prediction.predicted?.controller
+        if (
+          intent.actions.includes('interact') &&
+          controller &&
+          data.guide &&
+          scene.latest?.self.hp &&
+          canUseGroundedInteraction({ ...controller, vitals: { hp: scene.latest.self.hp } }) &&
+          isGuideInRange(data.guide, scene.map.id, controller)
+        ) {
+          const life = scene.latest.self.lifeStartedTick
+          scene.guideLifeStartedTick = scene.guideLifeStartedTick === life ? undefined : life
+          if (scene.guideLifeStartedTick !== undefined) {
+            input.clear()
+            intent = input.sample()
+          }
+        }
         if (intent.portalPressed && controller) {
           const portal = findOverlappingPortal(scene.map, controller.position)
           if (smokeTrace?.targetCharacterId === binding.characterId)
@@ -854,6 +921,11 @@ export async function runMultiplayer(
       else if (!awaiting && !connectingRecovery && now >= recovery.nextAttempt) void tryReconnect(recovery)
       return
     }
+    const pendingPurchase = pendingLoot.get('purchase')
+    if (active && !travel && pendingPurchase && now >= nextPurchaseRetry && active.room.connection.isOpen) {
+      nextPurchaseRetry = now + 1500
+      sendLootRequest(active, pendingPurchase)
+    }
     startClock()
     driver?.advance()
   }, 500 / ticksPerSecond)
@@ -895,6 +967,7 @@ export async function runMultiplayer(
       visualTick: state === 'death' ? scene.latest.serverTick : tick,
       ...(attack && { attackKind: attack.attackKind, attackElapsedTicks: attack.elapsedTicks }),
       map: scene.map,
+      guide: scene.map.id === data.guide.mapId ? data.guide : undefined,
       peers,
       monsters,
       damage,
@@ -934,7 +1007,11 @@ export async function runMultiplayer(
       }
     }
     const players = peers.size + 1
-    const { apStatus, equipmentStatus, pickupStatus, consumeStatus } = scene
+    const { apStatus, equipmentStatus, pickupStatus, consumeStatus, purchaseStatus } = scene
+    const inGuideRange = !!data.guide && !travel && !recovery && hp > 0 && isGuideInRange(data.guide, scene.map.id, controller)
+    if (!inGuideRange || scene.guideLifeStartedTick !== scene.latest.self.lifeStartedTick) scene.guideLifeStartedTick = undefined
+    const guide = scene.guideLifeStartedTick !== undefined ? data.guide : undefined
+    const canInteractWithGuide = inGuideRange && canUseGroundedInteraction({ ...controller, vitals: { hp } })
     if (
       players !== previous?.players ||
       hp !== previous.hp ||
@@ -950,7 +1027,10 @@ export async function runMultiplayer(
       scene.inventory !== previous.inventory ||
       equipmentStatus !== previous.equipmentStatus ||
       pickupStatus !== previous.pickupStatus ||
-      consumeStatus !== previous.consumeStatus
+      consumeStatus !== previous.consumeStatus ||
+      purchaseStatus !== previous.purchaseStatus ||
+      guide !== previous.guide ||
+      canInteractWithGuide !== previous.canInteractWithGuide
     ) {
       const mapName = data.world.maps.find(({ id }) => id === scene.map.id)?.name ?? scene.map.id
       previous = {
@@ -973,6 +1053,11 @@ export async function runMultiplayer(
         pickupStatus,
         consumeStatus,
         changeEquipment,
+        purchaseStatus,
+        guide,
+        canInteractWithGuide,
+        closeGuide,
+        purchase,
       }
       publish(previous)
     }

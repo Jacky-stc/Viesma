@@ -315,6 +315,61 @@ body {
   line-height: 1.45;
 }
 
+.potion-shop {
+  overflow-y: auto;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.potion-shop p {
+  margin: 0;
+}
+
+.potion-shop :is(form, [role='group']) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.potion-shop input {
+  inline-size: 4rem;
+}
+
+.potion-shop [aria-pressed='true'] {
+  outline: 0.125rem solid #a9def4;
+  outline-offset: -0.125rem;
+}
+
+.potion-shop [role='group'] button {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  text-align: start;
+}
+
+.potion-shop-icon {
+  position: relative;
+  inline-size: 0.625rem;
+  block-size: 0.8125rem;
+  margin-block-start: 0.25rem;
+  border: 0.0625rem solid #232948;
+  border-radius: 0.1875rem;
+  background: #ff697d;
+}
+
+.potion-shop-icon[data-resource='mp'] {
+  background: #75b8ff;
+}
+
+.potion-shop-icon::before {
+  content: '';
+  position: absolute;
+  inset: -0.25rem 0.0625rem auto;
+  block-size: 0.25rem;
+  background: #ffe4b6;
+}
+
 .playground-guide li + li {
   margin-block-start: 0.25rem;
 }
@@ -515,6 +570,11 @@ body {
     gap: 0.25rem;
     max-height: calc(100% - 4.125rem);
     padding-block: 0.375rem;
+  }
+
+  .playground-shop {
+    z-index: 1;
+    max-height: calc(100% - 6.75rem);
   }
 
   .playground-guide ul {

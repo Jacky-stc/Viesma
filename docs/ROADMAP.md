@@ -1,12 +1,12 @@
 # 開發路線圖
 
-規格基線為 Task 0（2026-11-23）。正式任務由 45 項增為 46 項，新增 M5.6。目前 `DONE` 29 項（29／46，63.04%）、`NOT_STARTED` 17 項、`LOCAL_VERIFIED`／`IN_PROGRESS`／`BLOCKED` 各 0 項。進度以 `DONE` 除以正式任務總數計算，排除本次文件整理與五項風險檢查。 [協作規則](../AGENTS.md) · [驗證證據索引](evidence/README.md)
+規格基線為 Task 0（2026-11-23）。正式任務由 45 項增為 46 項，新增 M5.6。目前 `DONE` 29 項（29／46，63.04%）、`NOT_STARTED` 16 項、`LOCAL_VERIFIED` 1 項、`IN_PROGRESS`／`BLOCKED` 各 0 項。進度以 `DONE` 除以正式任務總數計算，排除本次文件整理與五項風險檢查。 [協作規則](../AGENTS.md) · [驗證證據索引](evidence/README.md)
 
 Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 Forest Entrance 專用的開發預覽、實驗圖層及原始素材稽核。VF.2 `LOCAL_VERIFIED`，保留為矩形地形與 L5 的比較基線。VF.2.1b `LOCAL_VERIFIED`，已取得使用者視覺驗收，地形修整延後。VF.3.1 `LOCAL_VERIFIED`，保留 Character Master 比較模式。VF.3.2a `LOCAL_VERIFIED`，使用者已確認 Base Body 比例，預設高度定為 80 world units。VF.3.2b `LOCAL_VERIFIED`，使用者已確認動畫契約。VF.3.3a `LOCAL_VERIFIED`，使用者已完成 Idle 呼吸動畫視覺驗收，預設播放速率為 0.5x。VF.3.3b `LOCAL_VERIFIED`，Paper Doll 診斷圖層視覺驗收通過。VF.3.4a.1 `LOCAL_VERIFIED`，Face 01 暫定校正與外觀連續性視覺驗收通過。VF.3.4a.2a `LOCAL_VERIFIED`，Back Hair 01 視覺驗收通過。VF.3.4a.2b `LOCAL_VERIFIED`，Front Hair 01 與整組外觀視覺驗收通過。VF.3.3c 為 `LOCAL_VERIFIED`，等待使用者視覺驗收。 [VF.3.3c 驗證](evidence/VF3.md#vf33c-appearance-switching) · [VF.3.4a.2b 驗證](evidence/VF3.md#vf34a2b-front-hair-01-integration--hair-set-calibration) · [VF.3.4a.2a 驗證](evidence/VF3.md#vf34a2a-back-hair-01-integration) · [VF.3.3b 驗證](evidence/VF3.md#vf33b-paper-doll-layer-renderer) · [VF.3.4a.1 驗證](evidence/VF3.md#vf34a1-face-01-校正與外觀連續性) · [VF.3.3a 驗證](evidence/VF3.md#vf33a-deterministic-idle-recovery) · [Visual Foundation](VISUAL_FOUNDATION.md) · [VF.1 驗證](evidence/VF1.md) · [VF.2 驗證](evidence/VF2.md) · [VF.2.1b 驗證](evidence/VF2.1.md) · [VF.3.1 驗證](evidence/VF3.md) · [VF.3.2a／b 驗證](evidence/VF3.md#vf32a-驗收及-vf32b-契約)
 
 VF.Staff.1 `LOCAL_VERIFIED`。已套用三幀人工校正並複驗施法後回持杖 Idle、長杖遮擋順序與左右朝向。Idle 和 F2 共用最新長杖掛載參數。 [實作與驗證](evidence/VF.Staff.1.md#idle-共用-f2-掛載)
 
-VF.Staff.5 `DONE`，Staff Cast／Fire Burst 開發序列完成。VF.Staff.5.1 的 140 人／7 房連續量測 600.079 秒，tick p95／p99 為 2.591／3.545 ms，零積欠、意外斷線或換圖失敗，完成 184 次換圖及 140 次受控重連。20 人密集 Fire Burst 達每秒 82.77 次命中，正式版 rAF p95／p99 16.80／17.10 ms，權威結算、效果去重與生命週期驗收均通過。下一個 MVP 功能里程碑為 [M5.6 Village NPC 藥水商店](#m56--village-npc-藥水商店)（`NOT_STARTED`）。 [量測與結案](evidence/VF.Staff.5.md#vfstaff5-結案--2026-12-09)
+VF.Staff.5 `DONE`，Staff Cast／Fire Burst 開發序列完成。VF.Staff.5.1 的 140 人／7 房連續量測 600.079 秒，tick p95／p99 為 2.591／3.545 ms，零積欠、意外斷線或換圖失敗，完成 184 次換圖及 140 次受控重連。20 人密集 Fire Burst 達每秒 82.77 次命中，正式版 rAF p95／p99 16.80／17.10 ms，權威結算、效果去重與生命週期驗收均通過。 [M5.6 Village NPC 藥水商店](#m56--village-npc-藥水商店) 已完成本機驗證，狀態為 `LOCAL_VERIFIED`。 [量測與結案](evidence/VF.Staff.5.md#vfstaff5-結案--2026-12-09)
 
 歷史喚醒長停頓的根因仍未知。`TD.Runtime.01` 獨立追蹤，MVP 功能開發可繼續，於 M8.5 發布就緒審查回查。 [技術債與調查觸發條件](evidence/VF.Staff.5.md#tdruntime01--intermittent-tick-wake-up-stall)
 
@@ -472,7 +472,8 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 - **Deliverables**：商店資料與 UI、memory 購買交易、購買 receipt 與驗收紀錄。定價由本任務依貨幣收入與早期遊玩回饋提出。 [遊戲規則](GAME_DESIGN.md#101-village-藥水商店) · [指令與交易](ARCHITECTURE.md#82-一致性與各-transaction)
 - **Acceptance criteria**：server 決定價格，原子扣款及入包。餘額不足、滿包、無效品項／數量、錯誤 owner／version、倒地或超出互動距離均拒絕，且保留原餘額與背包。重送只生效一次，已提交購買跨圖及同 session 重連後保留。
 - **Required tests**：正常購買、stack／整包容量、餘額不足、無效 item／quantity／偽造價格、stale version、wrong owner、dead／transfer／out-of-range、duplicate／同鍵異 payload、購買與其他 inventory mutation 並行、rollback、換圖／重連、desktop keyboard／mobile touch 操作。
-- **Status**：NOT_STARTED
+- **Status**：LOCAL_VERIFIED。對應實作提交的遠端 CI 及其餘驗收待完成。
+- **Evidence**：[M5.6 商店定價、交易與本機驗證](evidence/M5.md#m56--village-npc-藥水商店)
 
 ## 8. M6 — Party & Reward Distribution（5 tasks）
 

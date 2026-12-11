@@ -51,11 +51,13 @@ interface LocalWorldStepResult {
   readonly events: readonly LocalWorldEvent[]
 }
 
-export function canUseGroundedInteraction(player: SimulationPlayer): boolean {
+export function canUseGroundedInteraction(
+  player: Pick<SimulationPlayer, 'action' | 'physics'> & { readonly vitals: Pick<SimulationPlayer['vitals'], 'hp'> }
+): boolean {
   return player.vitals.hp > 0 && player.action.kind === 'none' && player.physics.grounded && !player.physics.inVoid
 }
 
-function isGuideInRange(guide: GuideDefinition, mapId: MapId, player: SimulationPlayer): boolean {
+export function isGuideInRange(guide: GuideDefinition, mapId: MapId, player: Pick<SimulationPlayer, 'position'>): boolean {
   if (mapId !== guide.mapId) return false
   const { bodyWidthWorldUnits, bodyHeightWorldUnits } = initialPhysicsBalance
   const x = player.position.x + bodyWidthWorldUnits / 2 - guide.npc.position.x

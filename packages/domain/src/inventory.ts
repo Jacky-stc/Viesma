@@ -57,6 +57,7 @@ export type CharacterCommandCode =
   | 'TOO_FAR'
   | 'RESOURCE_FULL'
   | 'COOLDOWN'
+  | 'INSUFFICIENT_CURRENCY'
   | InventoryError
 
 export type InventoryError = 'INVALID_ITEM' | 'BAG_FULL' | 'SOURCE_CHANGED' | 'WRONG_SLOT' | 'LEVEL_REQUIRED' | 'CURRENCY_LIMIT'

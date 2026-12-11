@@ -22,6 +22,7 @@ export {
   canUseGroundedInteraction,
   createLocalWorld,
   findOverlappingPortal,
+  isGuideInRange,
   type GuideInteraction,
   type LocalGuideEvent,
   type LocalPortalEvent,

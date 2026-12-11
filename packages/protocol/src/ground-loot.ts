@@ -7,6 +7,24 @@ export type GroundLootOperation =
   | { readonly kind: 'pickup'; readonly lootId: LootId }
   | { readonly kind: 'consume'; readonly bagSlot: number; readonly itemDefinitionId: ItemDefinitionId }
 
+export interface PurchaseOperation {
+  readonly kind: 'purchase'
+  readonly npcId: string
+  readonly itemDefinitionId: ItemDefinitionId
+  readonly quantity: number
+}
+
+export type PurchaseRequest = CharacterRequestHeader & PurchaseOperation
+
+export function parsePurchaseRequest(value: unknown): PurchaseRequest | undefined {
+  const fields = readRecord(value)
+  const header = parseCharacterRequestHeader(fields, ['npcId', 'itemDefinitionId', 'quantity'])
+  if (!fields || !header) return undefined
+  const { npcId, itemDefinitionId, quantity } = fields
+  if (isWireId(npcId) && isWireId(itemDefinitionId) && isNonNegativeSafeInteger(quantity) && quantity > 0)
+    return { ...header, kind: 'purchase', npcId, itemDefinitionId: itemDefinitionId as ItemDefinitionId, quantity }
+}
+
 export type GroundLootRequest = CharacterRequestHeader & GroundLootOperation
 
 export interface PrivateLootBinding extends MapRoomJoin {
@@ -42,6 +60,7 @@ const lootResultCodes = [
   'BAG_FULL',
   'SOURCE_CHANGED',
   'CURRENCY_LIMIT',
+  'INSUFFICIENT_CURRENCY',
   'STALE_BINDING',
   'STALE_VERSION',
   'UNAVAILABLE',
@@ -58,7 +77,7 @@ export type LootResultCode = (typeof lootResultCodes)[number]
 export const isLootResultCode = (value: unknown): value is LootResultCode => lootResultCodes.some((code) => code === value)
 
 export interface OwnerLootCommandResult extends PrivateLootBinding {
-  readonly kind: GroundLootOperation['kind']
+  readonly kind: GroundLootOperation['kind'] | 'purchase'
   readonly requestId: number
   readonly requestEpoch: string
   readonly code: LootResultCode
@@ -152,6 +171,11 @@ export function parseOwnerLootCommandResult(value: unknown): OwnerLootCommandRes
   const binding = parsePrivateBinding(fields)
   if (!fields || !binding) return undefined
   const { kind, requestId, requestEpoch, code } = fields
-  if ((kind === 'pickup' || kind === 'consume') && isNonNegativeSafeInteger(requestId) && isWireId(requestEpoch) && isLootResultCode(code))
+  if (
+    (kind === 'pickup' || kind === 'consume' || kind === 'purchase') &&
+    isNonNegativeSafeInteger(requestId) &&
+    isWireId(requestEpoch) &&
+    isLootResultCode(code)
+  )
     return { ...binding, kind, requestId, requestEpoch, code }
 }

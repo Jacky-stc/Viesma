@@ -10,6 +10,8 @@ export interface GuideDefinition {
   readonly lines: readonly string[]
 }
 
+export const villagePotionPrices: Readonly<Partial<Record<string, number>>> = Object.freeze({ hp_potion: 20, mp_potion: 30 })
+
 const guideSource = {
   mapId: 'village',
   npcId: 'npc_guide',

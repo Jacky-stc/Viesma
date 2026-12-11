@@ -11,8 +11,8 @@ import {
   type Inventory,
   type ItemInstanceId,
 } from '@viesma/domain'
-import { deriveCombatStats, type EquipmentModifiers, type GameData } from '@viesma/game-data'
-import type { GroundLootOperation, LootResultCode } from '@viesma/protocol'
+import { deriveCombatStats, villagePotionPrices, type EquipmentModifiers, type GameData } from '@viesma/game-data'
+import type { GroundLootOperation, LootResultCode, PurchaseOperation } from '@viesma/protocol'
 import {
   allocateAttributes,
   changeCurrency,
@@ -28,7 +28,8 @@ import { createHash } from 'node:crypto'
 import type { GroundDelivery } from './ground-loot.ts'
 import { createMemoryCharacterRepository, type ConsumableEffect, type MemoryCharacterRepository } from './memory-character-repository.ts'
 
-export type CharacterOperation = { readonly kind: 'ap'; readonly deltas: Attributes } | EquipmentOperation | GroundLootOperation
+export type CharacterOperation =
+  { readonly kind: 'ap'; readonly deltas: Attributes } | EquipmentOperation | GroundLootOperation | PurchaseOperation
 
 type CharacterAdmission =
   boolean | { readonly code: CharacterCommandCode } | { readonly pickup: GroundDelivery } | { readonly effect: ConsumableEffect }
@@ -50,6 +51,9 @@ export function makeCharacterRequest(
   switch (operation.kind) {
     case 'ap':
       payload = attributeNames.map((name) => operation.deltas[name])
+      break
+    case 'purchase':
+      payload = [operation.npcId, operation.itemDefinitionId, operation.quantity]
       break
     case 'pickup':
       payload = [operation.lootId]
@@ -268,6 +272,26 @@ export function createCharacterCoordinator(
               'CONFIRMED',
               result.character === current ? current : { ...result.character, inventory: current.inventory }
             )
+      }
+      if (operation.kind === 'purchase') {
+        const { itemDefinitionId, quantity } = operation
+        const unitPrice = Object.hasOwn(villagePotionPrices, itemDefinitionId) ? villagePotionPrices[itemDefinitionId] : undefined
+        const total = (unitPrice ?? 0) * quantity
+        if (
+          !unitPrice ||
+          items.get(itemDefinitionId)?.kind !== 'consumable' ||
+          !Number.isSafeInteger(quantity) ||
+          quantity <= 0 ||
+          !Number.isSafeInteger(total)
+        )
+          return commit(current, key, fingerprint, 'INVALID_ITEM')
+        if (total > current.inventory.currency) return commit(current, key, fingerprint, 'INSUFFICIENT_CURRENCY')
+        const packed = insertInventory(current.inventory, { itemDefinitionId, quantity }, data.items)
+        if ('code' in packed) return commit(current, key, fingerprint, packed.code)
+        const charged = changeCurrency(packed.inventory, -total)
+        return 'code' in charged
+          ? commit(current, key, fingerprint, charged.code)
+          : commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, charged.inventory))
       }
       if (operation.kind === 'pickup') {
         if (admission === true || !('pickup' in admission) || admission.pickup.grant.lootId !== operation.lootId)

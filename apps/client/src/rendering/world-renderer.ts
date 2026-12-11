@@ -338,8 +338,8 @@ export async function createWorldRenderer(
           mapSprites = undefined
           collisionOverlay?.destroy({ context: true })
           collisionOverlay = undefined
-          if (!frame.peers) {
-            mapSprites = createMapSpriteView(map, createAtlasScope(sprites, import.meta.env.BASE_URL), body, frame.guide?.npc)
+          if (!frame.peers || frame.guide) {
+            mapSprites = createMapSpriteView(map, createAtlasScope(sprites, import.meta.env.BASE_URL), body, frame.guide?.npc, !frame.peers)
             actors.addChildAt(mapSprites.root, 0)
           }
           activeMap = map

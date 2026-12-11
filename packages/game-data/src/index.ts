@@ -3,7 +3,7 @@ export { monsterAttackAtLevel, monsterDefenseAtLevel, monsterMaxHpAtLevel } from
 export { consumableCooldownTicks, initialEncounterRewardBalance } from './encounter-rewards.js'
 export { createInitialGameDataSource } from './fixture.js'
 export { loadGrayboxGameData } from './graybox.js'
-export type { GuideDefinition } from './guide.js'
+export { villagePotionPrices, type GuideDefinition } from './guide.js'
 export { initialPhysicsBalance, loadPlayerMovementBalance, type PlayerMovementBalance } from './initial-physics.js'
 export { loadGameData } from './load.js'
 export { initialMonsterAiBalance, loadMonsterAiBalance } from './monster-ai.js'

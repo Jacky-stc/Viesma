@@ -19,6 +19,7 @@ import {
   parseMapAdmission,
   parseTransferCancellation,
   pickupLootMessage,
+  purchaseItemMessage,
   refreshGroundLootMessage,
   transferFailureMessage,
   transferOfferMessage,
@@ -76,6 +77,9 @@ export function createMapRoomClass(world: WorldCoordinator, version: JoinVersion
       })
       this.onMessage(equipmentMessage, (client, payload: unknown) => {
         if (this.clients.getById(client.sessionId) === client) world.requestEquipment(runtime, client, payload)
+      })
+      this.onMessage(purchaseItemMessage, (client, payload: unknown) => {
+        if (this.clients.getById(client.sessionId) === client) world.requestPurchase(runtime, client, payload)
       })
       this.onMessage(pickupLootMessage, (client, payload: unknown) => {
         if (this.clients.getById(client.sessionId) === client) world.requestGroundLoot(runtime, client, payload, 'pickup')

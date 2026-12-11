@@ -60,7 +60,7 @@ function harness({ initialInventory, onCommit } = {}) {
     }
   )
   const room = world.createRoom()
-  const peer = () => ({ ...combatPeer(), lootResult: vi.fn() })
+  const peer = () => ({ ...combatPeer(), lootResult: vi.fn(), inventory: vi.fn() })
   function advance(count = 1) {
     for (let index = 0; index < count; index++) {
       frame++
@@ -89,10 +89,11 @@ function harness({ initialInventory, onCommit } = {}) {
   const view = (owner, instance = room, previous, refresh) => world.ownerGroundLoot(instance, owner.connection, previous, refresh)
   const result = (owner) => owner.lootResult.mock.lastCall?.[0]
   function send(owner, kind, payload, instance = room) {
+    if (kind === 'purchase') return world.requestPurchase(instance, owner.connection, payload)
     world.requestGroundLoot(instance, owner.connection, payload, kind)
   }
   function request(owner, requestId, operation, { room: instance = room, implicitOrigin = false, ...overrides } = {}) {
-    const kind = 'lootId' in operation ? 'pickup' : 'consume'
+    const kind = 'npcId' in operation ? 'purchase' : 'lootId' in operation ? 'pickup' : 'consume'
     const { connectionEpoch, mapEpoch } = owner.session
     const payload = {
       protocolVersion: PROTOCOL_VERSION,
@@ -157,6 +158,175 @@ function harness({ initialInventory, onCommit } = {}) {
     },
   }
 }
+
+const potionOrder = { npcId: 'npc_guide', itemDefinitionId: 'hp_potion', quantity: 1 }
+
+function positionAtGuide(h, owner, village) {
+  h.updateBody(
+    owner,
+    (body) => {
+      const feet = playerFeet(body)
+      const { x, y } = data.guide.npc.position
+      return placePlayerAtSpawn(body, { x: body.position.x + x - feet.x, y: body.position.y + y - feet.y }, 'right')
+    },
+    village
+  )
+  h.advance(2)
+}
+
+test('Village purchase packs complete stacks, charges the catalog price, and recovers private receipts across travel', () => {
+  const h = harness({ initialInventory: (inventory) => ({ ...inventory, currency: 5000 }) })
+  const village = h.world.createRoom('village')
+  const owner = h.join(village)
+  const observer = h.join(village)
+  positionAtGuide(h, owner, village)
+  const observerInventoryMessages = observer.inventory.mock.calls.length
+  const first = h.request(owner, 1, potionOrder, { room: village })
+  h.send(observer, 'purchase', first, village)
+  expect(h.result(observer).code).toBe('STALE_BINDING')
+  observer.lootResult.mockClear()
+  h.advance()
+  expect(h.result(owner).code).toBe('CONFIRMED')
+  expect(h.inventory(owner, village)).toMatchObject({ currency: 4980, characterVersion: 1 })
+  const order = { ...potionOrder, quantity: 200 }
+  const request = h.request(owner, 2, order, { room: village })
+  replay(h, owner, 'purchase', request, village)
+  expect(h.result(owner).code).toBe('PENDING')
+  replay(h, owner, 'purchase', { ...request, quantity: 201 }, village)
+  expect(h.result(owner).code).toBe('REQUEST_CONFLICT')
+  h.advance()
+  const mp = h.request(owner, 3, { ...potionOrder, itemDefinitionId: 'mp_potion', quantity: 2 }, { room: village })
+  h.advance()
+  expect(h.result(owner).code).toBe('CONFIRMED')
+  const bought = h.inventory(owner, village)
+  expect(bought).toMatchObject({ currency: 920, characterVersion: 3 })
+  expect(bought.bag.filter((slot) => slot?.itemDefinitionId === 'hp_potion').map(({ quantity }) => quantity)).toEqual([99, 99, 8])
+  expect(bought.bag[1]).toMatchObject({ itemDefinitionId: 'mp_potion', quantity: 5 })
+  expect(observer.lootResult).not.toHaveBeenCalled()
+  expect(observer.inventory).toHaveBeenCalledTimes(observerInventoryMessages)
+  expect(owner.inventory.mock.lastCall[0]).toEqual(bought)
+  expect(h.inventory(observer, village)).toMatchObject({ currency: 5000, characterVersion: 0 })
+  h.portal(owner, village, h.room)
+  h.advance()
+  const fieldOwner = h.accept(owner, h.room)
+  replay(h, fieldOwner, 'purchase', mp)
+  expect(h.result(fieldOwner).code).toBe('CONFIRMED')
+  const rebound = h.reconnect(fieldOwner)
+  replay(h, rebound, 'purchase', mp)
+  expect(h.result(rebound).code).toBe('CONFIRMED')
+  replay(h, rebound, 'purchase', { ...mp, quantity: 1 })
+  expect(h.result(rebound).code).toBe('REQUEST_CONFLICT')
+  expect(h.inventory(rebound)).toMatchObject({ currency: bought.currency, bag: bought.bag, characterVersion: bought.characterVersion })
+})
+
+test.each([
+  ['invalid item', { itemDefinitionId: 'training_sword' }, 'INVALID_ITEM'],
+  ['zero', { quantity: 0 }, 'INVALID_ITEM'],
+  ['negative', { quantity: -1 }, 'INVALID_ITEM'],
+  ['fractional', { quantity: 1.5 }, 'INVALID_ITEM'],
+  ['unsafe quantity', { quantity: Number.MAX_SAFE_INTEGER + 1 }, 'INVALID_ITEM'],
+  ['overflowing total', { quantity: Number.MAX_SAFE_INTEGER }, 'INVALID_ITEM'],
+  ['forged price', { unitPrice: 1 }, 'INVALID_ITEM'],
+  ['forged total', { total: 1 }, 'INVALID_ITEM'],
+  ['forged owner', { characterId: 'someone-else' }, 'INVALID_ITEM'],
+  ['wrong connection', { connectionEpoch: 'previous' }, 'STALE_BINDING'],
+  ['wrong map epoch', { mapEpoch: 99 }, 'STALE_BINDING'],
+  ['stale version', { expectedCharacterVersion: 1 }, 'STALE_VERSION'],
+  ['wrong shop', { npcId: 'other' }, 'UNAVAILABLE'],
+  ['insufficient funds', { quantity: 6 }, 'INSUFFICIENT_CURRENCY'],
+])('Village purchase rejects %s without changing the aggregate', (_reason, overrides, code) => {
+  const h = harness({ initialInventory: (inventory) => ({ ...inventory, currency: 100 }) })
+  const village = h.world.createRoom('village')
+  const owner = h.join(village)
+  positionAtGuide(h, owner, village)
+  const before = h.inventory(owner, village)
+  h.request(owner, 1, potionOrder, { room: village, ...overrides })
+  h.advance()
+  expect(h.result(owner).code).toBe(code)
+  expect(h.inventory(owner, village)).toEqual(before)
+})
+
+test.each([98, 99])('Village purchase leaves a full bag and purse intact with an HP stack of %i', (quantity) => {
+  const h = harness({
+    initialInventory: (inventory) => ({
+      ...inventory,
+      currency: 100,
+      bag: inventory.bag.map((_, slot) => ({
+        kind: 'stack',
+        itemDefinitionId: slot === 0 ? 'hp_potion' : 'mp_potion',
+        metadata: {},
+        quantity: slot === 0 ? quantity : 99,
+      })),
+    }),
+  })
+  const village = h.world.createRoom('village')
+  const owner = h.join(village)
+  positionAtGuide(h, owner, village)
+  const before = h.inventory(owner, village)
+  h.request(owner, 1, { ...potionOrder, quantity: 2 }, { room: village })
+  h.advance()
+  expect(h.result(owner).code).toBe('BAG_FULL')
+  expect(h.inventory(owner, village)).toEqual(before)
+})
+
+test('Village purchase serializes with pickup and recovers an ambiguous commit without charging twice', () => {
+  let purchaseAttempts = 0
+  const h = harness({
+    initialInventory: (inventory) => ({ ...inventory, currency: 100 }),
+    onCommit(mutation, _pickup, proceed) {
+      if (!mutation.receipt.fingerprint.includes('"purchase"') || !mutation.receipt.changed) return proceed()
+      if (++purchaseAttempts === 1) throw new Error('before commit')
+      proceed()
+      throw new Error('ack lost after commit')
+    },
+  })
+  const village = h.world.createRoom('village')
+  const owner = h.join(village)
+  positionAtGuide(h, owner, village)
+  const before = h.inventory(owner, village)
+  const request = h.request(owner, 1, potionOrder, { room: village })
+  h.advance()
+  expect(h.result(owner).code).toBe('BUSY')
+  expect(h.inventory(owner, village)).toEqual(before)
+  const drop = h.deliver(owner, currency(17), {}, village)
+  replay(h, owner, 'purchase', request, village)
+  h.request(owner, 2, { lootId: drop.lootId }, { room: village })
+  h.advance()
+  expect(owner.lootResult.mock.calls.slice(-2).map(([{ code }]) => code)).toEqual(['CONFIRMED', 'STALE_VERSION'])
+  replay(h, owner, 'purchase', request, village)
+  expect(h.result(owner).code).toBe('CONFIRMED')
+  expect(h.inventory(owner, village)).toMatchObject({ currency: 80, characterVersion: 1 })
+  expect(h.inventory(owner, village).bag[0].quantity).toBe(6)
+})
+
+test('Village purchase requires a live character at the shop without an active transfer', () => {
+  const h = harness({ initialInventory: (inventory) => ({ ...inventory, currency: 100 }) })
+  const village = h.world.createRoom('village')
+  const owner = h.join(village)
+  const before = h.inventory(owner, village)
+  h.request(owner, 1, potionOrder, { room: village })
+  h.advance()
+  expect(h.result(owner).code).toBe('TOO_FAR')
+  positionAtGuide(h, owner, village)
+  h.vitals(owner, { hp: 0 }, village)
+  h.request(owner, 2, potionOrder, { room: village })
+  h.advance()
+  expect(h.result(owner).code).toBe('UNAVAILABLE')
+  expect(h.inventory(owner, village)).toEqual(before)
+
+  const traveler = h.join(village)
+  h.portal(traveler, village, h.room)
+  h.advance()
+  expect(traveler.offers).toHaveLength(1)
+  h.request(traveler, 1, potionOrder, { room: village })
+  h.advance()
+  expect(h.result(traveler).code).toBe('UNAVAILABLE')
+  const field = h.accept(traveler, h.room)
+  h.request(field, 2, potionOrder)
+  h.advance()
+  expect(h.result(field).code).toBe('UNAVAILABLE')
+  expect(h.inventory(field)).toMatchObject({ currency: 100, characterVersion: 0 })
+})
 
 function replay(h, owner, kind, payload, instance = h.room) {
   const { connectionEpoch, mapEpoch } = owner.session

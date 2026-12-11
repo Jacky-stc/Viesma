@@ -319,6 +319,6 @@ Config 分為 `physics`、`combat`、`progression`、`monsters`、`party`、`rew
 ### 10.1 Village 藥水商店
 
 - M5.6 在既有 Village Guide（`npc_guide`）提供獨立的商店面板入口。沿用鍵盤／觸控互動及角色腳底中心距 NPC ≤96 world units 的規則。面板標示藥水、單價、數量、總價與購買結果，離開範圍、倒地、換圖或重生時關閉。
-- 只供應既有的 HP Potion 和 MP Potion，使用版控 game-data 定義每種藥水的固定正整數單價。M5.6 依貨幣掉落收入與先期 playtest 設定單價，納入 `balanceVersion`。商品目錄限這兩項，供應不限量。玩家出售、動態價格、交易及拍賣維持 MVP 範圍外。
+- 只供應既有的 HP Potion 和 MP Potion，使用版控 game-data 定義每種藥水的固定正整數單價。`mvp-4` 的 HP Potion（恢復 50 HP）每瓶 20 金幣，MP Potion（恢復 30 MP）每瓶 30 金幣。以 Lv. 1 怪物每隻 3–5 金幣估算，分別相當於約 4–7 次與 6–10 次擊殺的拾取收入。商品目錄限這兩項，供應不限量。玩家出售、動態價格、交易及拍賣維持 MVP 範圍外。
 - Server 依商品目錄計價，驗證本人身分、當前連線與版本、Village 店點與互動距離、角色存活且可互動、有效品項、正整數數量、總價安全整數、餘額與第 8 節的堆疊／容量。依 slot 順序填滿既有相容 stacks，再使用空格。扣款與完整數量入包一次提交，任一條件失敗時保留原餘額與背包。
 - 同一購買請求重送只生效一次，成功由伺服器確認。已提交購買在換圖及同 session 重連後保留，M7 接上跨登出／重啟的 durable recovery。 [購買交易契約](ARCHITECTURE.md#82-一致性與各-transaction)

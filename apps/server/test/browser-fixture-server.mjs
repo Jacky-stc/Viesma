@@ -131,6 +131,10 @@ export async function startBrowserFixtureServer({
       : movementScenario
         ? movementSmokeData(data).tiledMaps
         : data.tiledMaps
+  const fixtureMaps =
+    soloLoopScenario && groundLootScenario
+      ? tiledMaps.map((map) => ({ ...map, portals: original.tiledMaps.find(({ id }) => id === map.id).portals }))
+      : tiledMaps
   let latestTick = 0
   let backlogEpisodes = 0
   const backlogSamples = []
@@ -150,7 +154,7 @@ export async function startBrowserFixtureServer({
           monster.id === 'slime' ? { ...monster, baseHp: fireBurstLoad === 'sustained' ? 500_000 : 1400 } : monster
         )
       : data.monsters
-  const world = createWorldCoordinator({ ...data, tiledMaps, monsters }, version.mapContentHash, {
+  const world = createWorldCoordinator({ ...data, tiledMaps: fixtureMaps, monsters }, version.mapContentHash, {
     clock,
     nextId: randomUUID,
     ...((groundLootScenario || soloLoopScenario) && { nowUtcMilliseconds: () => lootUtc }),
@@ -389,6 +393,15 @@ export async function startBrowserFixtureServer({
     setLootVitals(seat, vitals) {
       const { connection, instance } = groundContext(seat)
       stagedBodies.set(connection, { instance, update: (body) => ({ ...body, vitals: { ...body.vitals, ...vitals } }) })
+    },
+    placeAtGuide(seat, offsetX = 0) {
+      const { connection, instance } = groundContext(seat)
+      const guide = original.guide
+      if (instance.map.id !== guide.mapId) throw new Error('Missing Village Guide')
+      stagedBodies.set(connection, {
+        instance,
+        update: (body) => placePlayerAtSpawn(body, { ...body.position, x: guide.npc.position.x + offsetX }, 'right'),
+      })
     },
     placeAtLootFixturePortal(seat, portalId) {
       const { connection, instance } = groundContext(seat)

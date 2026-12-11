@@ -8,6 +8,7 @@ import { defaultCharacterPreview, type CharacterPreviewOptions } from '../render
 import { ApPanel } from './ap-panel'
 import { CharacterPreviewControls } from './character-preview-controls'
 import { InventoryPanel } from './inventory-panel'
+import { PotionShop } from './potion-shop'
 import { runPlayground, type PlaygroundMode, type PlaygroundPresentation } from './run-playground'
 import type { DebugDamage } from './scene'
 
@@ -42,6 +43,7 @@ function lootFeedback(kind: 'pickup' | 'consume', code: LootResultCode): string 
     INVALID_ITEM: '物品資料無效',
     BAG_FULL: '背包空間不足',
     SOURCE_CHANGED: '背包沒有對應的藥水，或來源已變更',
+    INSUFFICIENT_CURRENCY: '貨幣不足',
     CURRENCY_LIMIT: '已達金幣上限',
     STALE_BINDING: '連線已更新，請重新操作',
     STALE_VERSION: '角色資料已更新，請重新操作',
@@ -83,6 +85,9 @@ export function Playground() {
   const controlsReady = (interactive && presentation) || (online && multiplayer && !failed)
   const progression = online && !failed ? multiplayer?.progression : undefined
   const inventory = online && !failed ? multiplayer?.inventory : undefined
+  const [shopOpen, setShopOpen] = useState(false)
+  const onlineGuide = online ? multiplayer?.guide : undefined
+  const onlineGuideClose = useRef<HTMLButtonElement>(null)
   const guide = presentation?.guide
   const guideInteraction = presentation?.guideInteraction
 
@@ -143,6 +148,11 @@ export function Playground() {
   }, [active, mode, showCharacterPreview])
 
   useEffect(() => {
+    if (onlineGuide) onlineGuideClose.current?.focus({ preventScroll: true })
+    else setShopOpen(false)
+  }, [onlineGuide])
+
+  useEffect(() => {
     const panel = inventoryRef.current
     if (panel?.open && !panel.contains(document.activeElement)) {
       inventoryCloseRef.current?.focus({ preventScroll: true })
@@ -196,6 +206,7 @@ export function Playground() {
           <h1>Viesma</h1>
           <p aria-label="目前地圖">{(online ? multiplayer?.mapName : presentation?.mapName) ?? 'Beginner 平台測試場'}</p>
           {online && <p>開發用匿名身分 · 進度僅暫存於伺服器記憶體</p>}
+          {online && multiplayer?.canInteractWithGuide && !onlineGuide && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
           {interactive && presentation?.nearPortal && <p>按 ↑／W 或點觸控 ↑ 進入傳送門</p>}
           {interactive && presentation?.canInteractWithGuide && !guideInteraction && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
         </div>
@@ -246,6 +257,56 @@ export function Playground() {
             }}
           />
         )}
+        {onlineGuide && multiplayer && (
+          <section
+            className={shopOpen ? 'playground-guide playground-shop' : 'playground-guide'}
+            role="dialog"
+            aria-labelledby="online-guide-title"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' || (!shopOpen && event.code === 'KeyE' && !event.repeat)) {
+                event.preventDefault()
+                multiplayer.closeGuide()
+              }
+            }}
+          >
+            <header>
+              <h2 id="online-guide-title">{shopOpen ? '藥水商店' : onlineGuide.title}</h2>
+              {inventory && (
+                <button
+                  type="button"
+                  onClick={() => setShopOpen(!shopOpen)}
+                >
+                  {shopOpen ? '返回對話' : '藥水商店'}
+                </button>
+              )}
+              <button
+                type="button"
+                ref={onlineGuideClose}
+                onClick={multiplayer.closeGuide}
+              >
+                關閉
+              </button>
+            </header>
+            {shopOpen && inventory ? (
+              <PotionShop
+                currency={inventory.currency}
+                items={multiplayer.items}
+                status={multiplayer.purchaseStatus}
+                purchase={multiplayer.purchase}
+                unavailable={!multiplayer.canInteractWithGuide}
+              />
+            ) : (
+              <ul
+                aria-label="Guide 教學"
+                tabIndex={0}
+              >
+                {onlineGuide.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         {guide && guideInteraction && (
           <section
             className="playground-guide"
@@ -295,19 +356,16 @@ export function Playground() {
                 ))}
               </div>
               <div className="playground-actions">
-                {touchControls
-                  .slice(3)
-                  .filter(({ control }) => !online || control !== 'interact')
-                  .map(({ control, label, text }) => (
-                    <button
-                      key={control}
-                      type="button"
-                      data-input-control={control}
-                      aria-label={label}
-                    >
-                      {text}
-                    </button>
-                  ))}
+                {touchControls.slice(3).map(({ control, label, text }) => (
+                  <button
+                    key={control}
+                    type="button"
+                    data-input-control={control}
+                    aria-label={label}
+                  >
+                    {text}
+                  </button>
+                ))}
                 {progression && (
                   <button
                     type="button"

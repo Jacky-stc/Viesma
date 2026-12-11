@@ -652,10 +652,17 @@ export function createSharedMonsterView(assets: AtlasScope) {
   }
 }
 
-export function createMapSpriteView(map: NormalizedMap, assets: AtlasScope, body: BodySize, guide?: MapPoint) {
+export function createMapSpriteView(
+  map: NormalizedMap,
+  assets: AtlasScope,
+  body: BodySize,
+  guide: MapPoint | undefined,
+  showLocalPreview: boolean
+) {
   const root = new Container()
   const sprites: { readonly id: string; readonly sprite: Sprite }[] = []
-  const previewMonsters = import.meta.env.DEV ? new Map<string, Pick<MonsterVisualFrame, 'position' | 'state'>>() : undefined
+  const previewMonsters =
+    import.meta.env.DEV && showLocalPreview ? new Map<string, Pick<MonsterVisualFrame, 'position' | 'state'>>() : undefined
 
   function add(id: string, x: number, y: number) {
     assets.prepare(id)
@@ -665,7 +672,9 @@ export function createMapSpriteView(map: NormalizedMap, assets: AtlasScope, body
     sprites.push({ id, sprite })
   }
 
-  if (map.id === 'village') {
+  if (guide) add(visualIds.guide, guide.position.x, guide.position.y)
+
+  if (showLocalPreview && map.id === 'village') {
     const spawn = map.spawns.find(({ id }) => id === 'spawn_respawn')
     if (spawn) {
       const x = spawn.position.x + body.width / 2
@@ -673,16 +682,17 @@ export function createMapSpriteView(map: NormalizedMap, assets: AtlasScope, body
       add(visualIds.trailTile, x + 58, y + 4)
     }
   }
-  if (guide) add(visualIds.guide, guide.position.x, guide.position.y)
-  for (const [archetypeId, id] of Object.entries(visualIds.monsters)) {
-    const spawn = map.monsterSpawns.find(({ monsterArchetypeId }) => monsterArchetypeId === archetypeId)
-    if (spawn) {
-      add(id, spawn.position.x, spawn.position.y)
-      previewMonsters?.set(spawn.id, { position: spawn.position, state: 'patrol' })
+  if (showLocalPreview) {
+    for (const [archetypeId, id] of Object.entries(visualIds.monsters)) {
+      const spawn = map.monsterSpawns.find(({ monsterArchetypeId }) => monsterArchetypeId === archetypeId)
+      if (spawn) {
+        add(id, spawn.position.x, spawn.position.y)
+        previewMonsters?.set(spawn.id, { position: spawn.position, state: 'patrol' })
+      }
     }
+    const loot = map.lootFallbacks[0]
+    if (loot) add(visualIds.loot, loot.position.x, loot.position.y)
   }
-  const loot = map.lootFallbacks[0]
-  if (loot) add(visualIds.loot, loot.position.x, loot.position.y)
 
   return {
     root,
