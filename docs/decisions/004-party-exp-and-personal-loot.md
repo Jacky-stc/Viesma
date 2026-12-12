@@ -3,6 +3,7 @@
 - 狀態：Accepted，Task 0 架構基線；平衡參數待實測。
 - 日期：2026-11-23。
 - 適用範圍：competing groups、eligibility、rounding、loot ownership 與 idempotency。
+- 組隊首發前提由 [ADR-008](008-solo-first-mvp.md) 取代，以下規則適用於選配組隊及其非組隊分支。
 
 ## 背景
 

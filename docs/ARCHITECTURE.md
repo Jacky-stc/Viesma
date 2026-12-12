@@ -1,13 +1,13 @@
 # 系統架構與實作契約
 
-架構以 Task 0（2026-11-23）為基線，於 2026-11-25 補充商店交易與 PostgreSQL 契約檢查。規則見 [GAME_DESIGN](GAME_DESIGN.md)，產品驗收見 [PRD](PRD.md)，實作進度見 [ROADMAP](ROADMAP.md)，取捨見 [ADRs](decisions/001-pixijs-over-phaser.md)。
+架構以 Task 0（2026-11-23）為基線，於 2026-11-25 補充商店交易與 PostgreSQL 契約檢查。核心路徑使用既有非組隊貢獻／結算。PartyService、組隊協定、領隊優先路由與私人 roster 屬選配擴充，以下保留其技術契約。 [遊戲規則](GAME_DESIGN.md) · [產品驗收](PRD.md) · [實作進度](ROADMAP.md) · [範圍決策](decisions/008-solo-first-mvp.md)
 
 ## 1. 架構總覽
 
 ```mermaid
 flowchart TB
   subgraph Browser
-    React[React UI：account / HUD / inventory / party]
+    React[React UI：account / HUD / inventory]
     Input[Keyboard / Pointer Input]
     Predictor[Pure TS local movement prediction]
     View[PixiJS v8 renderer / camera / interpolation]
@@ -25,13 +25,13 @@ flowchart TB
     Rooms[Colyseus MapRooms / public state projection]
     World[WorldCoordinator / fixed scheduler / routing]
     Sim[Pure TS map simulation / physics / AI / combat]
-    Party[Global PartyService / membership tokens]
+    Party[選配擴充：Global PartyService / membership tokens]
     Commands[CharacterCoordinator / reward worker]
     Repo[Repository ports / Drizzle adapter]
     HTTP --> Commands
     Rooms --> World
     World --> Sim
-    World <--> Party
+    World -.-> Party
     Sim -->|immutable death intent| Commands
     Commands -->|commit result at tick boundary| World
     Commands --> Repo
@@ -64,7 +64,7 @@ Repository ports 定義在 application／domain boundary，memory 與 PostgreSQL
 | Player movement／collision／HP／MP        | MapSimulation；session active 期間由所在 room 持有                                                                          | 同 physics 做本機 movement prediction，接受 correction |
 | Monster AI／HP／spawn／death              | MapSimulation 單一 writer；room-local，不持久化                                                                             | 插值顯示，不執行權威 AI                                |
 | Combat validation／damage contribution    | Server combat step；encounter-local ledger                                                                                  | 送 attack input，播放已確認結果                        |
-| Party membership／leader／invite          | Process-global PartyService，獨立於 map                                                                                     | UI／command；map transition 不重建 party               |
+| Party membership／leader／invite（選配擴充） | Process-global PartyService，獨立於 map                                                                                     | UI／command；map transition 不重建 party               |
 | Eligibility／group pool／EXP／loot roll   | Server reward snapshot＋pure policy＋reward worker                                                                          | 只顯示 owner 的結果                                    |
 | Level／AP／base attributes／currency      | CharacterCoordinator 按角色序列化寫入，MVP-B commit 後的 PostgreSQL 為 durable truth | 用 private snapshot 顯示，送意圖                       |
 | Bag／equipment／pickup／consume／purchase | CharacterCoordinator＋InventoryRepository transaction                                                                       | 不能樂觀修改已確認 inventory 或餘額                    |
@@ -83,7 +83,7 @@ Server 以單一 fixed scheduler 每 1/30 秒推進所有 rooms，rooms 按 stab
 
 每個 world tick 順序：
 
-1. 套用已提交的 command results、session／transfer 狀態；PartyService 處理先前收到的 membership commands。
+1. 套用已提交的 command results、session／transfer 狀態。選配擴充的 PartyService 在此階段處理先前收到的 membership commands。
 2. 各 map consume 有效 input，進行 player physics／action windup。
 3. Monster target selection／movement／action windup。
 4. Player active attacks 按 `(acceptedTick, characterId, inputSeq)` 更新 HP 並記錄 EffectiveDamage。首次 HP=0 同步建立 death claim 與 reward snapshot，立即停止該怪物戰鬥。
@@ -157,7 +157,7 @@ Client 以同樣30Hz跑 local physics，render 以 `requestAnimationFrame` 自�
 | `EquipItem`／`UnequipItem`                | 角色指令 envelope 與 `itemInstanceId/slot`                                                                                       | version stale 回傳最新 snapshot，不能套用 client bag                                     |
 | `ConsumeItem`                            | 角色指令 envelope 與 `bagSlot, itemDefinitionId`                                                                                 | 驗證來源 stack、生命、數值、冷卻與角色版本                                                 |
 | `PurchaseItem`（M5.6）                    | `protocolVersion, requestId, requestEpoch?, connectionEpoch, mapEpoch, npcId, itemDefinitionId, quantity, expectedCharacterVersion` | 以 socket 與 session 辨識本人，依權威位置及店點驗證互動，查 server 商品目錄計價          |
-| `PartyCommand`                            | `requestId, type, targetId/inviteId, expectedPartyRevision`                                                                        | PartyService 序列處理；不信任 client roster                                              |
+| `PartyCommand`（選配擴充）                  | `requestId, type, targetId/inviteId, expectedPartyRevision`                                                                        | PartyService 序列處理；不信任 client roster                                              |
 
 入房先驗證版本與連線資格。M3.4 的 `InteractPortal` 使用表列的三個欄位，由已驗證的實際 socket 綁定角色及連線世代。每綁定使用單調遞增的安全整數 `requestId`，同時最多一個待處理請求。後續經濟與隊伍 mutation envelope 帶 `protocolVersion` 和 `connectionEpoch`，並驗證 schema、大小、數值與速率。
 
@@ -178,7 +178,7 @@ Input seq 在 connection epoch 內單調遞增。Server 拒絕舊 epoch、已見
 - **M5.3（protocol 6）**。`OwnerInventory` 沿用同一綁定與 characterVersion，傳送本人全量 bag、equipment、currency，可附裝備操作結案。裝備指令包含來源物品身分與預期版本。AP 與裝備重送以原請求 epoch 和 requestId 識別，傳送時須附目前連線和地圖 epoch。
 - **M5.4（protocol 7）**。`OwnerGroundLoot` 與 `OwnerLootCommandResult` 僅經目前角色綁定的 socket 傳送，另帶 delivery instance ID。匿名 play session 由伺服器的角色路由和目前房間座席辨識。每個 owner／instance 的 `privateRevision` 單調增加，delta 附 `baseRevision`；客戶端以完整 snapshot 起始，跳號時要求全量，遞送交錯時以已接受的 revision 為準。Pickup／consume 共用 AP／裝備的收據範圍。
 - **M5.5**。`OwnerProgression` 可附一次性的 `reward` 摘要，帶 process 內遞增序號、實際入帳 EXP、升級數和地面掉落筆數。客戶端先比對目前的角色及 epoch，再依序號去重。重連以全量快照恢復，快照不重播摘要。地面內容仍由 `OwnerGroundLoot` 傳送。
-- **Party-only messages**：PartyService 對所有 connected members 發送 revisioned full snapshot，包含同／跨 map 的 member 摘要。不同 party 收不到 invite／roster 私有資料。
+- **Party-only messages（選配擴充）**：PartyService 對所有 connected members 發送 revisioned full snapshot，包含同／跨 map 的 member 摘要。不同 party 收不到 invite／roster 私有資料。
 
 Personal loot／inventory **不放 public room Schema**；預設用 server 指定 client 的 reliable messages，靠完整 private snapshot 修復斷線，而不是只在畫面過濾。將來若用 StateView 也須有 payload isolation tests；不是目前必需依賴。
 
@@ -245,15 +245,15 @@ M4.3 將 first-hit lock、角色累計傷害、最近傷害 tick 與已使用的
 
 M4.4 同一固定 tick 驗證 receipt 的 deathId、monsterId、generation 與 encounterId。確認 tick C 進入 Dead，C + 30 進入 RespawnWait，C + 330 於原 spawn 以新 monsterId、遞增 generation 與新 encounterId 進入 Spawning，下一 tick 進入 Patrol。前一世代接受的 swing 不會命中新世代。房間銷毀只釋放對 receipt 的保留，原工作仍由 world worker 完成。
 
-每個 WorldCoordinator 使用一個跨房間的 CharacterCoordinator 管理匿名角色的記憶體進度、背包、裝備、purse 與收據。WorldCoordinator 驗證 socket／map 綁定與即時角色互動狀態。固定 tick 依序接受 reward completion、處理交接、執行玩家 mutation、步進戰鬥。Reward worker 保留凍結的單人授予目標到 completion。記憶體比較版本後，在同一同步執行回合提交角色狀態與收據。回覆重送時保留原結案及其版本，快照取當前角色版本。跨 epoch 的請求只可查回已存在的收據。M5.5 的原子提交見下節。
+每個 WorldCoordinator 使用一個跨房間的 CharacterCoordinator 管理匿名角色的記憶體進度、背包、裝備、purse 與收據。WorldCoordinator 驗證 socket／map 綁定與即時角色互動狀態。固定 tick 依序接受 reward completion、處理交接、執行玩家 mutation、步進戰鬥。Reward worker 保留該 death 凍結的非組隊受領者集合到 completion。記憶體比較版本後，在同一同步執行回合提交角色狀態與收據。回覆重送時保留原結案及其版本，快照取當前角色版本。跨 epoch 的請求只可查回已存在的收據。M5.5 的原子提交見下節。
 
 M5.2 的 server-only 記憶體 adapter 接受凍結的 `EncounterRewardIntent`，以死亡地圖與 spawn ID 從同版本的已驗證資料取得怪物階級及掉落表。每個 owner／entry 的 roll 以 server secret、deathId、ownerCharacterId、tableEntryId 和 stream counter 派生。Pending grant 保留物品定義 ID／數量或貨幣金額、balanceVersion、來源地圖／instance 與死亡座標。Death settlement 成功寫入記憶體時，以 UTC wall clock 設定原始到期時間，按 deathId 取得原 receipt。Grant ID 以 deathId、ownerCharacterId 和 tableEntryId 編碼。M5.4 負責最終安全座標、delivery instance、可見性及拾取。M5.5 將此結算契約接入現行 reward worker，並把到期時間錨定在 EXP 與 ground grants 的同一次原子提交。
 
-M6.4 的組隊政策與 M7 的持久結算依下列契約交付。
+M7 依既有 M5.5、M5.6 repository ports 與交易語意交付。M5.5 對每次死亡可接收多名非組隊受領者，含合格的零 EXP 或封頂角色的個人掉落資格。持久化依下列契約。
 
 1. Combat applyHit 檢查 monster lifecycle／attackId，寫入 EffectiveDamage 與 first-hit group lock。
 2. 首個 HP≤0 transition 設 `RewardPending`，以 `(mapInstanceId, spawnId, monsterId, encounterId)` 編碼唯一的 `deathId`（mapInstanceId 已含 nodeBootId，monsterId 識別 generation），凍結 death-time eligibility／group damage／balanceVersion。
-3. Pure reward policy 按 GAME_DESIGN 先分一份 B，再套 party bonus；loot 使用 server-secret deterministic RNG，產生不可變 RewardIntent。
+3. 現行非組隊 policy 依 GAME_DESIGN 的比例、餘數與資格規則分一份 B。各合格受領者依 server-secret deterministic RNG 獨立抽個人掉落，重試重用凍結結果。選配擴充從同一 death snapshot 接入 party bonus 與組隊資格。
 4. Reward worker 透過 CharacterCoordinator 按 characterId 取得所有 recipient 的 mutation locks；用 **同一 DB transaction** 插入 death record、各 recipient grant、level／EXP／AP 更新、所有 personal ground-loot rolls。
 5. 重複 deathId：讀取原 receipt／rolled data，不重新分配、不再加 EXP。Unique `(deathId, characterId)` 提供第二道保護；只插入新 grant 的 recipients 才能加進度。
 6. Commit 成功後，在下一個 tick boundary apply versioned progression results，再送 owner `RewardConfirmed`／loot snapshot，monster 才進 Dead／respawn timer。Level-up 只 clamp HP／MP，不復活。
@@ -266,7 +266,7 @@ DB 暫不可用時 bounded retry 同一 intent，保留結算中狀態，economy
 
 ## 8. Persistence model 與 transaction boundaries
 
-M5.3 後的 [PostgreSQL 契約 spike](ROADMAP.md#postgresql-契約-spikem53-後) 使用可拋棄的真資料庫試驗既有 InventoryRepository 及 transaction 語意。正式 schema、Drizzle migrations 與 adapters 自 M7.1 交付。M7.1 依賴 M6.4 定義的 frozen death snapshot、多人 grants／receipts 及 personal ground grants，以便驗證正式資料約束與 parity。
+M5.3 後的 PostgreSQL 契約 spike 使用可拋棄的真資料庫試驗既有 InventoryRepository 及 transaction 語意。正式 schema、Drizzle migrations 與 adapters 自 M7.1 交付，以 M5.5 凍結的 death snapshot、多受領者 grants／receipts 和 personal ground grants，以及 M5.6 的版本化購買 mutation／receipt 建立資料約束與 memory／PG parity。 [PostgreSQL 契約 spike](ROADMAP.md#postgresql-契約-spikem53-後) · [M5 驗證](evidence/M5.md)
 
 M5.3 的 InventoryRepository 先讀同角色的 receipt key 與 canonical payload fingerprint，再比對預期版本，最後提交角色變更與結案。成功變更使版本加一。無變更的成功或業務拒絕保留版本。收據帶原結果版本，回覆中的全量快照使用當前版本。記憶體 adapter 同步提交，因此 tick 可直接投影結果。PG spike 須驗證同一契約改為非同步 transaction 後，如何按角色排隊、處理 COMMIT 結果不明，並將已提交版本交回固定 tick 投影。
 
@@ -278,7 +278,7 @@ M5.4 在 world tick 的路由交接與角色命令階段處理消耗品。Admiss
 
 地面紀錄使用 M5.2 原始來源與 payload，expiry 由成功 reward commit 的 UTC 時間加 120 秒。記憶體中的 delivery instance 平時跟隨原始房間。當原房間已釋放，角色成功轉入相同地圖時可將未過期紀錄綁到新的 instance，保留落點與 expiry。程序重啟後的重建與 rebind 屬 M7。
 
-M5.5 保留接受死亡當下的角色 identity 與資格，預備單人 EXP、個人 roll 與安全地板落點。CharacterCoordinator 按角色 ID 從最新 aggregate 準備進度，與 AP、裝備、拾取及藥水扣量共用同步的記憶體 mutation 邊界。全部驗證後，EXP／level／AP、角色版本、備妥的地面索引與 death receipt 在同一回合發布。所有 grants 使用同一次成功提交的 UTC 時間加 120 秒。相同意圖重用原 receipt，衝突的 deathId 拒絕。
+M5.5 保留接受死亡當下的角色 identity 與資格，為全部合格非組隊受領者預備 EXP、個人 roll 與安全地板落點。CharacterCoordinator 按角色 ID 從最新 aggregate 準備進度，與 AP、裝備、拾取及藥水扣量共用同步的記憶體 mutation 邊界。全部驗證後，EXP／level／AP、角色版本、備妥的地面索引與 death receipt 在同一回合發布。所有 grants 使用同一次成功提交的 UTC 時間加 120 秒。相同意圖重用原 receipt，衝突的 deathId 拒絕。
 
 固定 tick 接受與 deathId／monsterId／generation／encounterId 相符的 receipt，從最新角色版本重算數值且只 clamp HP／MP，對來源 instance 已消失的同圖 owner 執行 rebind，再透過目前綁定的 `OwnerProgression` 發送一次性的 EXP、升級及掉落筆數。既有私人掉落 snapshot／delta 依 `privateRevision` 提供內容，重連依當前 aggregate 與地面快照恢復。通知失敗仍可確認怪物死亡。角色 session 關閉後，已接受的工作持有原角色到結算完成，之後依原記憶體角色釋放契約處理。
 
@@ -331,6 +331,10 @@ Persistent aggregate 寫入都經 CharacterCoordinator；不得另設每5秒把�
 - Loot pickup 與 expire 同鎖一列，先成功者決定 PICKED／EXPIRED；即使 client 重送、重連或 expiry worker 與 pickup 同時執行，也不能雙重處理。
 - 每個 grant／mutation 帶 correlation IDs；不宣稱 exactly-once message delivery，以 at-least-once retry＋idempotent commit 達到一次有效結果。
 
+### 8.4 選配組隊的持久化接合
+
+正式組隊使用 process 內 membership。M7 的 schema 以既有角色、經濟、death、grant、loot 與 receipt 為範圍。未來 M6.4 將組隊 policy 的結果接入相同凍結 intent、排序的多角色 locks、每 death 一筆原子交易與 owner-only delivery。M6.6 以真 PostgreSQL 檢查混合組隊／非組隊 grants、相同 death 重送、衝突 intent、整批 rollback、COMMIT 確認遺失及重啟後回原收據。Membership 或 roster 在重啟後依既有設計失效，commit 過的 grants 與尚有效的個人掉落繼續依 §8.3 恢復。 [組隊整合驗收](ROADMAP.md#m66--選配組隊整合驗收)
+
 ## 9. Authentication 與 session lifecycle
 
 初始採本地 username＋password，handle 為 lowercase ASCII 3–24 characters（letters／digits／underscore），password 12–128 Unicode characters，使用維護中的 Argon2id implementation，參數由 M7.2 在部署硬體測量。不得自己設計 crypto。Character display name NFKC normalize、2–12 Unicode code points、限制 letters／numbers／underscore，normalized lowercase key 唯一；server 做同一套檢查。
@@ -341,13 +345,15 @@ HTTP session 使用256-bit random opaque token，DB 僅存 hash；same-origin Se
 
 Lifecycle：`AUTHENTICATED → CHARACTER_SELECTED → JOINING → ACTIVE → RECONNECTING → ACTIVE/CLOSED`。每 account 最多一個 active play lease；同帳號另一 tab／裝置選角時回 `SESSION_IN_USE`，不自動踢舊連線。重連使用同 lease＋重新驗證 session 的 reconnect token，並輪替 connectionEpoch；舊 socket／buffered commands 失效。
 
-Grace window 30秒，body 與 seat 保留，輸入 neutral、仍可被 monster 選為 target 並受傷，不能新取得 reward eligibility。斷線中死亡且 timer 完成時保留來源 room 的 Death body／respawn-ready flag；重連成功後再做 Village handoff，避免 reconnect token 指向已移走的 body。成功 reconnect 發 full public／private／party snapshots、清 prediction history；token 僅存在 memory／sessionStorage，重連後更新。Grace 過期則移除 body、PartyService 依規則移除 member、完成 pending mutations 後 release lease。新 play session 回 Village，不能使用舊 map／connection epoch。Process restart invalidate 舊 boot lease 與 reconnect tokens，但保留 auth session；需要 fresh join ticket。
+Grace window 30秒，body 與 seat 保留，輸入 neutral、仍可被 monster 選為 target 並受傷，不能新取得 reward eligibility。斷線中死亡且 timer 完成時保留來源 room 的 Death body／respawn-ready flag；重連成功後再做 Village handoff，避免 reconnect token 指向已移走的 body。成功 reconnect 發 full public／owner-only private snapshots、清 prediction history；token 僅存在 memory／sessionStorage，重連後更新。Grace 過期則移除 body，完成 pending mutations 後 release lease。新 play session 回 Village，不能使用舊 map／connection epoch。Process restart invalidate 舊 boot lease 與 reconnect tokens，但保留 auth session；需要 fresh join ticket。
+
+選配擴充在同一重連邊界額外送出具 revision 的私人 roster snapshot。Grace 過期時 PartyService 依原設計移除 member 並執行領隊接替或解散，重啟清除 runtime roster。
 
 HTTP session revoke／expiry 會結束其 play lease；pending accepted economy commands依 receipt 完成，不因撤銷回滾已提交內容。跨 room transfer 不是新 play session，沿用同 sessionEpoch、增加 mapEpoch，且只有一份 CharacterActor。
 
 ## 10. Mobile 與 rendering
 
-React 管 account／inventory／party／AP／dialogue／shop／HUD；Pixi 管 world、camera、sprite animation、damage numbers 與 ground loot。React 不每 tick setState 全世界；透過 selective subscriptions 更新 HUD，render adapter 從 snapshot／view model 讀取。
+React 管 account／inventory／AP／dialogue／shop／HUD 與選配擴充的 party UI；Pixi 管 world、camera、sprite animation、damage numbers 與 ground loot。React 不每 tick setState 全世界；透過 selective subscriptions 更新 HUD，render adapter 從 snapshot／view model 讀取。
 
 Camera follow local visual transform，clamp 至 map bounds；tile chunks／sprite viewport culling、atlas batching、effect pool 降低 GC。Logical view 參考1280×720，依可見區採 scale／letterbox；低寬度時 UI panels reflow。DPR cap2、WebGL baseline，WebGPU 可選但不要求。Simulation world 不跟著 canvas resize 改變。
 

@@ -3,6 +3,7 @@
 - 狀態：Accepted，Task 0 架構基線；容量待 benchmark。
 - 日期：2026-11-23。
 - 適用範圍：server process、rooms、PartyService、admission、deployment 與 operations。
+- 首發 PartyService 要求由 [ADR-008](008-solo-first-mvp.md) 取代。
 
 ## 背景
 

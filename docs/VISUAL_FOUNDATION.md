@@ -1,5 +1,11 @@
 # Visual Foundation
 
+## 正式版 Gameplay Polish
+
+Gameplay Polish 承接可重用的 VF 預覽、素材、校正與證據。GP.4–GP.6 以既有權威 combat／progression 事件驗收正式視聽回饋。GP.7 使用目前正式版的 V1 Paper Doll 方向與動畫契約。GP.8 從代表圖驗收地形和背景，再套用至七圖。V2 預覽的既有交付與待驗收狀態維持獨立，恢復 V2 開發須另行授權。
+
+下文的任務狀態與 29／46 為各次 VF 交付當時紀錄。正式版進度、所需檢查及候選版驗收時點以路線圖為準。 [Gameplay Polish](ROADMAP.md#gameplay-polish9-tasks) · [V1 畫布與掛載契約](PAPER_DOLL_ANIMATION_CONTRACT.md) · [素材與授權](ASSETS.md)
+
 ## VF.0 方向
 
 Forest Entrance 採原創暖橘手繪奇幻森林。由逆光天空、霧中的廢墟、遠林、近林及較深的前景形成層次，讓角色、平台邊線及出入口在樹影中仍易辨識。六張交件以原始 PNG 保存在 `art/source/environments/forest-entrance/`。L4 是地形／裝飾圖塊來源。 [素材來源](../content/assets/provenance/forest-entrance.md) · [實際素材稽核](evidence/VF1.md)

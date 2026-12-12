@@ -1,12 +1,21 @@
 # 開發路線圖
 
-規格基線為 Task 0（2026-11-23）。正式任務由 45 項增為 46 項，新增 M5.6。目前 `DONE` 29 項（29／46，63.04%）、`NOT_STARTED` 16 項、`LOCAL_VERIFIED` 1 項、`IN_PROGRESS`／`BLOCKED` 各 0 項。進度以 `DONE` 除以正式任務總數計算，排除本次文件整理與五項風險檢查。 [協作規則](../AGENTS.md) · [驗證證據索引](evidence/README.md)
+規格基線為 Task 0（2026-11-23）。2026-12-12 修訂為以個人遊玩為主的共享世界 MVP。每條工作線以 `DONE` 除以該線的任務總數，M8.5 仍須逐項驗收才能確認發布就緒。 [協作規則](../AGENTS.md) · [驗證證據索引](evidence/README.md)
+
+| 工作線 | 分母 | `DONE` | 完成率 |
+| --- | --- | --- | --- |
+| 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 30 | 71.43% |
+| Gameplay Polish | GP.1–GP.9，共 9 | 0 | 0% |
+| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 30 | 58.82% |
+| 延後的選配組隊擴充 | M6.1–M6.4 與 M6.6，共 5 | 0 | 0% |
+
+上次紀錄為 29／46（63.04%）。本次新增的完成項只有 M5.6，分母變化來自延後組隊、加入 GP 與組隊擴充驗收。上表其餘任務均為 `NOT_STARTED`。Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。
 
 Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 Forest Entrance 專用的開發預覽、實驗圖層及原始素材稽核。VF.2 `LOCAL_VERIFIED`，保留為矩形地形與 L5 的比較基線。VF.2.1b `LOCAL_VERIFIED`，已取得使用者視覺驗收，地形修整延後。VF.3.1 `LOCAL_VERIFIED`，保留 Character Master 比較模式。VF.3.2a `LOCAL_VERIFIED`，使用者已確認 Base Body 比例，預設高度定為 80 world units。VF.3.2b `LOCAL_VERIFIED`，使用者已確認動畫契約。VF.3.3a `LOCAL_VERIFIED`，使用者已完成 Idle 呼吸動畫視覺驗收，預設播放速率為 0.5x。VF.3.3b `LOCAL_VERIFIED`，Paper Doll 診斷圖層視覺驗收通過。VF.3.4a.1 `LOCAL_VERIFIED`，Face 01 暫定校正與外觀連續性視覺驗收通過。VF.3.4a.2a `LOCAL_VERIFIED`，Back Hair 01 視覺驗收通過。VF.3.4a.2b `LOCAL_VERIFIED`，Front Hair 01 與整組外觀視覺驗收通過。VF.3.3c 為 `LOCAL_VERIFIED`，等待使用者視覺驗收。 [VF.3.3c 驗證](evidence/VF3.md#vf33c-appearance-switching) · [VF.3.4a.2b 驗證](evidence/VF3.md#vf34a2b-front-hair-01-integration--hair-set-calibration) · [VF.3.4a.2a 驗證](evidence/VF3.md#vf34a2a-back-hair-01-integration) · [VF.3.3b 驗證](evidence/VF3.md#vf33b-paper-doll-layer-renderer) · [VF.3.4a.1 驗證](evidence/VF3.md#vf34a1-face-01-校正與外觀連續性) · [VF.3.3a 驗證](evidence/VF3.md#vf33a-deterministic-idle-recovery) · [Visual Foundation](VISUAL_FOUNDATION.md) · [VF.1 驗證](evidence/VF1.md) · [VF.2 驗證](evidence/VF2.md) · [VF.2.1b 驗證](evidence/VF2.1.md) · [VF.3.1 驗證](evidence/VF3.md) · [VF.3.2a／b 驗證](evidence/VF3.md#vf32a-驗收及-vf32b-契約)
 
 VF.Staff.1 `LOCAL_VERIFIED`。已套用三幀人工校正並複驗施法後回持杖 Idle、長杖遮擋順序與左右朝向。Idle 和 F2 共用最新長杖掛載參數。 [實作與驗證](evidence/VF.Staff.1.md#idle-共用-f2-掛載)
 
-VF.Staff.5 `DONE`，Staff Cast／Fire Burst 開發序列完成。VF.Staff.5.1 的 140 人／7 房連續量測 600.079 秒，tick p95／p99 為 2.591／3.545 ms，零積欠、意外斷線或換圖失敗，完成 184 次換圖及 140 次受控重連。20 人密集 Fire Burst 達每秒 82.77 次命中，正式版 rAF p95／p99 16.80／17.10 ms，權威結算、效果去重與生命週期驗收均通過。 [M5.6 Village NPC 藥水商店](#m56--village-npc-藥水商店) 已完成本機驗證，狀態為 `LOCAL_VERIFIED`。 [量測與結案](evidence/VF.Staff.5.md#vfstaff5-結案--2026-12-09)
+VF.Staff.5 `DONE`，Staff Cast／Fire Burst 開發序列完成。VF.Staff.5.1 的 140 人／7 房連續量測 600.079 秒，tick p95／p99 為 2.591／3.545 ms，零積欠、意外斷線或換圖失敗，完成 184 次換圖及 140 次受控重連。20 人密集 Fire Burst 達每秒 82.77 次命中，正式版 rAF p95／p99 16.80／17.10 ms，權威結算、效果去重與生命週期驗收均通過。 [量測與結案](evidence/VF.Staff.5.md#vfstaff5-結案--2026-12-09)
 
 歷史喚醒長停頓的根因仍未知。`TD.Runtime.01` 獨立追蹤，MVP 功能開發可繼續，於 M8.5 發布就緒審查回查。 [技術債與調查觸發條件](evidence/VF.Staff.5.md#tdruntime01--intermittent-tick-wake-up-stall)
 
@@ -56,30 +65,38 @@ flowchart TD
   M5_3 & M1_4 & M4_4 --> M5_4["M5.4"]
   M5_1 & M5_4 & M4_3 --> M5_5["M5.5"]
   M5_5 & M2_5 --> M5_6["M5.6"]
-  M3_4 & M4_3 --> M6_1["M6.1"]
-  M6_1 & M3_3 & M1_4 --> M6_2["M6.2"]
-  M6_1 & M5_1 & M4_3 --> M6_3["M6.3"]
-  M6_2 & M6_3 & M5_5 --> M6_4["M6.4"]
-  M2_5 & M4_5 & M5_5 & M5_6 & M6_4 --> M6_5["M6.5"]
-  M6_4 & M0_3 --> M7_1["M7.1"]
+  M2_5 & M4_5 & M5_5 & M5_6 & VF_Staff_5["VF.Staff.5"] --> M6_5["M6.5"]
+  M6_5 & M5_5 & M5_6 & M0_3 --> M7_1["M7.1"]
   M7_1 & M0_3 --> M7_2["M7.2"]
   M7_2 & M3_4 & M5_3 --> M7_3["M7.3"]
-  M7_1 & M7_3 & M6_4 & M5_6 --> M7_4["M7.4"]
+  M7_1 & M7_3 & M5_5 & M5_6 --> M7_4["M7.4"]
   M7_4 & M7_3 & M3_2 --> M7_5["M7.5"]
   M7_5 & M6_5 --> M7_6["M7.6"]
-  M7_6 & M6_4 --> M8_1["M8.1"]
-  M7_6 & M2_4 & M6_2 --> M8_2["M8.2"]
+  M7_6 --> M8_1["M8.1"]
+  M8_1 --> GP_1["GP.1"] & GP_2["GP.2"] & GP_3["GP.3"] & GP_4["GP.4"] & GP_7["GP.7"] & GP_8["GP.8"]
+  GP_4 --> GP_5["GP.5"]
+  GP_2 & GP_5 --> GP_6["GP.6"]
+  GP_1 & GP_2 & GP_3 & GP_4 & GP_5 & GP_6 & GP_7 & GP_8 --> GP_9["GP.9"]
+  M7_6 & M2_4 & GP_9 --> M8_2["M8.2"]
   M8_1 & M8_2 --> M8_3["M8.3"]
   M8_3 & M7_6 & M0_3 --> M8_4["M8.4"]
-  M8_1 & M8_2 & M8_3 & M8_4 --> M8_5["M8.5"]
+  M8_1 & M8_2 & M8_3 & M8_4 & GP_9 --> M8_5["M8.5"]
+  subgraph PartyExpansion["選配組隊擴充"]
+    M3_4 & M4_3 & M8_5 --> M6_1["M6.1"]
+    M6_1 & M3_3 & M1_4 --> M6_2["M6.2"]
+    M6_1 & M5_1 & M4_3 --> M6_3["M6.3"]
+    M6_2 & M6_3 & M5_5 --> M6_4["M6.4"]
+    M6_4 & M8_5 --> M6_6["M6.6"]
+  end
 ```
 
 </details>
 
-關鍵鏈：M0 → movement／graybox → M3 → shared combat → progression／personal loot → deterministic party rewards → persistent transactions／sessions → fault、mobile、load 與 operations。每階段保留可操作 build，但不以 dev identity 或 memory save 取代正式登入／持久化。
+核心 MVP 是伺服器權威的原創 2D 共享世界 RPG。玩家可自行探索七張地圖，與同房玩家攻擊共享怪物，依現行非組隊貢獻規則結算 EXP 和個人掉落。普攻、Fire Burst、怪物硬直、等級／AP、背包／裝備、藥水購買與使用、死亡返村皆在同一遊玩循環。
 
-- **MVP-A = M6.5**：完整 playable gameplay loop，local single-runtime authority＋memory repositories，party 以多角色 harness 驗證。不是 production persistence 或 multiplayer release。
-- **MVP-B = M8.5**：MVP-A＋真帳號、PostgreSQL、20人共享房、跨裝置與故障驗證的 multiplayer release candidate。
+- **MVP-A = M6.5**。在本機執行權威伺服器與 memory repositories，以桌面、橫向觸控及多角色驗證遊玩循環。
+- **MVP-B = M8.5**。以真實帳號、角色建立／選擇、PostgreSQL 進度與經濟、20 人共享房、換圖／重連、桌面／橫向手機、Gameplay Polish 與部署／安全／穩定性驗收交付首發候選版。
+- 正式組隊留待選配擴充。兩個 MVP gate 都沿用共享世界與伺服器權威。完整驗收見 [PRD MVP-A](PRD.md#7-mvp-a-acceptance-criteria) · [PRD MVP-B](PRD.md#8-mvp-b-acceptance-criteria)。
 - 後續任務須經明確授權才開始。提交與推送依 [協作規則](../AGENTS.md) 辦理。
 
 ### 任務狀態與 CI
@@ -97,9 +114,15 @@ flowchart TD
 
 ### 修訂執行順序
 
-M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 M5.2 並行 → M5.2 → M5.3 → PostgreSQL 契約 spike → M5.4 → M5.5 → 容量 spike → 早期單人 playtest 與第二輪行動實機 smoke → M5.6 NPC 商店 → M6 → M7 → M8。
+1. M5.6 商店結案（`DONE`）。
+2. M6.5 本機個人遊玩循環驗收。
+3. M7.1–M7.6 帳號、角色管理、持久化與共享世界整合。
+4. M8.1 多人正確性與安全基線。
+5. GP.1–GP.9 Gameplay Polish，依圖展開個別任務並整合。
+6. M8.2–M8.5 使用含全部 GP 的同一候選版完成畫面、實機、容量、部署及發布驗收。M8.4 的部署準備可在 M7.6 與 M0.3 完成後先行，正式演練使用 M8.3 量得的設定。
+7. 獲授權後啟動選配組隊擴充 M6.1–M6.4，最後執行 M6.6。
 
-此順序安排交付與風險檢查，正式任務的技術依賴由圖與各任務定義。風險檢查結果收錄於 [證據索引](evidence/README.md)，保留 M6.5、M7、M8 的正式驗收。
+下一項工作為 M6.5 本機驗收，完成後第一個實作任務為 M7.1。五項早期風險檢查仍保留原執行時點與證據，正式任務前置條件以各任務及上圖為準。 [證據索引](evidence/README.md)
 
 ### 第一輪行動實機 smoke（M5.1 後）
 
@@ -108,7 +131,7 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 
 ### PostgreSQL 契約 spike（M5.3 後）
 
-- **結論**。`PROCEED_TO_M5.4`。真 PostgreSQL 18.7 已驗證角色鎖、滿包交換、同鍵收據與 COMMIT 恢復。非同步 tick 接合與文字相容性的 M7 待辦見 [PostgreSQL 契約 spike 證據](evidence/PG-CONTRACT-SPIKE.md)。此檢查不計入 46 項正式任務。
+- **結論**。`PROCEED_TO_M5.4`。真 PostgreSQL 18.7 已驗證角色鎖、滿包交換、同鍵收據與 COMMIT 恢復。非同步 tick 接合與文字相容性的 M7 待辦見 [PostgreSQL 契約 spike 證據](evidence/PG-CONTRACT-SPIKE.md)。此檢查不計入正式任務。
 - 限一個專注開發時段。使用可拋棄的真 PostgreSQL 與最小測試表，沿用 InventoryRepository 與角色 mutation 邊界，比對 memory／PG 選定操作的結果。以並行 equip、swap 或其他代表性 inventory mutations 施壓，M5.4 pickup 可稍後交付。
 - 以實際 transaction／獨立連線驗證 bag／equipment 原子更新、row lock、version check、unique constraints、同鍵重送／異 payload 拒絕、rollback，以及 COMMIT 結果不明時以 receipt 查回原結果。交付短報告，列出重現步驟、結果、限制與待修正契約。測試 adapter 與 schema 限於隔離環境。正式 schema／migration、runtime PG 接入、帳號／登入與 durable rewards 由 M7 交付。
 
@@ -124,7 +147,7 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 ### 單人 playtest（M5.5 後）
 
 - 安排 2–4 人各玩約 20–30 分鐘。觀察移動反應、戰鬥手感與傷害回饋、首殺／首次升級時間、EXP 節奏、首次取得裝備、inventory 與 AP 操作、藥水可得性、地圖探索、重複感與續玩動機。
-- 報告分列可觀察事件與主觀回饋，記錄樣本、時間與 build，供 M5.6 藥水定價及後續平衡參考。Classes、skill trees 與新戰鬥系統維持範圍外。完整 MVP-A gate 為 [M6.5](#m65--mvp-a-playable-loop-gate)。
+- 報告分列可觀察事件與主觀回饋，記錄樣本、時間與 build，供 M5.6 藥水定價及後續平衡參考。Classes、skill trees 與新戰鬥系統維持範圍外。本機 MVP-A 功能驗收見 [M6.5](#m65--mvp-a-playable-loop-gate)，完整遊玩與平衡評估見 [M8.3](#m83--loadcapacity-與-balance-tuning)。
 
 ### 第二輪行動實機 smoke（M5.5 後）
 
@@ -472,17 +495,19 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 - **Deliverables**：商店資料與 UI、memory 購買交易、購買 receipt 與驗收紀錄。定價由本任務依貨幣收入與早期遊玩回饋提出。 [遊戲規則](GAME_DESIGN.md#101-village-藥水商店) · [指令與交易](ARCHITECTURE.md#82-一致性與各-transaction)
 - **Acceptance criteria**：server 決定價格，原子扣款及入包。餘額不足、滿包、無效品項／數量、錯誤 owner／version、倒地或超出互動距離均拒絕，且保留原餘額與背包。重送只生效一次，已提交購買跨圖及同 session 重連後保留。
 - **Required tests**：正常購買、stack／整包容量、餘額不足、無效 item／quantity／偽造價格、stale version、wrong owner、dead／transfer／out-of-range、duplicate／同鍵異 payload、購買與其他 inventory mutation 並行、rollback、換圖／重連、desktop keyboard／mobile touch 操作。
-- **Status**：LOCAL_VERIFIED。對應實作提交的遠端 CI 及其餘驗收待完成。
-- **Evidence**：[M5.6 商店定價、交易與本機驗證](evidence/M5.md#m56--village-npc-藥水商店)
+- **Status**：DONE · [驗收基線 6b98baf](https://github.com/Jacky-stc/Viesma/commit/6b98baf7c31a792269368c5225b31c7c845aeeac) · [CI](https://github.com/Jacky-stc/Viesma/actions/runs/48752961926)
+- **Evidence**：[商店定價、交易與本機驗證](evidence/M5.md#m56--village-npc-藥水商店) · [遠端結案與歷史結果](evidence/M5.md#m56-遠端-ci-結案)
 
 ## 8. M6 — Party & Reward Distribution（5 tasks）
+
+此標題保留原有文件錨點及五項既有任務的歷史名稱。M6.5 仍是核心 gate。M6.1–M6.4 與新增的 M6.6 屬選配擴充，待 M8.5 完成並另行授權。保留 M4.3 的 first-hit／membership 查詢、快照與既有測試；M5.5 非組隊結算沿用原契約。 [範圍決策](decisions/008-solo-first-mvp.md)
 
 ### M6.1 — Process-wide PartyService
 
 - **Task ID**：M6.1
 - **目標**：跨圖共享一份2–4人 party membership。
 - **範圍**：invite／accept／reject／expiry、leader transfer、leave／disband、自動 leader／singleton dissolve、membershipToken／revision、30秒 disconnect grace。
-- **Dependencies**：M3.4（跨房角色路由與重連）、M4.3（以權威 membership 查詢支援 first-hit 歸屬）。
+- **Dependencies**：M3.4（跨房角色路由與重連）、M4.3（以權威 membership 查詢支援 first-hit 歸屬）、M8.5（核心候選版基線）。
 - **Deliverables**：PartyService queue、membership read snapshots、runtime-only state。
 - **Acceptance criteria**：accept 原子驗證；最多4人；離隊再入 token 不同；portal 不清 party；restart 不持久化 party。
 - **Required tests**：simultaneous accept 最後名額、stale invite／revision、leader disconnect／leave、two-person dissolve、token reuse 拒絕、transfer 中 membership。
@@ -524,12 +549,23 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 ### M6.5 — MVP-A playable loop gate
 
 - **Task ID**：M6.5
-- **目標**：交付可完整遊玩的本機 gameplay MVP。
-- **範圍**：七圖探索／NPC、三怪 combat、party、EXP／AP、personal loot、bag／equipment／potions、Village 藥水購買、Death／Village；local authority＋memory persistence。
-- **Dependencies**：M2.5、M4.5、M5.5、M5.6、M6.4。
-- **Deliverables**：MVP-A build、PRD A1–A4 evidence、完整 MVP-A playtest／balance report、已知限制。
-- **Acceptance criteria**：完整 loop 含藥水購買可反覆玩；party／mixed groups 在 harness 可重播；清楚標示資料可重設，無 production auth／save／20人承諾。
-- **Required tests**：全 M0–M6 required checks、desktop／mobile landscape walkthrough、scripted4人 party＋competing solo、death／full bag／AP／reward retry／shop regression。
+- **目標**：在 M7.1 前驗證一名玩家可在共享世界完成個人遊玩循環。
+- **範圍**：七圖與十二個 directed portals、NPC、三種怪物、近戰與 Fire Burst／硬直、現行非組隊貢獻與個人掉落、EXP／升級／AP、背包／裝備、Village 藥水購買及使用、死亡返村與換圖／同 session 重連。使用本機權威伺服器及可重設的 memory repositories。
+- **Dependencies**：M2.5、M4.5、M5.5、M5.6、VF.Staff.5。
+- **Deliverables**：MVP-A build、PRD A1–A4 檢查結果、build SHA 與操作路徑、已知限制及阻礙。完整 playtest 與平衡量測由 M8.3 驗收。
+- **Acceptance criteria**：桌面鍵盤與橫向觸控皆可完成並重複遊玩循環。兩名以上玩家同房可攻擊共享怪物，看到一致的 HP／死亡／重生，依既有貢獻分配一份 BaseEXP，各自接收合格的個人掉落。
+- **Required tests**：核對 M0–M5 適用核心檢查與 Fire Burst 證據；執行七圖走訪、desktop／mobile landscape walkthrough、多人非組隊同時命中與 owner 隔離、death／full bag／AP／reward retry／shop、購買後換圖及重連回歸。記錄裝置／瀏覽器或觸控模擬環境，實機矩陣由 M8.2 驗收。
+- **Status**：NOT_STARTED
+
+### M6.6 — 選配組隊整合驗收
+
+- **Task ID**：M6.6
+- **目標**：驗證正式組隊整合後仍符合共享戰鬥、交易及發布品質契約。
+- **範圍**：四人跨圖、邀請／拒絕／接受／離隊／領隊移交／解散、同 session roster 恢復、重啟清除 runtime membership、competing parties／solo、party EXP 與個人掉落。沿用 M7 repository ports 與交易邊界。
+- **Dependencies**：M6.4、M8.5。
+- **Deliverables**：組隊候選版、具真 PG 的整合報告、桌面／橫向手機操作及負載證據。
+- **Acceptance criteria**：party-only routing 與 reconnect revision 正確；資格、bonus、rounding 與 loot 符合 ADR-004；混戰以每 death 一次原子結算，rollback／retry／restart 無重複、遺失或跨 owner 資料外洩。以組隊 build 重驗受影響的 M8 正確性、容量與裝置要求。
+- **Required tests**：M6.1–M6.4 全部 required tests、跨圖／重連／grace expiry／restart、舊 token／revision、competing parties＋solo、DB race／同 death 重送／lost COMMIT、20 人含多組混戰及對應多房容量回歸、桌面／橫向手機 UI、2–4 人組隊升級與掉落供給 playtest。
 - **Status**：NOT_STARTED
 
 ## 9. M7 — Persistence & Character Management（6 tasks）
@@ -540,11 +576,11 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 
 - **Task ID**：M7.1
 - **目標**：將已驗證的 repository ports 換成 durable storage。
-- **範圍**：ARCHITECTURE logical schema、constraints／indexes、migration lifecycle、test DB isolation、memory／PG contract parity；沒有 party／monster combat persistence。
-- **Dependencies**：M6.4（凍結的 death snapshot、多人 grants／receipts 與個人 ground grants 的正式契約）、M0.3。
+- **範圍**：依 M5.5 凍結的 death intent、非組隊多受領者 grants／receipts／個人 ground grants，以及 M5.6 購買交易，實作既有 repository ports 的 PG parity、logical schema、constraints／indexes、migration lifecycle 及 test DB isolation。正式組隊沿用 runtime-only membership，未來對接要求見架構契約。 [交易契約](ARCHITECTURE.md#8-persistence-model-與-transaction-boundaries)
+- **Dependencies**：M6.5、M5.5、M5.6、M0.3。
 - **Deliverables**：Drizzle schema／migration files、PG repositories 基礎、constraint／restore fixtures。
 - **Acceptance criteria**：新 DB 與升級 DB 均可建 schema；quantity／slot／owner／death／grant uniqueness 有 DB 保護；不存 derived stats 為真值。
-- **Required tests**：真 PG migration up／repeat safety、CHECK／FK／UNIQUE、bag／equipment partial index、repository parity、rollback／backup restore smoke。
+- **Required tests**：真 PG migration up／repeat safety、CHECK／FK／UNIQUE、bag／equipment partial index、非組隊多受領者與購買收據的 repository parity、rollback／backup restore smoke。
 - **Status**：NOT_STARTED
 
 ### M7.2 — Account authentication
@@ -573,21 +609,21 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 
 - **Task ID**：M7.4
 - **目標**：進度、ground grants、pickup、購買與 inventory 在重試下保持一致。
-- **範圍**：multi-recipient reward transaction、row locks／ordered coordinator、AP／equip／consume／pickup／purchase receipts、version check、ambiguous commit recovery、bounded retries／circuit breaker。
-- **Dependencies**：M7.1、M7.3、M6.4、M5.6。
+- **範圍**：沿用 M5.5 同一 death 的全部合格非組隊受領者原子結算及 M5.6 購買交易。保留 ordered locks、AP／equip／consume／pickup／purchase receipts、version check、ambiguous commit recovery、bounded retries／circuit breaker。
+- **Dependencies**：M7.1、M7.3、M5.5、M5.6。
 - **Deliverables**：PG transaction implementations、idempotency ledger、failure injection／recovery tests。
 - **Acceptance criteria**：commit 前不回收益成功；同 death／request／loot 一次有效 mutation；rollback 無半套 EXP／loot／bag／purse，購買扣款、入包與 receipt 原子提交；room tick 不 await DB。
-- **Required tests**：真 PG simultaneous lethal intents、重複 reward／pickup／purchase、full bag／currency cap、餘額不足／購買 rollback、expire vs pickup、equip／AP concurrent、購買與其他 economy mutation 並行、consume commit前死亡不復活、deadlock／timeout／lost COMMIT acknowledgement（含 purchase receipt lookup）、same key different payload。
+- **Required tests**：真 PG simultaneous lethal intents、非組隊多受領者整批 rollback 與原收據重試、重複 reward／pickup／purchase、full bag／currency cap、餘額不足／購買 rollback、expire vs pickup、equip／AP concurrent、購買與其他 economy mutation 並行、consume commit 前死亡不復活、deadlock／timeout／lost COMMIT acknowledgement（含 purchase receipt lookup）、same key different payload。
 - **Status**：NOT_STARTED
 
 ### M7.5 — Reconnect、restart 與 ground-loot recovery
 
 - **Task ID**：M7.5
 - **目標**：斷線與 process restart 不複製角色或遺失已確認進度。
-- **範圍**：30秒 grace、token rotation／auth revalidation、connectionEpoch、full public／private／party resync、startup lease invalidation、未過期 loot rebind／expiry；reward backpressure。
+- **範圍**：30 秒 grace、token rotation／auth revalidation、lease fencing、connectionEpoch、full public／owner-only private resync、startup lease invalidation、未過期 loot rebind／expiry、reward backpressure。Party roster recovery 由 M6.2／M6.6 交付。
 - **Dependencies**：M7.4、M7.3、M3.2。
 - **Deliverables**：session lifecycle、startup recovery、reconnect UI 與 fault scenarios。
-- **Acceptance criteria**：grace body 可受傷且不取得新 rewards；重連只有一 body；restart 保留經濟狀態、重設 party／monsters；loot expiry 不延長。
+- **Acceptance criteria**：grace body 可受傷且不取得新 rewards；重連只有一 body；restart 保留經濟狀態並重設 monsters，舊 lease／token 無效；loot expiry 不延長。
 - **Required tests**：before／after grace、stale token／epoch、transfer 中掉線、斷線後死亡與respawn-ready重連、commit 後 kill process／notification前kill、old room missing rebind／still live不搬移、DB outage／recovery、privateRevision gap。
 - **Status**：NOT_STARTED
 
@@ -595,12 +631,30 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 
 - **Task ID**：M7.6
 - **目標**：證明正式 storage 與完整 gameplay loop 接合。
-- **範圍**：真實 account 多角色、party mixed rewards、三次 logout／login、process restart、跨圖與 inventory 全流程；開發 identity 不可進 release build。
+- **範圍**：用真實帳號建立及選擇角色，在共享世界重跑 M6.5 全循環與非組隊同時戰鬥，驗證三次 logout／login、process restart、跨圖、重連、owner 隔離及 inventory 全流程；開發 identity 不可進 release build。
 - **Dependencies**：M7.5、M6.5。
 - **Deliverables**：staging build、persistence／network regression report、資料一致性核對。
 - **Acceptance criteria**：PRD B1／B4 的核心情境通過，已確認 AP／EXP／currency／bag／equipment 無回退或增加；已提交購買可在換圖、重連及重啟後讀回；無 anonymous prod bypass。
-- **Required tests**：真 PG E2E loop、3次重登入／一次重啟、correlation receipt 核對、wrong owner／duplicate session、reward retry＋map transition regression、購買後重連／重啟。
+- **Required tests**：真 PG E2E loop、三次重登入／一次重啟、correlation receipt 核對、雙帳號 shared combat／wrong owner／duplicate session、reward retry＋map transition regression、購買後重連／重啟。
 - **Status**：NOT_STARTED
+
+## Gameplay Polish（9 tasks）
+
+GP 為核心發布的必備交付。從 M8.1 基線接續，將可重用的 V1、地形與 combat presentation 接入正式版。VF 的實驗、校正與驗證紀錄依原狀態追蹤。各 GP 交付須記錄 build、測試結果與素材權利證據，GP.9 整合後由 M8.2–M8.5 使用候選版驗收。 [Visual Foundation 與正式版交接](VISUAL_FOUNDATION.md#正式版-gameplay-polish)
+
+| ID／初始狀態 | 目標與範圍 | Dependencies | Deliverables | Acceptance criteria | Required tests |
+| --- | --- | --- | --- | --- | --- |
+| GP.1 Minimap · `NOT_STARTED` | 提供當前地圖定位。沿用既有 map data 顯示圖名、靜態平台、本人位置、portal／NPC。可選擇標示目前已可見的怪物／玩家 | M8.1 | 當前地圖小地圖 | 七圖皆正確定位，換圖後更新，沿用既有畫面資源；範圍限當前地圖 | 七圖座標、portal／NPC 對照、換圖／resize、桌面及橫向觸控遮擋檢查、資源釋放 |
+| GP.2 Production HUD · `NOT_STARTED` | 讓玩家掌握 HP／MP／EXP、等級、貨幣、既有攻擊與藥水快捷操作 | M8.1 | 正式響應式 HUD、獨立開發診斷入口 | 僅依授權的狀態更新。桌面、橫向手機可讀且可操作，常態遊戲畫面不含診斷資訊 | 權威扣量、EXP／等級／餘額、快捷操作、重連、667 × 375／safe-area／focus |
+| GP.3 World-space Status Bars · `NOT_STARTED` | 提升場內辨識。顯示玩家名稱與怪物 HP／等級，玩家 HP 依既有可公開欄位選配 | M8.1 | 世界空間標籤與顯示規則 | 可辨識當前世代，適度隱藏非重點標籤，只讀必要的可見狀態 | 怪物重生、世代錯位與晚到快照、20 人可讀性、換圖清理及 owner 隔離 |
+| GP.4 Combat Feedback · `NOT_STARTED` | 提高打擊可讀性。像素傷害數字、暴擊樣式、浮字移動、受擊閃光與節制的衝擊效果。可選 reduced motion／camera shake 設定 | M8.1 | 正式命中呈現、數字素材及權利紀錄 | 每筆確認命中依既有事件 ID 與去重只呈現一次，重疊時仍易辨識，維持權威時間軸 | 近戰／Fire Burst、空揮、暴擊、多目標、延遲／重送、世代更替與換圖；如有動態設定，測開關效果 |
+| GP.5 Audio and Sound Effects · `NOT_STARTED` | 提供揮砍／命中、Staff Cast／Fire Burst、怪物受傷／死亡、跳躍／拾取／藥水／升級與 UI 音效。依音軌提供 master／SFX／music 音量 | GP.4 | 正式音效、音量控制、原創或合法授權素材的證據 | 互動後啟用瀏覽器音訊，桌面與橫向手機相容。沿用呈現事件身分，限制同時音源，切場與卸載可釋放資源 | 音訊解鎖／靜音／音量、前後景、手機播放、事件重送、多目標與音源上限、換圖／卸載 |
+| GP.6 Progression Feedback · `NOT_STARTED` | 呈現升級視聽回饋、EXP gain、金幣／物品拾取與裝備掉落 | GP.2、GP.5 | 進度事件的 HUD／世界回饋及音效接合 | 依權威確認與 owner 可見資料顯示，待結算或重送無額外成功回饋 | 掉落及拾取、滿包、升級／EXP、延遲／重送／重連、個人可見性 |
+| GP.7 Character and Monster Animation · `NOT_STARTED` | 依現有素材稽核並補齊 V1 Paper Doll 正式 locomotion、hurt、death，改善怪物移動與受傷表現 | M8.1 | 狀態與素材稽核、正式動畫及校正紀錄 | 本機／遠端隨狀態正確呈現，沿用掛載、碰撞尺寸及 combat timelines。V2 須另行授權 | 移動／跳躍／落下／受傷／死亡、朝向／腳點、遠端對照、近戰及 Fire Burst 時間軸、素材稽核 |
+| GP.8 World Visual Polish · `NOT_STARTED` | 先驗一張代表圖，再改善七圖地形／裝飾、背景層、NPC／portal 外觀 | M8.1 | 代表圖驗收、七圖正式畫面與來源紀錄 | 既有 topology／碰撞保持相容，平台及出入口清楚可辨。變更 topology 或碰撞須另行批准 | 代表圖 desktop／landscape、七圖走訪、碰撞／portal／spawn 比對、場景資源與授權稽核 |
+| GP.9 UI Consistency and Game Feel · `NOT_STARTED` | 統一背包／裝備／AP、商店、登入／選角、設定、載入／連線／死亡畫面與跨場操作。更新 Guide 的共享獎勵說明 | GP.1–GP.8 | 整合的正式 UI／操作流程與桌面／橫向手機遊玩紀錄 | 對焦、失敗／載入回饋、狀態與視覺一致。可從登入到返村及重連完成個人遊玩循環 | 真帳號整段 walkthrough、換圖／重連／死亡、滿包與錯誤、鍵盤／多指／safe-area、診斷隔離及整合回歸 |
+
+小地圖沿用目前渲染與場景資料，交付範圍限定位與標示。正式世界地圖導航與獨立高成本渲染管線維持範圍外。V1 素材、視覺及音訊採原創或合法授權來源。GP 整合前的量測保留作比較基線。
 
 ## 10. M8 — Stabilization & MVP Release（5 tasks）
 
@@ -608,33 +662,33 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 
 - **Task ID**：M8.1
 - **目標**：確認多人與未受信任 client 不破壞 authority／economy。
-- **範圍**：20 clients 同 room、21st admission、party／solo competition、packet／request abuse、same tick races、network／DB fault matrix。
-- **Dependencies**：M7.6、M6.4。
+- **範圍**：GP 前的 20 clients 同房及第 21 人 admission、非組隊同時戰鬥與多受領者、packet／request abuse、same tick races、network／DB fault matrix。
+- **Dependencies**：M7.6。
 - **Deliverables**：整合／安全／fault test report、blocker 修正與 regression cases。
 - **Acceptance criteria**：共享 HP／death／rewards 一致，無非 owner payload／mutation；input flood 不加速；150ms RTT 可完成 loop。
-- **Required tests**：20-player combat、mixed parties／idle／disconnect、1% loss／jitter、malformed／oversized／replayed payload、CSRF／ticket／epoch abuse、simultaneous grant／pickup＋process fault。
+- **Required tests**：20-player 非組隊 combat／idle／disconnect、1% loss／jitter、malformed／oversized／replayed payload、CSRF／ticket／epoch abuse、simultaneous grant／pickup＋process fault。
 - **Status**：NOT_STARTED
 
 ### M8.2 — Mobile、browser 與內容品質
 
 - **Task ID**：M8.2
 - **目標**：讓 desktop 與 mobile landscape 的完整體驗達標。
-- **範圍**：current／previous stable browser matrix、實際 iOS Safari／Android Chrome、touch／safe-area／orientation／visibility、render memory／FPS、UI labels／focus、license 完整性。
-- **Dependencies**：M7.6、M2.4、M6.2。
+- **範圍**：GP 完成候選版的 current／previous stable browser matrix、實際 iOS Safari／Android Chrome、touch／safe-area／orientation／visibility、render memory／FPS、UI labels／focus、圖像與音訊授權。
+- **Dependencies**：M7.6、M2.4、GP.9。
 - **Deliverables**：裝置與版本紀錄、visual／interaction QA、asset manifest、效能修正。
 - **Acceptance criteria**：667×375 可完成全部 actions；desktop≥55 FPS／mobile≥30 FPS 參考目標；無卡鍵、overflow 面板或未授權素材。
-- **Required tests**：10分鐘20-player scene、multi-pointer、portrait／app switch／resize、full bag／party／AP panels、cold load、resource cleanup／memory trend、license audit。
+- **Required tests**：10 分鐘 20-player／12-monster scene（含傷害數字、正式 HUD、音效與觸控）、multi-pointer、portrait／app switch／resize、full bag／equipment／AP／shop／settings、cold load、resource cleanup／memory trend、license audit。
 - **Status**：NOT_STARTED
 
 ### M8.3 — Load、capacity 與 balance tuning
 
 - **Task ID**：M8.3
 - **目標**：用量測決定單節點首發容量及初始平衡。
-- **範圍**：PRD N01–N04 benchmark、7×20 players／12 monsters、140 unique seats／14-room admission、tick／DB／bandwidth、EXP pacing／loot supply／party bonus playtest。
+- **範圍**：以 GP 完成候選版執行 PRD N01–N04 benchmark、7×20 players／每戰鬥圖 ≤12 monsters、140 unique seats／14-room admission、tick／DB／bandwidth。完整 playtest 觀察七圖及移動節奏、戰鬥感受、首殺與首次升級時間、AP／首次裝備、loot／藥水購買和使用、共同戰鬥時的非組隊供給，以及重複感與續玩動機。
 - **Dependencies**：M8.1、M8.2。
-- **Deliverables**：60分鐘負載報告、hardware／build／seed／network config、正式 node caps、balanceVersion 變更與回歸結果。
+- **Deliverables**：60 分鐘負載報告、hardware／build／seed／network config、正式 node caps、遊玩樣本／時間／build 與觀察及回饋、調整理由及相應 balanceVersion／回歸結果。
 - **Acceptance criteria**：tick p95<20ms／p99<33.33ms，bandwidth／frame／load 目標有證據；不達標就修正或降低容量並同步 PRD，不無據宣稱140人。
-- **Required tests**：7 rooms負載、滿房transfer／reconnect reservation、reward spikes／DB slow、memory backlog、單人／2–4人升級速度與材料／裝備供給、調整後重跑相關 invariants。
+- **Required tests**：7 rooms 負載、滿房 transfer／reconnect reservation、reward spikes／DB slow、memory backlog、個人及 2–4 人非組隊同場的升級、藥水支出與材料／裝備供給；調整後重跑相關 invariants 及受影響的候選版檢查。
 - **Status**：NOT_STARTED
 
 ### M8.4 — Deployment、observability 與 recovery runbook
@@ -643,6 +697,7 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 - **目標**：單節點 release 可部署、監測、排空與復原。
 - **範圍**：Docker release images／same-origin TLS／WSS proxy、migration job、secrets、health／readiness、metrics／logs、30秒 drain、backup retention7天／restore、rollback 與 admission config。
 - **Dependencies**：M8.3、M7.6、M0.3。
+- **前置準備**：M7.6、M0.3 完成後可先準備 images、部署設定與 runbook。正式部署演練以含 GP 的候選版及 M8.3 驗證的 admission 設定執行。
 - **Deliverables**：deployment artifacts、staging 演練紀錄、runbook／dashboard／alert config；未授權不發布外部正式服務。
 - **Acceptance criteria**：fresh deploy／upgrade／rollback／restart 可重現；RPO≤24h、RTO≤2h 目標經 restore drill；pending receipts 正確恢復，no Redis／multi-node requirement。
 - **Required tests**：TLS／WSS smoke、migration lock／failure、secret redaction、DB outage readiness、active-combat graceful shutdown、kill-after-commit、backup restore／integrity、容量設定 smoke。
@@ -653,10 +708,10 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 - **Task ID**：M8.5
 - **目標**：確認完整 multiplayer MVP 可以進入受控首發。
 - **範圍**：核對 PRD A1–A4／B1–B5 與 N01–N10、完整 regression、已知限制（含 [TD.Runtime.01](evidence/VF.Staff.5.md#tdruntime01--intermittent-tick-wake-up-stall) 的監測與調查狀態）、assets／runbook、release checklist；不擴充 post-MVP features。
-- **Dependencies**：M8.1、M8.2、M8.3、M8.4。
+- **Dependencies**：M8.1、M8.2、M8.3、M8.4、GP.9。
 - **Deliverables**：versioned release candidate、acceptance evidence index、release notes、remaining risks／capacity／操作說明。
-- **Acceptance criteria**：沒有未解決 blocker；所有必要測試有結果，production persistence／20人共享世界／party／mobile 成立；發布動作另依使用者指示。
-- **Required tests**：fresh install／migrate／full gameplay E2E、20人／4人party＋mixed solo、desktop＋兩mobile實機、restart／reconnect／rollback／owner isolation 最終抽驗；前述已通過且無新變更的高成本測試可引用其紀錄。
+- **Acceptance criteria**：全部 GP 完成，正式持久化、20 人共享世界、非組隊同時戰鬥及桌面／手機循環通過。安全、故障處理、容量、部署與 TD.Runtime.01 審查有結果且無未解決 blocker。發布動作另依使用者指示。
+- **Required tests**：以含 GP 的候選版驗證 fresh install／migrate／full gameplay E2E、20 人非組隊混戰、desktop＋兩 mobile 實機、restart／reconnect／rollback／owner isolation 最終抽驗。引用 M8.2–M8.4 的高成本驗收須對應同一版本，候選版有變更時重跑受影響的檢查。
 - **Status**：NOT_STARTED
 
 ## 11. 決策追蹤與執行紀錄規範
@@ -667,7 +722,7 @@ M5.1（`DONE`）→ 路線圖整理 → 啟動第一輪行動實機 smoke，與 
 | Browser automation／load driver | Vitest＋headless TS harness，瀏覽器使用 Playwright Chromium                                               | M0.3、M3.5     | 可重播雙瀏覽器情境、WebSocket 延遲與斷線控制                    |
 | Portal 實際座標與 map 節奏      | GAME_DESIGN dimensions／IDs／safe spawn contract                                                          | M2.1–M2.3      | Tiled files、validator、walkthrough                             |
 | 最終資產／命名／授權            | 原創 placeholders、license manifest                                                                       | M2.4、M8.2     | 原始資產與授權來源                                              |
-| EXP／party／loot tuning         | GAME_DESIGN 明確初值，不做熱更新                                                                          | M6.5、M8.3     | playtest 量測、balanceVersion／tests                            |
+| EXP／loot tuning                | GAME_DESIGN 現行初值，完整 playtest 使用含 GP 的候選版。Party bonus 由擴充驗收覆蓋                         | M8.3、M6.6     | playtest 量測、balanceVersion／tests                            |
 | HP／MP 藥水價格                 | 單一 NPC、固定整數價格。M5.6 依掉落收入與單人 playtest 提出兩項數值                                       | M5.6           | game-data／balanceVersion、兩種藥水扣款與入包驗證               |
 | Hosting／備份實作               | 單 region單 Node＋PG；日備份7天                                                                           | M0.1、M8.4     | 成本與容量選擇、deploy／restore drill                           |
 | 實機清單與真正 node cap         | 667×375、DPR2、140 unique characters／14 rooms 暫定                                                       | M8.2、M8.3     | 裝置版本、hardware／load report                                 |

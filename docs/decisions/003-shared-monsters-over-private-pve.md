@@ -3,6 +3,7 @@
 - 狀態：Accepted，Task 0 架構基線。
 - 日期：2026-11-23。
 - 適用範圍：map instances、monster lifecycle、damage attribution 與 late join。
+- 組隊驗收時點由 [ADR-008](008-solo-first-mvp.md) 更新。
 
 ## 背景
 

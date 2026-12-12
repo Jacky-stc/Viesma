@@ -1,6 +1,6 @@
 # 遊戲設計與初始平衡
 
-遊戲規則以 Task 0（2026-11-23）為基線，於 2026-11-25 納入 Village 藥水商店。平衡數字為待 playtest 的 configurable defaults。技術落實見 [ARCHITECTURE](ARCHITECTURE.md)，驗證任務見 [ROADMAP](ROADMAP.md)。MVP-A 使用相同規則搭配 in-memory authority，MVP-B 由 server 執行。
+遊戲規則以 Task 0（2026-11-23）為基線，於 2026-11-25 納入 Village 藥水商店。平衡數字為待 playtest 的 configurable defaults。兩個 MVP gate 皆執行共享世界與現行非組隊規則，MVP-A 使用本機伺服器及 in-memory repositories。正式組隊的交付時點依 ADR-008，既有設計保留供擴充使用。 [技術契約](ARCHITECTURE.md) · [驗證任務](ROADMAP.md) · [範圍決策](decisions/008-solo-first-mvp.md)
 
 ## 1. 世界與單位
 
@@ -18,7 +18,7 @@ graph LR
 
 | Map ID | 名稱／建議等級 | 初始尺寸，tiles | 初始怪物配置；等級為 spawn data | 遊玩重點 |
 | --- | --- | --- | --- | --- |
-| `village` | Village／安全區 | 96 × 24 | 0 | Respawn、NPC、組隊與整理物品 |
+| `village` | Village／安全區 | 96 × 24 | 0 | Respawn、NPC、補給與整理物品 |
 | `m1` | Forest Entrance／1–5 | 128 × 32 | 6 Slime Lv2、4 Mushroom Lv4 | 低落差平台與初次戰鬥 |
 | `m2` | Eastern Plains／3–8 | 160 × 24 | 4 Slime Lv4、4 Mushroom Lv6、2 Bat Lv7 | 寬地面與少量飛行怪 |
 | `m3` | Rocky Hills／6–12 | 128 × 48 | 2 Slime Lv6、6 Mushroom Lv8、4 Bat Lv10 | 多層平台 |
@@ -26,7 +26,7 @@ graph LR
 | `m5` | Deep Forest／14–20 | 160 × 48 | 4 Slime Lv15、4 Mushroom Lv17、4 Bat Lv19 | 多層合作戰鬥 |
 | `m6` | Ancient Ruins／18–25 | 160 × 40 | 2 Slime Lv19、4 Mushroom Lv22、6 Bat Lv25 | 最高 MVP 區域 |
 
-等級是建議值，portal 不設 level gate。各戰鬥圖最多 12 隻 active monsters，M1／M2 初始 10 隻。每個 map instance 最多 20 個 active／reconnect-reserved／incoming-reserved character seats；不同 instance 不共享 monsters、loot 或 EXP eligibility。Party 可跨 instance 存在。
+等級是建議值，portal 不設 level gate。各戰鬥圖最多 12 隻 active monsters，M1／M2 初始 10 隻。每個 map instance 最多 20 個 active／reconnect-reserved／incoming-reserved character seats；不同 instance 不共享 monsters、loot 或 EXP eligibility。選配組隊擴充的 party 可跨 instance 存在。
 
 ### 1.1 Portal 與 spawn 契約
 
@@ -49,7 +49,8 @@ Village 的傳送門由西向東依序通往 M3、M1、M2、M4。走訪 M5 需�
 - M2.2 本地傳送在一個 tick 更新角色和地圖，目的地驗證失敗時依原地圖繼續模擬。多人房間由 server 先保留 destination seat，再移出來源。 [架構契約](ARCHITECTURE.md#6-map-authoringroom-與-transfer)
 - Spawn 須在 map bounds、有 solid／one-way 支撐、完整角色 headroom、非 hazard／portal trigger。實際座標由 M2.1 authoring 決定，validator 為 release 必要條件。
 - 進入戰鬥圖／respawn 有 90 ticks protection；被保護者不能受傷，主動 attack 立即取消保護。Village 永遠不能受傷。
-- 初次進圖優先 party leader 的同 map instance；滿則使用該 map 最早建立且有位子的 instance，皆滿則在 node limits 內建立。MVP 無手動 channel browser；若隊友分開，party UI 顯示 map／instance，之後經 portal 可重試靠攏。
+- 核心 portal 傳送依現有流程選擇最早有空位的目的房，無房時可在 node limits 內建立，現有目的房皆滿時回報失敗並恢復來源操作。死亡返村沿用專用的目的房建立／重試流程。MVP 無手動 channel browser。
+- 選配組隊擴充沿用原設計，初次進圖優先 party leader 的同 map instance。滿則使用該 map 最早建立且有位子的 instance，皆滿則在 node limits 內建立。若隊友分開，party UI 顯示 map／instance，之後經 portal 可重試靠攏。
 
 ## 2. 角色、移動與狀態
 
@@ -183,16 +184,18 @@ Monster attack cooldown 從前搖開始計算。前搖鎖定角色及該次生�
 
 ## 6. Party
 
+§6.1、membership 專用檢查與 party bonus 屬 M6.1–M6.4、M6.6。核心 MVP 沿用 §6.2–§6.4 的非組隊路徑。一名角色的 group key 為 `solo:<characterId>`，同一死亡可包含多個這類 group。仍依總有效貢獻分配單份 BaseEXP，無資格者原份額作廢，各合格受領者獨立抽個人掉落。現有 first-hit／membership 快照及測試保留供未來接合。 [非組隊結算證據](evidence/M5.md#m55) · [ADR-008](decisions/008-solo-first-mvp.md)
+
 ### 6.1 Membership
 
-- 正式 party 2–4 人；沒有單人成員 party。未組隊者可發 invite，accept 時原子建立兩人 party；既有 party 只有 leader 可 invite、transfer leader 或 disband。MVP 無 kick。
+- 正式 party 2–4 人；沒有單人成員 party。未組隊者可發 invite，accept 時原子建立兩人 party；既有 party 只有 leader 可 invite、transfer leader 或 disband。選配擴充無 kick。
 - Invite 含 server ID、sender、target、預期 party revision、30 秒 expiry；同 target 僅保留最新 invite，sender 每 5 秒最多發一次。邀請不保留名額。
 - Accept 在單一 PartyService queue 驗證雙方 online、未在別 party、revision／expiry、capacity 與 sender 仍為 leader；多人搶最後一位只有一個成功。Reject／expiry 不修改 membership。
 - 每次加入產生 `membershipToken`，不可重用；leave／disband／disconnect timeout 使 token 無效。Leadership transfer 不改 membership token。
 - Leader leave：人數仍 ≥2 時，依 join order、再 `characterId` 選新 leader；人數 <2 自動 disband，剩下者 solo。Leader 主動 transfer 只能選現有 connected member。
 - 斷線 30 秒內保留 membership 與 room seat，但不具 death-time reward eligibility。Timeout 移除並執行 leader／disband 規則。Grace 內 leader 暫時無法操作，其他成員仍可 leave。
 - PartyService 位於單 Node process，party 不屬於 map room；portal／room transition 不移除 membership。重啟後 party 全失效，character progress 保留。
-- UI 提供 invite、accept／reject、member HP／level／map／instance／connection、leader transfer、leave／disband；不在 MVP 加 chat。
+- UI 提供 invite、accept／reject、member HP／level／map／instance／connection、leader transfer、leave／disband。選配擴充的 UI 範圍限上述操作。
 
 ### 6.2 Contribution group lock
 
@@ -252,7 +255,7 @@ RewardPending transition 時，server 在同一 authority turn 擷取不可變�
 | Leave→rejoin／party disband | 舊 token credit 不能領；其 pool 不轉到新 party／solo |
 | Eligibility 邊界 | 450 ticks／640 units／ceil(1% HP) inclusive；超出一個 tick／距離／少一點傷害即不符 |
 
-本節為 [ADR-004](decisions/004-party-exp-and-personal-loot.md) 的完整規則。M6.3 要有 fixed examples、property tests、不同 event 排列與 roster change 測試；M7.4 驗證 DB idempotency。
+本節為 ADR-004 的完整規則。M7.4 先驗證非組隊多人 grants 的 DB idempotency。M6.3 要有 fixed examples、property tests、不同 event 排列與 roster change 測試，組隊結果的 PG 對接由 M6.6 驗收。 [組隊規則](decisions/004-party-exp-and-personal-loot.md) · [交付時點](decisions/008-solo-first-mvp.md)
 
 ## 7. Personal loot
 
@@ -296,7 +299,7 @@ Loot recipients **與 EXP 使用同一 death-time eligible set**，但不按 gro
 
 ## 9. Death、respawn 與 session
 
-HP=0 當 tick 進 Death；同 tick combat ordering 依第4節，已存在的 reward snapshot 不回溯撤銷。3秒後在 Village `spawn_respawn`，HP／MP 全滿、velocity=0、無 EXP／currency／equipment penalty；party membership 保留，contribution 舊紀錄依 death-time eligibility 自行失效。
+HP=0 當 tick 進 Death；同 tick combat ordering 依第4節，已存在的 reward snapshot 不回溯撤銷。3秒後在 Village `spawn_respawn`，HP／MP 全滿、velocity=0、無 EXP／currency／equipment penalty；contribution 舊紀錄依 death-time eligibility 自行失效。選配組隊擴充保留死亡返村時的 membership。
 
 本地測試場使用相同的 90 tick 計時，角色以靜止 grounded Idle 回到 Tiled 地圖的 `village/spawn_respawn`，清除輸入和動作。死亡動作的長度由重生時點決定，動畫播放進度不影響結果。
 
@@ -308,11 +311,11 @@ Village 滿房時先 reserve 另一 Village instance；若 node admission cap �
 
 Village 的 Guide 使用 Tiled 的 `npc_guide` 點。角色腳底中心至該點的直線距離須 ≤96 world units。角色存活、接地且未處於 Attack、Hurt 或傳送時，可按 E 或觸控「互動」開啟對話。接近只顯示提示。再按一次互動鍵或點「關閉」可結束對話，離開範圍、倒地、傳送或重生時也會關閉。
 
-對話內容包含移動／跳躍／攻擊、HP 藥水、組隊獎勵資格、死亡返村與 portal 方向。對話期間照常步進，教學對話本身沒有 quest state 或 reward。↑／W 和觸控 ↑ 依 §1.1 的條件啟動傳送，七圖走訪是 M2.5 的交付驗收。
+核心候選版教學涵蓋移動／跳躍／攻擊、HP 藥水、非組隊共享獎勵資格、死亡返村與 portal 方向。現行 Guide 仍有一條組隊提示，由 GP.9 配合正式範圍更新。對話期間照常步進，教學對話本身沒有 quest state 或 reward。↑／W 和觸控 ↑ 依 §1.1 的條件啟動傳送，七圖走訪是 M2.5 的交付驗收。
 
 Config 分為 `physics`、`combat`、`progression`、`monsters`、`party`、`rewards`、`inventory`、`world`；每一份 build 指定 `balanceVersion`、`mapContentHash` 與 `protocolVersion`。Clock／session／DB retry 是 server operational config，不可由 client 修改。MVP 只在重啟／deploy 時換 balance，不做跨 tick hot reload。
 
-尚待實測：EXP pacing、AP 傾向、monster stats／密度、party bonus 10%、meaningful threshold 1%、15秒／640距離、120秒 expiry、loot rates、地圖尺寸與節奏。上述皆已有明確初值；M5.1／M6.3 建立 fixtures，M6.5 與 M8.3 做 playtest 後以同一 balanceVersion 修訂。正式 asset 名稱／license、實際 portal 座標由 M2.1／M2.4 決定；不能改變既定 topology 或缺少反向 portal。
+M6.5 先驗證循環可玩；M8.3 以完成 GP 的 build 實測 EXP pacing、AP 傾向、monster stats／密度、meaningful threshold、時間／距離、expiry、loot、藥水及地圖節奏。Party bonus 10% 由 M6.6 的擴充 playtest 驗證。若依量測調整既有規則，集中更新 game-data、balanceVersion、規格及測試。正式 asset 名稱／license、實際 portal 座標由 M2.1／M2.4 決定；不能改變既定 topology 或缺少反向 portal。
 
 未來 Boss／party dungeon 可新增 encounter type、reward policy 及 instance routing；目前只保留 `encounterId`、group attribution 與 immutable reward intent，不建立 Boss AI、dungeon lifecycle 或 generic ECS。
 
