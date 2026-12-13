@@ -19,6 +19,7 @@ import { and, eq, gt, lte } from 'drizzle-orm'
 import { isDeepStrictEqual } from 'node:util'
 import { characterProgression, lockCharacter, progressionColumns } from './characters.ts'
 import type { Database, Transaction } from './database.ts'
+import { economyTransaction, recoverEconomyReceipt } from './economy-commit.ts'
 import { fromBigint, requireIdentifier, toBigint } from './representation.ts'
 import { characters, maxIdentifierBytes } from './schema.ts'
 import { monsterDeaths, personalLoot, rewardGrants, type FrozenDeath } from './settlement-schema.ts'
@@ -143,11 +144,49 @@ export function createPostgresRewardRepository(
   }
 
   async function replay(tx: Transaction, death: typeof monsterDeaths.$inferSelect, frozen: FrozenDeath) {
-    if (!isDeepStrictEqual(death.frozen, frozen)) throw new RewardIdentityConflict()
+    checkIdentity(death, frozen)
     return receipt(tx, death)
   }
 
+  function checkIdentity(death: typeof monsterDeaths.$inferSelect, frozen: FrozenDeath) {
+    if (
+      !isDeepStrictEqual(death.frozen.intent, frozen.intent) ||
+      !isDeepStrictEqual(death.frozen.contributionSnapshot, frozen.contributionSnapshot)
+    )
+      throw new RewardIdentityConflict()
+  }
+
+  async function settlement(reader: Database | Transaction, frozen: FrozenDeath) {
+    const death = await findDeath(reader, frozen.intent.deathId)
+    if (!death) return
+    checkIdentity(death, frozen)
+    const rows = await reader.select().from(personalLoot).where(eq(personalLoot.deathId, death.id))
+    return {
+      ...(await receipt(reader, death)),
+      progressions: death.frozen.progressions ?? [],
+      loot: rows.map(groundRecord),
+    }
+  }
+
+  function lockIds(frozen: FrozenDeath): readonly CharacterId[] {
+    const recipients = frozen.intent.recipients.map(({ characterId }) => characterId)
+    if (recipients.length) return recipients
+    // A lethal hit still has a durable contributor when nobody qualifies for a grant.
+    const first = frozen.contributionSnapshot?.groups
+      .flatMap((group) => (group as { contributions?: { characterId: CharacterId }[] }).contributions ?? [])
+      .map(({ characterId }) => characterId)
+      .sort()[0]
+    return first ? [first] : []
+  }
+
   return {
+    findSettlement(input: RewardIntent, contributionSnapshot?: FrozenDeath['contributionSnapshot']) {
+      return settlement(db, frozenDeath(input, contributionSnapshot))
+    },
+    recoverSettlement(input: RewardIntent, contributionSnapshot?: FrozenDeath['contributionSnapshot']) {
+      const frozen = frozenDeath(input, contributionSnapshot)
+      return recoverEconomyReceipt(db, lockIds(frozen), (reader) => settlement(reader, frozen))
+    },
     async findCommittedReward(id: DeathId) {
       const death = await findDeath(db, id)
       return death && receipt(db, death)
@@ -159,72 +198,82 @@ export function createPostgresRewardRepository(
       requireIdentifier(balanceVersion, maxIdentifierBytes)
       requireIdentifier(mapId, maxIdentifierBytes)
       requireIdentifier(mapInstanceId, maxIdentifierBytes)
-      return db.transaction(
-        async (tx) => {
-          const previous = await findDeath(tx, deathId)
-          if (previous) return replay(tx, previous, frozen)
+      return economyTransaction(db, async (tx) => {
+        const previous = await findDeath(tx, deathId)
+        if (previous) return replay(tx, previous, frozen)
 
-          const progressions = []
-          const drops = []
-          for (const { characterId, exp, groundLoot } of recipients) {
-            const row = await lockCharacter(tx, characterId)
-            if (!row) throw new Error('Missing frozen reward recipient')
-            const current = characterProgression(row)
-            const next = grantExperience(current, exp)
-            if (next.characterId !== characterId || next.version !== current.version + Number(next !== current)) {
-              throw new Error('Invalid staged reward progression')
+        if (!recipients.length) for (const id of lockIds(frozen)) await lockCharacter(tx, id)
+        const progressions = []
+        const drops = []
+        for (const { characterId, exp, groundLoot } of recipients) {
+          const row = await lockCharacter(tx, characterId)
+          if (!row) throw new Error('Missing frozen reward recipient')
+          const current = characterProgression(row)
+          const next = grantExperience(current, exp)
+          if (next.characterId !== characterId || next.version !== current.version + Number(next !== current)) {
+            throw new Error('Invalid staged reward progression')
+          }
+          progressions.push({ current, next, exp: toBigint(exp) })
+          for (const grant of groundLoot) {
+            if (
+              grant.deathId !== deathId ||
+              grant.ownerCharacterId !== characterId ||
+              grant.balanceVersion !== balanceVersion ||
+              grant.mapId !== mapId ||
+              grant.placement.sourceMapInstanceId !== mapInstanceId ||
+              grant.state !== 'pending'
+            ) {
+              throw new Error('Invalid frozen ground loot grant')
             }
-            progressions.push({ current, next, exp: toBigint(exp) })
-            for (const grant of groundLoot) {
-              if (
-                grant.deathId !== deathId ||
-                grant.ownerCharacterId !== characterId ||
-                grant.balanceVersion !== balanceVersion ||
-                grant.mapId !== mapId ||
-                grant.placement.sourceMapInstanceId !== mapInstanceId ||
-                grant.state !== 'pending'
-              ) {
-                throw new Error('Invalid frozen ground loot grant')
-              }
-              drops.push(grant)
-            }
+            drops.push(grant)
           }
+        }
 
-          const committedAt = nowUtcMilliseconds()
-          const expiresAt = toBigint(committedAt + initialEncounterRewardBalance.groundLootLifetimeMilliseconds)
-          const [death] = await tx
-            .insert(monsterDeaths)
-            .values({ id: deathId, balanceVersion, frozen, committedAt: toBigint(committedAt) })
-            .onConflictDoNothing({ target: monsterDeaths.id })
-            .returning()
-          if (!death) {
-            const winner = await findDeath(tx, deathId)
-            if (!winner) throw new Error('Missing winning reward receipt')
-            return replay(tx, winner, frozen)
-          }
-
-          for (const { current, next } of progressions) {
-            if (next !== current) await tx.update(characters).set(progressionColumns(next)).where(eq(characters.id, current.characterId))
-          }
-          if (progressions.length)
-            await tx.insert(rewardGrants).values(
-              progressions.map(({ current, next, exp }) => ({
-                deathId,
+        const committedAt = nowUtcMilliseconds()
+        const expiresAt = toBigint(committedAt + initialEncounterRewardBalance.groundLootLifetimeMilliseconds)
+        const [death] = await tx
+          .insert(monsterDeaths)
+          .values({
+            id: deathId,
+            balanceVersion,
+            committedAt: toBigint(committedAt),
+            frozen: {
+              ...frozen,
+              progressions: progressions.map(({ current, next }) => ({
                 characterId: current.characterId,
-                groupPool: exp,
-                exp,
-                changed: next !== current,
-                resultingVersion: toBigint(next.version),
-              }))
-            )
-          if (drops.length)
-            await tx
-              .insert(personalLoot)
-              .values(drops.map((grant) => lootRow(grant, placeLoot(mapId, grant.placement.deathPosition), expiresAt)))
-          return receipt(tx, death)
-        },
-        { isolationLevel: 'read committed' }
-      )
+                before: { level: current.level, expWithinLevel: current.expWithinLevel, version: current.version },
+                after: { level: next.level, expWithinLevel: next.expWithinLevel, version: next.version },
+              })),
+            },
+          })
+          .onConflictDoNothing({ target: monsterDeaths.id })
+          .returning()
+        if (!death) {
+          const winner = await findDeath(tx, deathId)
+          if (!winner) throw new Error('Missing winning reward receipt')
+          return replay(tx, winner, frozen)
+        }
+
+        for (const { current, next } of progressions) {
+          if (next !== current) await tx.update(characters).set(progressionColumns(next)).where(eq(characters.id, current.characterId))
+        }
+        if (progressions.length)
+          await tx.insert(rewardGrants).values(
+            progressions.map(({ current, next, exp }) => ({
+              deathId,
+              characterId: current.characterId,
+              groupPool: exp,
+              exp,
+              changed: next !== current,
+              resultingVersion: toBigint(next.version),
+            }))
+          )
+        if (drops.length)
+          await tx
+            .insert(personalLoot)
+            .values(drops.map((grant) => lootRow(grant, placeLoot(mapId, grant.placement.deathPosition), expiresAt)))
+        return receipt(tx, death)
+      })
     },
     async listGroundLoot(owner: CharacterId, now: number) {
       const rows = await db
@@ -246,6 +295,8 @@ export function createPostgresRewardRepository(
         .where(and(eq(personalLoot.state, 'GROUND'), lte(personalLoot.expiresAt, toBigint(now))))
     },
   } satisfies RewardRepository & {
+    findSettlement(input: RewardIntent, snapshot?: FrozenDeath['contributionSnapshot']): ReturnType<typeof settlement>
+    recoverSettlement(input: RewardIntent, snapshot?: FrozenDeath['contributionSnapshot']): ReturnType<typeof settlement>
     listGroundLoot(owner: CharacterId, now: number): Promise<readonly ReturnType<typeof groundRecord>[]>
     expireGroundLoot(now: number): Promise<void>
   }

@@ -325,6 +325,8 @@ Gameplay actor facts（alive、map、距離、cooldown）在 command acceptance 
 
 Persistent aggregate 寫入都經 CharacterCoordinator；不得另設每5秒把整份 character cache overwrite DB 的 autosave。Movement／HP 不存檔，所以沒有 snapshot 覆蓋新 reward 的 race。Disconnect 先停止新 command、排空已接受 mutations，才釋放 character lease；若 process crash，DB committed rows 為準。
 
+M7.4 用角色佇列統一排序已接受的命令及獎勵。PostgreSQL 提交回報只登錄完成工作，由固定 tick 在路由交接後投影，並以當前角色版本和連線傳送私人結果。耗用藥水的收據保存原生命效果意圖，作用後的結果在原 play session 結案。佇列上限、breaker 和 PostgreSQL 恢復設定見實作證據。 [M7.4 交易、失敗與流量邊界](evidence/M7.4.md)
+
 ### 8.3 Recovery 與冪等
 
 - Idempotency scope 綁定 character、sessionEpoch、requestId，retry 必須相同 payload；stale epoch 即使 receipt 被清理也不能執行。
@@ -355,7 +357,7 @@ Grace window 30秒，body 與 seat 保留，輸入 neutral、仍可被 monster �
 
 HTTP session revoke／expiry 會結束其 play lease；pending accepted economy commands依 receipt 完成，不因撤銷回滾已提交內容。跨 room transfer 不是新 play session，沿用同 sessionEpoch、增加 mapEpoch，且只有一份 CharacterActor。
 
-M7.3 的 authenticated 遊玩需以 `VIESMA_AUTH_MEMORY_PLAY=1` 在開發環境啟用。選角在 `play_sessions` 先占用 live lease，60 秒 ticket 和 pending join 以程序內 registry 綁定原 auth session。實際初次入房從 PostgreSQL 讀取 owner aggregate，再由既有 WorldCoordinator 接手。日後遊玩異動留在本次租約的 memory actor，正式持久化由 M7.4 接合。租約清理在 body 與已接受工作釋放後寫入 `CLOSED`。 [HTTP API、租約與 M7.3 驗證](evidence/M7.3.md)
+驗證過的遊玩在選角時先占用 PostgreSQL live lease，60 秒 ticket 和 pending join 以程序內 registry 綁定原 auth session。初次入房從 PostgreSQL 讀取 owner aggregate，再由既有 WorldCoordinator 接手。M7.4 的進度、背包、收據和個人掉落由 PostgreSQL 提交，固定 tick 更新權威 body 與 owner 投影。租約清理在 body 與已接受工作釋放後寫入 CLOSED。 [M7.3 租約契約](evidence/M7.3.md) · [M7.4 遊玩經濟](evidence/M7.4.md)
 
 ## 10. Mobile 與 rendering
 

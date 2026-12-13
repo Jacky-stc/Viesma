@@ -94,7 +94,8 @@ export function createCharacterPlay({
             const session = await sessions.findAuthSessionDetails(entry.authHash)
             if (session?.accountId !== entry.lease.accountId) retire(entry)
           } catch {
-            retire(entry)
+            // Keep the locally authorized body until revalidation succeeds or its known expiry.
+            // Explicit revocation in this process still closes it immediately.
           }
         })
       )
@@ -116,7 +117,7 @@ export function createCharacterPlay({
     },
     async select(accountId: AccountId, authHash: string, characterId: CharacterId): Promise<CharacterSelection | CharacterError> {
       const current = [...entries.values()].find((entry) => entry.lease.accountId === accountId)
-      if (current && current.phase !== 'active' && pendingExpired(current)) await stop(current)
+      if (current && (current.phase === 'selected' || current.phase === 'joining') && pendingExpired(current)) await stop(current)
       if (entries.size + selecting >= maxPlayEntries) {
         if (!current || !entries.has(current.lease.sessionEpoch)) return 'PLAY_UNAVAILABLE'
         return (await characters.listOwned(accountId)).some((character) => character.characterId === characterId)
@@ -150,8 +151,7 @@ export function createCharacterPlay({
           runtimeDone,
           releaseRuntime,
           play: {
-            sessionEpoch: lease.sessionEpoch,
-            connectionEpoch: lease.connectionEpoch,
+            ...lease,
             authorized: () => authorized(entry),
             update(status, connectionEpoch) {
               entry.connectionEpoch = connectionEpoch

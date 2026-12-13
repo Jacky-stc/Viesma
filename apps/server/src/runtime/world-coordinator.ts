@@ -5,7 +5,10 @@ import {
   type CharacterCommandCode,
   type CharacterEconomy,
   type CharacterId,
+  type ConsumableOutcome,
+  type MapId,
   type MapInstanceId,
+  type PlaySession,
   type SimulationTick,
 } from '@viesma/domain'
 import {
@@ -17,6 +20,7 @@ import {
   type GuideDefinition,
   type NormalizedMap,
 } from '@viesma/game-data'
+import type { Database } from '@viesma/persistence'
 import {
   isApResultCode,
   isEquipmentResultCode,
@@ -60,6 +64,7 @@ import {
   type PartyMembership,
 } from '@viesma/simulation'
 import { createCharacterCoordinator, makeCharacterRequest, type CharacterRequest } from './character-coordinator.ts'
+import { createDurableEconomy } from './durable-economy.ts'
 import { createEncounterRewardWorker, type EncounterRewardPort } from './encounter-reward-worker.ts'
 import { createGroundLootStore, type CommittedLootRoll, type GroundLootState } from './ground-loot.ts'
 import { createMapRuntime, type MapRoomLifecycle, type MapRuntime } from './map-runtime.ts'
@@ -83,6 +88,7 @@ interface WorldDependencies {
   readonly nowUtcMilliseconds?: () => number
   readonly characterRepositoryFactory?: typeof createMemoryCharacterRepository
   readonly roomLimit?: number
+  readonly economyDatabase?: Database
 }
 
 export interface RoomPeer {
@@ -96,8 +102,7 @@ export interface RoomPeer {
   readonly close: () => void
 }
 
-export interface WorldPlayLease {
-  readonly sessionEpoch: string
+export interface WorldPlayLease extends PlaySession {
   readonly connectionEpoch: string
   readonly authorized: () => boolean
   readonly update: (status: 'ACTIVE' | 'GRACE', connectionEpoch: string) => void
@@ -117,6 +122,7 @@ type QueuedRequest = {
   readonly header: CharacterRequestHeader
   readonly request: CharacterRequest
   readonly consume?: ConsumeAdmission
+  readonly lookupOnly?: boolean
 }
 interface CommittedConsumable {
   readonly request: CharacterRequest
@@ -137,6 +143,9 @@ interface CharacterRoute {
   readonly play?: WorldPlayLease | undefined
   closing?: boolean
   readonly commands: CharacterCommand[]
+  readonly durableRequests: Map<string, QueuedRequest>
+  readonly consumableOutcomes: Map<string, ConsumableOutcome>
+  reservedConsumable?: string | undefined
   lastCommandId: number
   reconnectToken: string
   unconfirmedToken: string | undefined
@@ -230,23 +239,33 @@ export function createWorldCoordinator(
     },
     characterRepositoryFactory(data.items, { store: ground, nowUtcMilliseconds })
   )
-  const memoryRewards = createMemoryPersonalLootRepository(
-    data,
-    characters,
-    ground,
-    (mapId, spawnId) => {
-      const definitions = mapId === maps.m1.id ? monsterSpawns.m1.definitions : monsterSpawns.village.definitions
-      return definitions.find((spawn) => spawn.spawnId === spawnId)?.baseExp ?? 0
-    },
-    {
+  const baseExperience = (mapId: MapId, spawnId: EncounterRewardIntent['claim']['spawnId']) => {
+    const definitions = mapId === maps.m1.id ? monsterSpawns.m1.definitions : monsterSpawns.village.definitions
+    return definitions.find((spawn) => spawn.spawnId === spawnId)?.baseExp ?? 0
+  }
+  const durable =
+    dependencies.economyDatabase &&
+    createDurableEconomy(
+      dependencies.economyDatabase,
+      data,
+      characters,
+      ground,
+      baseExperience,
+      () => clock.nowMilliseconds(),
+      nowUtcMilliseconds,
+      dependencies.rewardRandom
+    )
+  const rewardPort =
+    durable?.rewardPort ??
+    createMemoryPersonalLootRepository(data, characters, ground, baseExperience, {
       nowUtcMilliseconds,
       ...(dependencies.rewardRandom && { randomForEntry: dependencies.rewardRandom }),
-    }
-  )
+    })
   const rewards = createEncounterRewardWorker(
-    dependencies.wrapRewardPort?.(memoryRewards) ?? memoryRewards,
+    dependencies.wrapRewardPort?.(rewardPort) ?? rewardPort,
     ({ groups }) => characters.retainReward(soloRewardRecipients(groups)),
-    applyRewardCompletion
+    applyRewardCompletion,
+    durable?.canAdmit
   )
   const combat = {
     playerStats: (characterId: CharacterId) => {
@@ -292,7 +311,7 @@ export function createWorldCoordinator(
       route.room.updatePlayerMaxima(characterId, characters.stats(aggregate))
       const lootCount = grantCounts.get(characterId) ?? 0
       if (lootCount && route.room.map.id === claim.mapId && !rooms.has(claim.mapInstanceId)) {
-        ground.rebind(characterId, claim.mapId, route.room.mapInstanceId, (id) => rooms.has(id), nowUtcMilliseconds)
+        ground.rebind(characterId, claim.mapId, route.room.mapInstanceId, (id) => rooms.has(id), nowUtcMilliseconds, durable?.isPicking)
       }
       const peer = route.peer
       const binding = peer && route.room.binding(peer.connection)
@@ -351,10 +370,15 @@ export function createWorldCoordinator(
     kind: CommandKind,
     requestId: number,
     code: CharacterCommandCode | LootResultCode,
-    requestEpoch?: string
+    requestEpoch?: string,
+    resultingVersion?: number
   ): void {
     if (!authorized(route)) return
-    const identity = { requestId, ...(requestEpoch !== undefined && { requestEpoch }) }
+    const identity = {
+      requestId,
+      ...(requestEpoch !== undefined && { requestEpoch }),
+      ...(resultingVersion !== undefined && { resultingVersion }),
+    }
     try {
       if (kind === 'ap' && isApResultCode(code)) route.peer?.progression?.(progressionSnapshot(route, binding, { ...identity, code }))
       if (kind === 'equipment' && isEquipmentResultCode(code))
@@ -367,7 +391,7 @@ export function createWorldCoordinator(
           protocolVersion: PROTOCOL_VERSION,
           mapInstanceId: route.room.mapInstanceId,
           kind,
-          requestId,
+          ...identity,
           requestEpoch: requestEpoch ?? binding.connectionEpoch,
           code,
         })
@@ -391,7 +415,7 @@ export function createWorldCoordinator(
     )
   }
 
-  function admitConsumable(route: CharacterRoute, request: CharacterRequest): ConsumeAdmission {
+  function admitConsumable(route: CharacterRoute, request: CharacterRequest, atTick = tick): ConsumeAdmission {
     const { operation, expectedCharacterVersion } = request
     const body = route.room.player(route.characterId)
     const state = characters.read(route.characterId)
@@ -402,7 +426,8 @@ export function createWorldCoordinator(
     const source = state.inventory.bag[operation.bagSlot]
     if (source?.kind !== 'stack' || source.itemDefinitionId !== item.id || source.quantity <= 0) return { code: 'SOURCE_CHANGED' }
     if (
-      tick < route.consumableReadyAtTick ||
+      atTick < route.consumableReadyAtTick ||
+      route.reservedConsumable !== undefined ||
       route.commands.some((command) => command.kind === 'request' && command.consume && 'effect' in command.consume)
     )
       return { code: 'COOLDOWN' }
@@ -410,7 +435,7 @@ export function createWorldCoordinator(
     if (body.vitals[resource] >= (resource === 'hp' ? body.vitals.maxHp : body.vitals.maxMp)) return { code: 'RESOURCE_FULL' }
     return {
       effect: { kind: resource === 'hp' ? 'heal' : 'restoreMp', amount: restoreAmount, lifeStartedTick: body.lifeStartedTick },
-      readyAtTick: tick + consumableCooldownTicks,
+      readyAtTick: atTick + consumableCooldownTicks,
     }
   }
 
@@ -460,6 +485,46 @@ export function createWorldCoordinator(
     return !consume
   }
 
+  function advanceDurableCommand(route: CharacterRoute, command: QueuedRequest, frameTick: SimulationTick, binding: MapRoomJoin) {
+    if (!durable || !route.play || !authorized(route)) return
+    const { request, header, commandKind: kind, lookupOnly } = command
+    const origin = header.requestEpoch ?? header.connectionEpoch
+    const consume = !lookupOnly && kind === 'consume' ? admitConsumable(route, request, frameTick) : undefined
+    const admission = lookupOnly ? false : commandAdmission(route, { ...command, ...(consume && { consume }) }, frameTick)
+    const release = characters.retainMutation(route.characterId)
+    const enqueued = durable.enqueueCommand(route.play, request, admission, lookupOnly ?? false, (result, resultTick) => {
+      try {
+        if (route.durableRequests.get(request.key) !== command) return
+        route.durableRequests.delete(request.key)
+        if (route.reservedConsumable === request.key) route.reservedConsumable = undefined
+        let code: CharacterCommandCode | LootResultCode = result.code
+        if (result.receipt?.effect) {
+          if (result.applyEffect && !route.consumableOutcomes.has(request.key)) {
+            const outcome =
+              routes.get(route.characterId) === route && authorized(route)
+                ? route.room.applyConsumable(route.characterId, result.receipt.effect, resultTick)
+                : 'CONSUMED_NO_EFFECT'
+            route.consumableOutcomes.set(request.key, outcome)
+            if (consume && 'effect' in consume) route.consumableReadyAtTick = consume.readyAtTick
+          }
+          code = route.consumableOutcomes.get(request.key) ?? 'CONSUMED_NO_EFFECT'
+        }
+        const connection = route.peer?.connection
+        const current = connection && connections.get(connection) === route ? route.room.binding(connection) : undefined
+        if (current) reportCommand(route, current, kind, header.requestId, code, origin, result.receipt?.version)
+      } finally {
+        release()
+      }
+    })
+    if (!enqueued) {
+      release()
+      return reportCommand(route, binding, kind, header.requestId, 'BUSY', origin)
+    }
+    route.durableRequests.set(request.key, command)
+    if (admission && typeof admission === 'object' && 'effect' in admission) route.reservedConsumable = request.key
+    reportCommand(route, binding, kind, header.requestId, 'PENDING', origin)
+  }
+
   function advanceCommands(route: CharacterRoute, frameTick: SimulationTick): void {
     for (const command of route.commands.splice(0)) {
       if (command.kind === 'grant') {
@@ -472,6 +537,10 @@ export function createWorldCoordinator(
       }
       const binding = route.peer && route.room.binding(route.peer.connection)
       if (!binding || !matchesBinding(binding, command.header)) continue
+      if (durable) {
+        advanceDurableCommand(route, command, frameTick, binding)
+        continue
+      }
       const { header, request, commandKind: kind, consume } = command
       let code: CharacterCommandCode
       try {
@@ -509,6 +578,21 @@ export function createWorldCoordinator(
     const scope = header.requestEpoch ?? header.connectionEpoch
     const operation = 'deltas' in header ? { kind: 'ap' as const, deltas: header.deltas } : header
     const request = makeCharacterRequest(scope, requestId, header.expectedCharacterVersion, operation)
+    if (durable) {
+      const inFlight = route.durableRequests.get(request.key)
+      if (inFlight) return report(inFlight.request.fingerprint === request.fingerprint ? 'PENDING' : 'REQUEST_CONFLICT')
+      const queued = route.commands.find((command) => command.kind === 'request' && command.request.key === request.key)
+      if (queued?.kind === 'request') {
+        if (queued.request.fingerprint !== request.fingerprint) report('REQUEST_CONFLICT')
+        return
+      }
+      if (route.commands.length + route.durableRequests.size >= 8) return report('BUSY')
+      const lookupOnly = scope !== binding.connectionEpoch || requestId < route.lastCommandId
+      if (!lookupOnly) route.lastCommandId = requestId
+      route.commands.push({ kind: 'request', commandKind: kind, header, request, lookupOnly })
+      clearUnconfirmedToken(route)
+      return
+    }
     const receipt = characters.replay(route.characterId, request.key, request.fingerprint)
     if (receipt) {
       if (kind === 'consume' && receipt === 'CONFIRMED') return report(characters.consumableOutcome(route.characterId, request))
@@ -664,7 +748,14 @@ export function createWorldCoordinator(
     connections.set(candidate.connection, route)
     route.play?.update('ACTIVE', binding.connectionEpoch)
     clearTransfer(route, true)
-    ground.rebind(route.characterId, destination.map.id, destination.mapInstanceId, (id) => rooms.has(id), nowUtcMilliseconds)
+    ground.rebind(
+      route.characterId,
+      destination.map.id,
+      destination.mapInstanceId,
+      (id) => rooms.has(id),
+      nowUtcMilliseconds,
+      durable?.isPicking
+    )
     notifyJoined(route, candidate, binding)
     closePeer(sourcePeer)
   }
@@ -745,7 +836,7 @@ export function createWorldCoordinator(
   }
 
   function stopIfIdle(): void {
-    if (rooms.size > 0 || rewards.hasPending()) return
+    if (rooms.size > 0 || rewards.hasPending() || durable?.hasPending() || (durable && ground.hasActive())) return
     stop?.()
     stop = undefined
     backlogTicks = 0
@@ -760,9 +851,10 @@ export function createWorldCoordinator(
       { nowMilliseconds: () => wakeMilliseconds },
       (frame) => {
         rewards.advance()
-        ground.expire(nowUtcMilliseconds)
+        if (!durable) ground.expire(nowUtcMilliseconds)
+        for (const route of routes.values()) advanceRoute(route, frame.tick, wakeMilliseconds)
+        durable?.advance(frame.tick)
         for (const route of routes.values()) {
-          advanceRoute(route, frame.tick, wakeMilliseconds)
           advanceConsumable(route, frame.tick)
           advanceCommands(route, frame.tick)
         }
@@ -816,7 +908,7 @@ export function createWorldCoordinator(
       route.characterId,
       route.play &&
         (() => {
-          ground.releaseOwner(route.characterId)
+          if (!durable) ground.releaseOwner(route.characterId)
           route.play?.released()
         })
     )
@@ -867,6 +959,7 @@ export function createWorldCoordinator(
     tickDiagnostics: () => ({ backlogTicks, catchUpTicks, lastBacklogRecoveryMilliseconds }),
     join(room: MapRuntime, peer: RoomPeer, selected?: { readonly play: WorldPlayLease; readonly aggregate: CharacterEconomy }): boolean {
       if (!canAdmit() || !registered(room) || connections.has(peer.connection) || candidates.has(peer.connection)) return false
+      if (durable && (!selected || selected.play.characterId !== selected.aggregate.characterId)) return false
       if (selected && (room.map.id !== 'village' || !selected.play.authorized() || characters.read(selected.aggregate.characterId)))
         return false
       const binding = room.join(
@@ -890,6 +983,8 @@ export function createWorldCoordinator(
         characterId: id,
         play: selected?.play,
         commands: [],
+        durableRequests: new Map(),
+        consumableOutcomes: new Map(),
         lastCommandId: -1,
         room,
         peer,
@@ -1060,7 +1155,7 @@ export function createWorldCoordinator(
     },
     queueInventoryGrant(characterId: CharacterId, grantId: string, grant: InventoryGrant): Promise<CharacterCommandCode> {
       const route = routes.get(characterId)
-      if (!route || !authorized(route)) return Promise.resolve('UNAVAILABLE')
+      if (durable || !route || !authorized(route)) return Promise.resolve('UNAVAILABLE')
       const normalized = parseInventoryGrant(grant)
       if (!normalized) return Promise.resolve('INVALID_ITEM')
       return new Promise((complete) => {

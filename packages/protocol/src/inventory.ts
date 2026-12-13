@@ -16,6 +16,7 @@ export type EquipmentRequest = CharacterRequestHeader & EquipmentOperation
 
 const equipmentResultCodes = [
   'CONFIRMED',
+  'PENDING',
   'INVALID_ITEM',
   'BAG_FULL',
   'SOURCE_CHANGED',
@@ -43,7 +44,12 @@ export interface OwnerInventory extends MapRoomJoin {
   readonly bag: readonly (InventoryItemView | null)[]
   readonly equipment: Readonly<Record<EquipmentSlot, InventoryItemView | null>>
   readonly currency: number
-  readonly result?: { readonly requestId: number; readonly requestEpoch?: string; readonly code: EquipmentResultCode }
+  readonly result?: {
+    readonly requestId: number
+    readonly requestEpoch?: string
+    readonly resultingVersion?: number
+    readonly code: EquipmentResultCode
+  }
 }
 
 export function parseEquipmentRequest(value: unknown): EquipmentRequest | undefined {
@@ -107,8 +113,21 @@ export function parseOwnerInventory(value: unknown): OwnerInventory | undefined 
   }
   if (!Object.hasOwn(fields, 'result')) return snapshot
   const result = readRecord(fields.result)
-  const { requestId, requestEpoch, code } = result ?? {}
-  if (isNonNegativeSafeInteger(requestId) && (requestEpoch === undefined || isWireId(requestEpoch)) && isEquipmentResultCode(code)) {
-    return { ...snapshot, result: { requestId, code, ...(requestEpoch !== undefined && { requestEpoch }) } }
+  const { requestId, requestEpoch, resultingVersion, code } = result ?? {}
+  if (
+    isNonNegativeSafeInteger(requestId) &&
+    (requestEpoch === undefined || isWireId(requestEpoch)) &&
+    (resultingVersion === undefined || isNonNegativeSafeInteger(resultingVersion)) &&
+    isEquipmentResultCode(code)
+  ) {
+    return {
+      ...snapshot,
+      result: {
+        requestId,
+        code,
+        ...(requestEpoch !== undefined && { requestEpoch }),
+        ...(resultingVersion !== undefined && { resultingVersion }),
+      },
+    }
   }
 }

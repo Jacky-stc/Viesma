@@ -1,6 +1,7 @@
 export { createPostgresAccountRepository } from './accounts.ts'
 export { createPostgresCharacterRepository } from './characters.ts'
 export { createPostgresDatabase, readPostgresConfig, type Database } from './database.ts'
+export { EconomyCommitUncertain, postgresErrorCode } from './economy-commit.ts'
 export { createPostgresInventoryRepository } from './inventory.ts'
 export { migratePostgres } from './migrate.ts'
 export { createPostgresRewardRepository } from './rewards.ts'

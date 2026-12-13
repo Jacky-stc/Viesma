@@ -22,12 +22,12 @@ export const validateInventory = (inventory) => isValidInventory(inventory, data
 
 const connections = []
 
-function open(database, applicationName) {
+function open(database, applicationName, hostPort = port) {
   return createPostgresDatabase({
     user: name,
     database,
     host: '127.0.0.1',
-    port: Number(port),
+    port: Number(hostPort),
     password,
     connectionTimeoutMillis: 5000,
     statement_timeout: 10000,
@@ -60,8 +60,8 @@ export async function database({ migrate = true } = {}) {
   } finally {
     await cluster.close()
   }
-  function connect(applicationName = 'm71-fixture') {
-    const connection = open(database, applicationName)
+  function connect(applicationName = 'm71-fixture', hostPort) {
+    const connection = open(database, applicationName, hostPort)
     connections.push(connection)
     return connection.db
   }

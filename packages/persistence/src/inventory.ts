@@ -9,7 +9,7 @@ import {
   type MapInstanceId,
   type PlaySession,
 } from '@viesma/domain'
-import { and, eq, getTableColumns } from 'drizzle-orm'
+import { and, eq, getTableColumns, inArray } from 'drizzle-orm'
 import { isDeepStrictEqual } from 'node:util'
 import {
   isStorableInventory,
@@ -20,6 +20,7 @@ import {
   type ValidateInventory,
 } from './characters.ts'
 import type { Database, Transaction } from './database.ts'
+import { economyTransaction, recoverEconomyReceipt } from './economy-commit.ts'
 import { fromBigint, isDatabaseText, requireIdentifier, toBigint } from './representation.ts'
 import { characters, maxIdentifierBytes, maxReceiptKeyBytes, playSessions } from './schema.ts'
 import { commandReceipts, personalLoot } from './settlement-schema.ts'
@@ -87,6 +88,7 @@ export function createPostgresInventoryRepository(
         code: row.resultCode,
         changed: row.changed,
         version: fromBigint(row.version),
+        ...(row.effect && { effect: row.effect }),
       }
     )
   }
@@ -95,75 +97,87 @@ export function createPostgresInventoryRepository(
     async findReceipt(characterId: CharacterId, key: string) {
       if (characterId === session.characterId) return findReceiptIn(db, key)
     },
+    recoverReceipt(key: string) {
+      return recoverEconomyReceipt(db, [session.characterId], (reader) => findReceiptIn(reader, key))
+    },
     async commit(
       { characterId, expectedVersion, next, receipt }: CharacterMutation,
       pickup?: PickupTarget
     ): Promise<CharacterMutationResult> {
       if (characterId !== session.characterId) return { kind: 'missing' }
       try {
-        return await db.transaction(
-          async (tx) => {
-            const row = await lockCharacter(tx, characterId)
-            if (!row || row.accountId !== session.accountId) return { kind: 'missing' }
-            const previous = await findReceiptIn(tx, receipt.key)
-            if (previous)
-              return previous.fingerprint === receipt.fingerprint ? { kind: 'replayed', receipt: previous } : { kind: 'conflict' }
-            if (
-              fromBigint(row.version) !== expectedVersion ||
-              next.characterId !== characterId ||
-              !isNonNegativeSafeInteger(next.version) ||
-              next.version !== receipt.version ||
-              next.version !== expectedVersion + Number(receipt.changed) ||
-              (receipt.changed && receipt.code !== 'CONFIRMED')
+        return await economyTransaction(db, async (tx) => {
+          const row = await lockCharacter(tx, characterId)
+          if (!row || row.accountId !== session.accountId) return { kind: 'missing' }
+          const previous = await findReceiptIn(tx, receipt.key)
+          if (previous) return previous.fingerprint === receipt.fingerprint ? { kind: 'replayed', receipt: previous } : { kind: 'conflict' }
+          const [lease] = await tx
+            .select({ status: playSessions.status })
+            .from(playSessions)
+            .where(
+              and(
+                eq(playSessions.characterId, characterId),
+                eq(playSessions.accountId, session.accountId),
+                eq(playSessions.sessionEpoch, session.sessionEpoch),
+                inArray(playSessions.status, ['ACTIVE', 'GRACE'])
+              )
             )
-              return { kind: 'stale' }
+          if (!lease) return { kind: 'missing' }
+          if (
+            fromBigint(row.version) !== expectedVersion ||
+            next.characterId !== characterId ||
+            !isNonNegativeSafeInteger(next.version) ||
+            next.version !== receipt.version ||
+            next.version !== expectedVersion + Number(receipt.changed) ||
+            (receipt.changed && receipt.code !== 'CONFIRMED')
+          )
+            return { kind: 'stale' }
 
-            const current = await readEconomy(tx, row)
-            if (!receipt.changed && !isDeepStrictEqual(current, next)) return { kind: 'stale' }
-            if (receipt.changed && !isStorableInventory(next.inventory, validateInventory)) return { kind: 'invalid_inventory' }
-            if (pickup && !receipt.changed) return { kind: 'invalid_inventory' }
-            if (pickup) {
-              const [loot] = await tx
-                .select()
-                .from(personalLoot)
-                .where(
-                  and(
-                    eq(personalLoot.id, requireIdentifier(pickup.lootId, maxIdentifierBytes)),
-                    eq(personalLoot.characterId, characterId),
-                    eq(personalLoot.deliveryInstanceId, requireIdentifier(pickup.mapInstanceId, maxIdentifierBytes))
-                  )
+          const current = await readEconomy(tx, row)
+          if (!receipt.changed && !isDeepStrictEqual(current, next)) return { kind: 'stale' }
+          if (receipt.changed && !isStorableInventory(next.inventory, validateInventory)) return { kind: 'invalid_inventory' }
+          if (pickup && !receipt.changed) return { kind: 'invalid_inventory' }
+          if (pickup) {
+            const [loot] = await tx
+              .select()
+              .from(personalLoot)
+              .where(
+                and(
+                  eq(personalLoot.id, requireIdentifier(pickup.lootId, maxIdentifierBytes)),
+                  eq(personalLoot.characterId, characterId),
+                  eq(personalLoot.deliveryInstanceId, requireIdentifier(pickup.mapInstanceId, maxIdentifierBytes))
                 )
-                .for('update')
-              if (!loot || loot.state !== 'GROUND') return { kind: 'loot_expired' }
-              if (loot.expiresAt <= toBigint(nowUtcMilliseconds())) return { kind: 'loot_expired' }
-              await tx.update(personalLoot).set({ state: 'PICKED' }).where(eq(personalLoot.id, loot.id))
-            }
+              )
+              .for('update')
+            if (!loot || loot.state !== 'GROUND') return { kind: 'loot_expired' }
+            if (loot.expiresAt <= toBigint(nowUtcMilliseconds())) return { kind: 'loot_expired' }
+            await tx.update(personalLoot).set({ state: 'PICKED' }).where(eq(personalLoot.id, loot.id))
+          }
 
-            if (receipt.changed) {
-              await writeInventory(tx, characterId, next.inventory, current.inventory)
-              await tx
-                .update(characters)
-                .set({ ...progressionColumns(next), currency: next.inventory.currency })
-                .where(eq(characters.id, characterId))
-            }
-            await tx.insert(commandReceipts).values({
-              characterId,
-              sessionEpoch: session.sessionEpoch,
-              requestKey: receipt.key,
-              type: commandType(receipt.key, receipt.fingerprint),
-              fingerprint: receipt.fingerprint,
-              resultCode: receipt.code,
-              changed: receipt.changed,
-              version: toBigint(receipt.version),
-            })
-            return { kind: 'committed', receipt }
-          },
-          { isolationLevel: 'read committed' }
-        )
+          if (receipt.changed) {
+            await writeInventory(tx, characterId, next.inventory, current.inventory)
+            await tx
+              .update(characters)
+              .set({ ...progressionColumns(next), currency: next.inventory.currency })
+              .where(eq(characters.id, characterId))
+          }
+          await tx.insert(commandReceipts).values({
+            characterId,
+            sessionEpoch: session.sessionEpoch,
+            requestKey: receipt.key,
+            type: commandType(receipt.key, receipt.fingerprint),
+            fingerprint: receipt.fingerprint,
+            resultCode: receipt.code,
+            changed: receipt.changed,
+            version: toBigint(receipt.version),
+            ...(receipt.effect && { effect: receipt.effect }),
+          })
+          return { kind: 'committed', receipt }
+        })
       } catch (error) {
         if (isDuplicateInstance(error)) return { kind: 'invalid_inventory' }
         throw error
       }
     },
-  } satisfies InventoryRepository
+  } satisfies InventoryRepository & { recoverReceipt(key: string): Promise<CharacterMutationReceipt | undefined> }
 }

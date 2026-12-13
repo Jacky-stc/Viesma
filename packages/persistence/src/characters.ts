@@ -16,7 +16,7 @@ import {
 } from '@viesma/domain'
 import { and, eq, inArray, or } from 'drizzle-orm'
 import { isDeepStrictEqual } from 'node:util'
-import type { Database, Transaction } from './database.ts'
+import { withPostgresClient, type Database, type Transaction } from './database.ts'
 import { fromBigint, isDatabaseText, isIdentifier, requireIdentifier, toBigint } from './representation.ts'
 import { accounts, characters, inventoryItems, maxIdentifierBytes } from './schema.ts'
 
@@ -163,20 +163,22 @@ export function createPostgresCharacterRepository(db: Database, validateInventor
       return row && characterRecord(row)
     },
     async read(id: CharacterId, owner?: AccountId) {
-      return db.transaction(
-        async (tx) => {
-          const [row] = await tx
-            .select()
-            .from(characters)
-            .where(
-              and(
-                eq(characters.id, requireIdentifier(id, maxIdentifierBytes)),
-                owner === undefined ? undefined : eq(characters.accountId, owner)
+      return withPostgresClient(db, (reader) =>
+        reader.transaction(
+          async (tx) => {
+            const [row] = await tx
+              .select()
+              .from(characters)
+              .where(
+                and(
+                  eq(characters.id, requireIdentifier(id, maxIdentifierBytes)),
+                  owner === undefined ? undefined : eq(characters.accountId, owner)
+                )
               )
-            )
-          return row && readEconomy(tx, row)
-        },
-        { isolationLevel: 'repeatable read', accessMode: 'read only' }
+            return row && readEconomy(tx, row)
+          },
+          { isolationLevel: 'repeatable read', accessMode: 'read only' }
+        )
       )
     },
     async initialize(identity: CharacterIdentity, create: () => CharacterEconomy): Promise<CharacterEconomy> {

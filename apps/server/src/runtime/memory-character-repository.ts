@@ -5,24 +5,17 @@ import {
   type CharacterMutation,
   type CharacterMutationReceipt,
   type CharacterMutationResult,
+  type ConsumableOutcome,
   type InventoryRepository,
   type ItemInstanceId,
-  type SimulationTick,
 } from '@viesma/domain'
 import type { ItemDefinition } from '@viesma/game-data'
 import { equipmentInstances, isValidInventory } from '@viesma/simulation'
 import type { GroundDelivery, GroundLootStore } from './ground-loot.ts'
 
-export interface ConsumableEffect {
-  readonly kind: 'heal' | 'restoreMp'
-  readonly amount: number
-  readonly lifeStartedTick: SimulationTick
-  readonly dueTick: SimulationTick
-}
+export type { ConsumableEffect, ConsumableOutcome } from '@viesma/domain'
 
-export type ConsumableOutcome = 'CONFIRMED' | 'CONSUMED_NO_EFFECT' | 'CONSUMED_DEAD'
 type MemoryReceipt = CharacterMutationReceipt & {
-  readonly effect?: ConsumableEffect
   readonly effectOutcome?: ConsumableOutcome
 }
 
@@ -125,6 +118,14 @@ export function createMemoryCharacterRepository(
       if (state) unindex(state)
       entries.delete(characterId)
     },
+    project(state: CharacterEconomy): boolean {
+      const entry = entries.get(state.characterId)
+      if (!entry || entry.state.version >= state.version) return false
+      unindex(entry.state)
+      index(state)
+      entry.state = freezeEconomy(state)
+      return true
+    },
     findReceipt(characterId: CharacterId, key: string) {
       return entries.get(characterId)?.receipts.get(key)
     },
@@ -177,6 +178,7 @@ export function createMemoryCharacterRepository(
     }
     initialize(characterId: CharacterId, create: () => CharacterEconomy): CharacterEconomy
     read(characterId: CharacterId): CharacterEconomy | undefined
+    project(state: CharacterEconomy): boolean
     remove(characterId: CharacterId): void
     finishConsumable(characterId: CharacterId, key: string, outcome: ConsumableOutcome): void
   }

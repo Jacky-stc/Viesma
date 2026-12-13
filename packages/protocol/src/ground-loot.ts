@@ -80,6 +80,7 @@ export interface OwnerLootCommandResult extends PrivateLootBinding {
   readonly kind: GroundLootOperation['kind'] | 'purchase'
   readonly requestId: number
   readonly requestEpoch: string
+  readonly resultingVersion?: number
   readonly code: LootResultCode
 }
 
@@ -170,12 +171,13 @@ export function parseOwnerLootCommandResult(value: unknown): OwnerLootCommandRes
   const fields = readRecord(value)
   const binding = parsePrivateBinding(fields)
   if (!fields || !binding) return undefined
-  const { kind, requestId, requestEpoch, code } = fields
+  const { kind, requestId, requestEpoch, resultingVersion, code } = fields
   if (
     (kind === 'pickup' || kind === 'consume' || kind === 'purchase') &&
     isNonNegativeSafeInteger(requestId) &&
     isWireId(requestEpoch) &&
+    (resultingVersion === undefined || isNonNegativeSafeInteger(resultingVersion)) &&
     isLootResultCode(code)
   )
-    return { ...binding, kind, requestId, requestEpoch, code }
+    return { ...binding, kind, requestId, requestEpoch, code, ...(resultingVersion !== undefined && { resultingVersion }) }
 }

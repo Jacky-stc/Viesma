@@ -218,9 +218,7 @@ export function Playground({
         <div>
           <h1>Viesma</h1>
           <p aria-label="目前地圖">{(online ? multiplayer?.mapName : presentation?.mapName) ?? 'Beginner 平台測試場'}</p>
-          {online && (
-            <p>{selected ? `${selected.character.name} · 開發遊玩 · 本次遊玩進度暫存` : '開發用匿名身分 · 進度僅暫存於伺服器記憶體'}</p>
-          )}
+          {online && <p>{selected ? selected.character.name : '開發用匿名身分 · 進度僅暫存於伺服器記憶體'}</p>}
           {online && multiplayer?.canInteractWithGuide && !onlineGuide && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
           {interactive && presentation?.nearPortal && <p>按 ↑／W 或點觸控 ↑ 進入傳送門</p>}
           {interactive && presentation?.canInteractWithGuide && !guideInteraction && <p>按 E 或點觸控「互動」與 Guide 對話</p>}

@@ -11,6 +11,8 @@ export type {
   CharacterMutationReceipt,
   CharacterMutationResult,
   CharacterRepository,
+  ConsumableEffect,
+  ConsumableOutcome,
   GroundLootGrant,
   InventoryRepository,
   PlaySession,

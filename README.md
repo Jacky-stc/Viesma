@@ -45,7 +45,7 @@ pnpm run test:postgres
 
 啟動 PostgreSQL 並執行 `pnpm run db:migrate` 後，在根目錄的 `.env` 設定 `VIESMA_AUTH_ORIGIN=http://127.0.0.1:5173` 與 `VIESMA_AUTH_LOOPBACK_HTTP=1`。用 `pnpm dev` 啟動，從測試場的「帳號」連結開啟 `/account`。若 Vite 改用其他連接埠，請將 `VIESMA_AUTH_ORIGIN` 調整成瀏覽器使用的 origin 並重啟伺服器。生產環境的 origin 必須使用 HTTPS。
 
-開發時加上 `VIESMA_AUTH_MEMORY_PLAY=1`，即可在 `/account` 建立 Beginner、選角進入 Village，並用「返回選角」釋放遊玩租約。角色建立與租約保存在 PostgreSQL。遊玩期間的進度、經濟、掉落與角色位置屬於本次遊玩，下一次選角會重新讀取已儲存的角色。生產環境目前開放帳號與角色管理，遊玩須等 M7.4 接上持久化經濟。 [角色 API 與租約](docs/evidence/M7.3.md)
+啟用帳號驗證後，可在 /account 建立 Beginner、選角進入 Village，並用「返回選角」釋放遊玩租約。已確認的進度、貨幣、背包、裝備與個人掉落保存在 PostgreSQL。下一次選角會在 Village 由已儲存的角色狀態開始。 [角色 API 與租約](docs/evidence/M7.3.md) · [遊玩經濟驗收](docs/evidence/M7.4.md)
 
 帳號 UI 的重現指令為 `pnpm run build`、`pnpm exec playwright install chromium`、`pnpm run test:auth:browser`。瀏覽器測試啟動隔離的 PostgreSQL 及臨時 HTTP 埠，使用桌面與橫向手機 Chromium 設定檔。 [帳號驗證契約](docs/evidence/M7.2.md)
 

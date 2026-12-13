@@ -1,0 +1,1067 @@
+{
+  "id": "49380cde-e8f3-4f14-85af-36decdd567cf",
+  "prevId": "3a8e2e56-33fe-4aa0-816b-7b14949f84e0",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.accounts": {
+      "name": "accounts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "normalized_handle": {
+          "name": "normalized_handle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "accounts_normalized_handle_unique": {
+          "name": "accounts_normalized_handle_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "normalized_handle"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.auth_sessions": {
+      "name": "auth_sessions",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "auth_sessions_account_idx": {
+          "name": "auth_sessions_account_idx",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auth_sessions_expiry_idx": {
+          "name": "auth_sessions_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "auth_sessions_account_id_accounts_id_fk": {
+          "name": "auth_sessions_account_id_accounts_id_fk",
+          "tableFrom": "auth_sessions",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.characters": {
+      "name": "characters",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "normalized_name": {
+          "name": "normalized_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exp_within_level": {
+          "name": "exp_within_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "str": {
+          "name": "str",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dex": {
+          "name": "dex",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "int": {
+          "name": "int",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "luk": {
+          "name": "luk",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unspent_ap": {
+          "name": "unspent_ap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "characters_account_id_accounts_id_fk": {
+          "name": "characters_account_id_accounts_id_fk",
+          "tableFrom": "characters",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "characters_normalized_name_unique": {
+          "name": "characters_normalized_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "normalized_name"
+          ]
+        },
+        "characters_owner_id_unique": {
+          "name": "characters_owner_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "account_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "characters_id_check": {
+          "name": "characters_id_check",
+          "value": "octet_length(\"characters\".\"id\") between 1 and 512"
+        },
+        "characters_level_check": {
+          "name": "characters_level_check",
+          "value": "\"characters\".\"level\" between 1 and 1000"
+        },
+        "characters_progression_check": {
+          "name": "characters_progression_check",
+          "value": "\"characters\".\"exp_within_level\" >= 0 and \"characters\".\"unspent_ap\" >= 0"
+        },
+        "characters_attributes_check": {
+          "name": "characters_attributes_check",
+          "value": "\"characters\".\"str\" between 0 and 9007199254740991 and \"characters\".\"dex\" between 0 and 9007199254740991 and \"characters\".\"int\" between 0 and 9007199254740991 and \"characters\".\"luk\" between 0 and 9007199254740991"
+        },
+        "characters_currency_check": {
+          "name": "characters_currency_check",
+          "value": "\"characters\".\"currency\" between 0 and 2147483647"
+        },
+        "characters_version_check": {
+          "name": "characters_version_check",
+          "value": "\"characters\".\"version\" between 0 and 9007199254740991"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inventory_items": {
+      "name": "inventory_items",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "inventory_items_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "character_id": {
+          "name": "character_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_instance_id": {
+          "name": "item_instance_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "definition_id": {
+          "name": "definition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bag_slot": {
+          "name": "bag_slot",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "equipment_slot": {
+          "name": "equipment_slot",
+          "type": "equipment_slot",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "inventory_items_character_idx": {
+          "name": "inventory_items_character_idx",
+          "columns": [
+            {
+              "expression": "character_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inventory_items_bag_location_idx": {
+          "name": "inventory_items_bag_location_idx",
+          "columns": [
+            {
+              "expression": "character_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "bag_slot",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"inventory_items\".\"bag_slot\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inventory_items_equipment_location_idx": {
+          "name": "inventory_items_equipment_location_idx",
+          "columns": [
+            {
+              "expression": "character_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "equipment_slot",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"inventory_items\".\"equipment_slot\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "inventory_items_character_id_characters_id_fk": {
+          "name": "inventory_items_character_id_characters_id_fk",
+          "tableFrom": "inventory_items",
+          "tableTo": "characters",
+          "columnsFrom": [
+            "character_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "inventory_items_item_instance_id_unique": {
+          "name": "inventory_items_item_instance_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "item_instance_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "inventory_items_ids_check": {
+          "name": "inventory_items_ids_check",
+          "value": "octet_length(\"inventory_items\".\"definition_id\") between 1 and 512 and (\"inventory_items\".\"item_instance_id\" is null or octet_length(\"inventory_items\".\"item_instance_id\") between 1 and 512)"
+        },
+        "inventory_items_location_check": {
+          "name": "inventory_items_location_check",
+          "value": "(\"inventory_items\".\"bag_slot\" is null) <> (\"inventory_items\".\"equipment_slot\" is null)"
+        },
+        "inventory_items_bag_slot_check": {
+          "name": "inventory_items_bag_slot_check",
+          "value": "\"inventory_items\".\"bag_slot\" is null or \"inventory_items\".\"bag_slot\" between 0 and 23"
+        },
+        "inventory_items_quantity_check": {
+          "name": "inventory_items_quantity_check",
+          "value": "\"inventory_items\".\"quantity\" between 1 and 99"
+        },
+        "inventory_items_instance_check": {
+          "name": "inventory_items_instance_check",
+          "value": "\"inventory_items\".\"item_instance_id\" is null or \"inventory_items\".\"quantity\" = 1"
+        },
+        "inventory_items_equipped_instance_check": {
+          "name": "inventory_items_equipped_instance_check",
+          "value": "\"inventory_items\".\"equipment_slot\" is null or \"inventory_items\".\"item_instance_id\" is not null"
+        },
+        "inventory_items_metadata_check": {
+          "name": "inventory_items_metadata_check",
+          "value": "json_typeof(\"inventory_items\".\"metadata\") = 'object'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.play_sessions": {
+      "name": "play_sessions",
+      "schema": "",
+      "columns": {
+        "session_epoch": {
+          "name": "session_epoch",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "character_id": {
+          "name": "character_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "boot_id": {
+          "name": "boot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connection_epoch": {
+          "name": "connection_epoch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "play_session_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "play_sessions_live_account_idx": {
+          "name": "play_sessions_live_account_idx",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"play_sessions\".\"status\" <> 'CLOSED'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "play_sessions_live_character_idx": {
+          "name": "play_sessions_live_character_idx",
+          "columns": [
+            {
+              "expression": "character_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"play_sessions\".\"status\" <> 'CLOSED'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "play_sessions_owner_fk": {
+          "name": "play_sessions_owner_fk",
+          "tableFrom": "play_sessions",
+          "tableTo": "characters",
+          "columnsFrom": [
+            "account_id",
+            "character_id"
+          ],
+          "columnsTo": [
+            "account_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "play_sessions_character_epoch_unique": {
+          "name": "play_sessions_character_epoch_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "character_id",
+            "session_epoch"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "play_sessions_ids_check": {
+          "name": "play_sessions_ids_check",
+          "value": "octet_length(\"play_sessions\".\"session_epoch\") between 1 and 512 and octet_length(\"play_sessions\".\"boot_id\") between 1 and 512 and octet_length(\"play_sessions\".\"connection_epoch\") between 1 and 512"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.command_receipts": {
+      "name": "command_receipts",
+      "schema": "",
+      "columns": {
+        "character_id": {
+          "name": "character_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_epoch": {
+          "name": "session_epoch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_key": {
+          "name": "request_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result_code": {
+          "name": "result_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "effect": {
+          "name": "effect",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed": {
+          "name": "changed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "command_receipts_lease_fk": {
+          "name": "command_receipts_lease_fk",
+          "tableFrom": "command_receipts",
+          "tableTo": "play_sessions",
+          "columnsFrom": [
+            "character_id",
+            "session_epoch"
+          ],
+          "columnsTo": [
+            "character_id",
+            "session_epoch"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "command_receipts_identity_pk": {
+          "name": "command_receipts_identity_pk",
+          "columns": [
+            "character_id",
+            "session_epoch",
+            "request_key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "command_receipts_key_check": {
+          "name": "command_receipts_key_check",
+          "value": "octet_length(\"command_receipts\".\"request_key\") between 1 and 1024"
+        },
+        "command_receipts_version_check": {
+          "name": "command_receipts_version_check",
+          "value": "\"command_receipts\".\"version\" between 0 and 9007199254740991"
+        },
+        "command_receipts_changed_check": {
+          "name": "command_receipts_changed_check",
+          "value": "not \"command_receipts\".\"changed\" or \"command_receipts\".\"result_code\" = 'CONFIRMED'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.monster_deaths": {
+      "name": "monster_deaths",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "balance_version": {
+          "name": "balance_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "frozen": {
+          "name": "frozen",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "committed_at": {
+          "name": "committed_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "monster_deaths_ids_check": {
+          "name": "monster_deaths_ids_check",
+          "value": "octet_length(\"monster_deaths\".\"id\") between 1 and 512 and octet_length(\"monster_deaths\".\"balance_version\") between 1 and 512"
+        },
+        "monster_deaths_committed_at_check": {
+          "name": "monster_deaths_committed_at_check",
+          "value": "\"monster_deaths\".\"committed_at\" between 0 and 9007199254740991"
+        },
+        "monster_deaths_frozen_check": {
+          "name": "monster_deaths_frozen_check",
+          "value": "json_typeof(\"monster_deaths\".\"frozen\") = 'object'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.personal_loot": {
+      "name": "personal_loot",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "death_id": {
+          "name": "death_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "character_id": {
+          "name": "character_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "table_entry_id": {
+          "name": "table_entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "map_id": {
+          "name": "map_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "delivery_instance_id": {
+          "name": "delivery_instance_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "x": {
+          "name": "x",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "y": {
+          "name": "y",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "loot_state",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "loot_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency_amount": {
+          "name": "currency_amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "definition_id": {
+          "name": "definition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "personal_loot_ground_owner_expiry_idx": {
+          "name": "personal_loot_ground_owner_expiry_idx",
+          "columns": [
+            {
+              "expression": "character_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"personal_loot\".\"state\" = 'GROUND'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "personal_loot_ground_expiry_idx": {
+          "name": "personal_loot_ground_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"personal_loot\".\"state\" = 'GROUND'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "personal_loot_grant_fk": {
+          "name": "personal_loot_grant_fk",
+          "tableFrom": "personal_loot",
+          "tableTo": "reward_grants",
+          "columnsFrom": [
+            "death_id",
+            "character_id"
+          ],
+          "columnsTo": [
+            "death_id",
+            "character_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "personal_loot_source_unique": {
+          "name": "personal_loot_source_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "death_id",
+            "character_id",
+            "table_entry_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "personal_loot_ids_check": {
+          "name": "personal_loot_ids_check",
+          "value": "octet_length(\"personal_loot\".\"id\") between 1 and 512 and octet_length(\"personal_loot\".\"table_entry_id\") between 1 and 512 and octet_length(\"personal_loot\".\"map_id\") between 1 and 512 and octet_length(\"personal_loot\".\"delivery_instance_id\") between 1 and 512"
+        },
+        "personal_loot_expiry_check": {
+          "name": "personal_loot_expiry_check",
+          "value": "\"personal_loot\".\"expires_at\" between 0 and 9007199254740991"
+        },
+        "personal_loot_position_check": {
+          "name": "personal_loot_position_check",
+          "value": "\"personal_loot\".\"x\" > '-Infinity' and \"personal_loot\".\"x\" < 'Infinity' and \"personal_loot\".\"y\" > '-Infinity' and \"personal_loot\".\"y\" < 'Infinity'"
+        },
+        "personal_loot_content_check": {
+          "name": "personal_loot_content_check",
+          "value": "(\n      \"personal_loot\".\"kind\" = 'currency' and \"personal_loot\".\"currency_amount\" is not null and \"personal_loot\".\"currency_amount\" between 1 and 2147483647\n      and \"personal_loot\".\"definition_id\" is null and \"personal_loot\".\"quantity\" is null\n    ) or (\n      \"personal_loot\".\"kind\" = 'item' and \"personal_loot\".\"currency_amount\" is null and \"personal_loot\".\"definition_id\" is not null and octet_length(\"personal_loot\".\"definition_id\") between 1 and 512\n      and \"personal_loot\".\"quantity\" is not null and \"personal_loot\".\"quantity\" between 1 and 99\n    )"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reward_grants": {
+      "name": "reward_grants",
+      "schema": "",
+      "columns": {
+        "death_id": {
+          "name": "death_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "character_id": {
+          "name": "character_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "group_pool": {
+          "name": "group_pool",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exp": {
+          "name": "exp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed": {
+          "name": "changed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resulting_version": {
+          "name": "resulting_version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reward_grants_character_idx": {
+          "name": "reward_grants_character_idx",
+          "columns": [
+            {
+              "expression": "character_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "reward_grants_death_id_monster_deaths_id_fk": {
+          "name": "reward_grants_death_id_monster_deaths_id_fk",
+          "tableFrom": "reward_grants",
+          "tableTo": "monster_deaths",
+          "columnsFrom": [
+            "death_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reward_grants_character_id_characters_id_fk": {
+          "name": "reward_grants_character_id_characters_id_fk",
+          "tableFrom": "reward_grants",
+          "tableTo": "characters",
+          "columnsFrom": [
+            "character_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "reward_grants_death_recipient_pk": {
+          "name": "reward_grants_death_recipient_pk",
+          "columns": [
+            "death_id",
+            "character_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "reward_grants_numbers_check": {
+          "name": "reward_grants_numbers_check",
+          "value": "\"reward_grants\".\"group_pool\" between 0 and 9007199254740991 and \"reward_grants\".\"exp\" between 0 and 9007199254740991 and \"reward_grants\".\"resulting_version\" between 0 and 9007199254740991"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.equipment_slot": {
+      "name": "equipment_slot",
+      "schema": "public",
+      "values": [
+        "weapon",
+        "armor",
+        "accessory"
+      ]
+    },
+    "public.play_session_status": {
+      "name": "play_session_status",
+      "schema": "public",
+      "values": [
+        "ACTIVE",
+        "GRACE",
+        "CLOSED"
+      ]
+    },
+    "public.loot_kind": {
+      "name": "loot_kind",
+      "schema": "public",
+      "values": [
+        "currency",
+        "item"
+      ]
+    },
+    "public.loot_state": {
+      "name": "loot_state",
+      "schema": "public",
+      "values": [
+        "GROUND",
+        "PICKED",
+        "EXPIRED"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

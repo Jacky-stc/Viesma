@@ -15,6 +15,7 @@ export interface AllocateApRequest extends CharacterRequestHeader {
 
 const apResultCodes = [
   'CONFIRMED',
+  'PENDING',
   'INVALID_ALLOCATION',
   'INSUFFICIENT_AP',
   'STALE_BINDING',
@@ -43,7 +44,12 @@ export interface OwnerProgression extends MapRoomJoin {
     readonly levelsGained: number
     readonly lootCount: number
   }
-  readonly result?: { readonly requestId: number; readonly requestEpoch?: string; readonly code: ApResultCode }
+  readonly result?: {
+    readonly requestId: number
+    readonly requestEpoch?: string
+    readonly resultingVersion?: number
+    readonly code: ApResultCode
+  }
 }
 
 export function readRecord(value: unknown): Record<string, unknown> | undefined {
@@ -162,7 +168,20 @@ export function parseOwnerProgression(value: unknown): OwnerProgression | undefi
   }
   if (!Object.hasOwn(fields, 'result')) return snapshot
   const result = readRecord(fields.result)
-  const { requestId, requestEpoch, code } = result ?? {}
-  if (isNonNegativeSafeInteger(requestId) && (requestEpoch === undefined || isWireId(requestEpoch)) && isApResultCode(code))
-    return { ...snapshot, result: { requestId, code, ...(requestEpoch !== undefined && { requestEpoch }) } }
+  const { requestId, requestEpoch, resultingVersion, code } = result ?? {}
+  if (
+    isNonNegativeSafeInteger(requestId) &&
+    (requestEpoch === undefined || isWireId(requestEpoch)) &&
+    (resultingVersion === undefined || isNonNegativeSafeInteger(resultingVersion)) &&
+    isApResultCode(code)
+  )
+    return {
+      ...snapshot,
+      result: {
+        requestId,
+        code,
+        ...(requestEpoch !== undefined && { requestEpoch }),
+        ...(resultingVersion !== undefined && { resultingVersion }),
+      },
+    }
 }

@@ -603,7 +603,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：character endpoints／screens、atomic starter creation、authenticated room join／session registry。
 - **Acceptance criteria**：跨 account character access 拒絕；並行建立不超3；另一 tab 顯示 SESSION_IN_USE，舊角色不被踢；new session 從 Village 滿血開始。
 - **Required tests**：creation rollback／parallel limits／duplicate names、ticket expiry／one-use／wrong owner、duplicate login／select races、舊 epoch command 拒絕。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.3.md) · [150 ms 瀏覽器往返待標準 CI 複驗](evidence/M7.3.md#換圖與重連)
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.3.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49108556752)
 
 ### M7.4 — Atomic economy transactions 與 idempotency
 
@@ -614,7 +614,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：PG transaction implementations、idempotency ledger、failure injection／recovery tests。
 - **Acceptance criteria**：commit 前不回收益成功；同 death／request／loot 一次有效 mutation；rollback 無半套 EXP／loot／bag／purse，購買扣款、入包與 receipt 原子提交；room tick 不 await DB。
 - **Required tests**：真 PG simultaneous lethal intents、非組隊多受領者整批 rollback 與原收據重試、重複 reward／pickup／purchase、full bag／currency cap、餘額不足／購買 rollback、expire vs pickup、equip／AP concurrent、購買與其他 economy mutation 並行、consume commit 前死亡不復活、deadlock／timeout／lost COMMIT acknowledgement（含 purchase receipt lookup）、same key different payload。
-- **Status**：NOT_STARTED
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.4.md)
 
 ### M7.5 — Reconnect、restart 與 ground-loot recovery
 

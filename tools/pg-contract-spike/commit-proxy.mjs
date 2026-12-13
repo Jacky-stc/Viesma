@@ -4,8 +4,10 @@ import { createConnection, createServer } from 'node:net'
 export async function startCommitResponseProxy(upstreamPort) {
   let dropCommit = false
   let droppedCommit = false
+  let accepting = true
   const sockets = new Set()
   const server = createServer((client) => {
+    if (!accepting) return client.destroy()
     const backend = createConnection({ host: '127.0.0.1', port: upstreamPort })
     sockets.add(client)
     sockets.add(backend)
@@ -33,6 +35,7 @@ export async function startCommitResponseProxy(upstreamPort) {
         const message = buffered.subarray(0, messageLength)
         buffered = buffered.subarray(messageLength)
         if (dropCommit && message[0] === 0x43 && message.toString('ascii', 5) === 'COMMIT\0') {
+          dropCommit = false
           droppedCommit = true
           closeBoth()
           return
@@ -48,6 +51,10 @@ export async function startCommitResponseProxy(upstreamPort) {
   })
   return {
     port,
+    setAvailable(available) {
+      accepting = available
+      if (!accepting) for (const socket of sockets) socket.destroy()
+    },
     arm() {
       dropCommit = true
     },

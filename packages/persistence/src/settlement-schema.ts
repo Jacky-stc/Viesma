@@ -1,4 +1,11 @@
-import { currencyLimit, stackableItemLimit, type CharacterCommandCode, type RewardIntent } from '@viesma/domain'
+import {
+  currencyLimit,
+  stackableItemLimit,
+  type CharacterAggregate,
+  type CharacterCommandCode,
+  type ConsumableEffect,
+  type RewardIntent,
+} from '@viesma/domain'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -16,7 +23,14 @@ import {
 } from 'drizzle-orm/pg-core'
 import { characters, identifier, maxReceiptKeyBytes, playSessions, safeInteger, safeRange } from './schema.ts'
 
+export type RewardProgression = Pick<CharacterAggregate, 'level' | 'expWithinLevel' | 'version'>
+
 export interface FrozenDeath {
+  readonly progressions?: readonly {
+    readonly characterId: CharacterAggregate['characterId']
+    readonly before: RewardProgression
+    readonly after: RewardProgression
+  }[]
   readonly intent: RewardIntent
   readonly contributionSnapshot: { readonly claim: object; readonly groups: readonly object[] } | null
 }
@@ -122,6 +136,7 @@ export const commandReceipts = pgTable(
     type: text('type').notNull(),
     fingerprint: text('fingerprint').notNull(),
     resultCode: text('result_code').$type<CharacterCommandCode>().notNull(),
+    effect: json('effect').$type<ConsumableEffect>(),
     changed: boolean('changed').notNull(),
     version: safeInteger('version').notNull(),
   },

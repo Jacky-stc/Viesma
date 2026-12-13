@@ -1,0 +1,214 @@
+import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { writeFile } from 'node:fs/promises'
+import process from 'node:process'
+import { createPostgresDatabase, readPostgresConfig } from '../../packages/persistence/dist/index.js'
+
+async function post(page, origin, operation, data) {
+  const { csrfToken } = await (await page.request.get('/api/auth/csrf')).json()
+  return page.request.post('/api/auth/' + operation, { headers: { Origin: origin, 'X-CSRF-Token': csrfToken }, data })
+}
+
+test('commits authenticated combat, pickup, AP, a Village purchase and equipment across play sessions', async ({ page, baseURL }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The M7.4 economy walkthrough is a focused desktop scenario.')
+  test.setTimeout(60_000)
+  await page.setViewportSize({ width: 800, height: 450 })
+  const connection = createPostgresDatabase(readPostgresConfig(process.env))
+  const sql = (statement, args) => connection.db.$client.query(statement, args)
+  const credentials = { username: 'economy_' + randomUUID().slice(0, 8), password: 'durable economy browser fixture' }
+  const name = '經濟' + credentials.username.slice(-6)
+  const surface = page.getByRole('region', { name: '平台測試場' })
+  const canvas = page.locator('.playground-canvas')
+  const map = page.getByLabel('目前地圖')
+  const hud = page.getByLabel('Beginner 狀態')
+  const position = async () => {
+    const x = await canvas.getAttribute('data-local-authority-x')
+    return x === null ? NaN : Number(x)
+  }
+  async function walkTo(x, tolerance = 42) {
+    await surface.focus()
+    await expect.poll(async () => Number.isFinite(await position())).toBe(true)
+    const current = await position()
+    if (Math.abs(x - current) <= tolerance) return
+    const right = x > current
+    const key = right ? 'ArrowRight' : 'ArrowLeft'
+    await page.keyboard.down(key)
+    try {
+      await expect
+        .poll(async () => (right ? (await position()) >= x - tolerance : (await position()) <= x + tolerance), {
+          intervals: [20],
+          timeout: 7000,
+        })
+        .toBe(true)
+    } finally {
+      await page.keyboard.up(key)
+    }
+  }
+  async function portal(x, destination) {
+    await walkTo(x, 28)
+    await expect
+      .poll(
+        async () => {
+          if ((await map.textContent()) === destination) return true
+          await page.keyboard.press('ArrowUp')
+          return false
+        },
+        { intervals: [300], timeout: 10_000 }
+      )
+      .toBe(true)
+    await expect(page.getByLabel('同房角色數')).toHaveText('同房 1 人')
+  }
+  let epoch
+  try {
+    await page.goto('/account?multiplayerDiagnostics=1')
+    expect((await post(page, baseURL, 'register', credentials)).status()).toBe(201)
+    await page.getByLabel('帳號', { exact: true }).fill(credentials.username)
+    await page.getByLabel('密碼', { exact: true }).fill(credentials.password)
+    await page.getByRole('button', { name: '登入', exact: true }).click()
+    await expect(page.getByRole('heading', { name: '角色選擇' })).toBeVisible()
+
+    const creating = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/api/auth/characters')
+    )
+    await page.getByLabel('角色名稱').fill(name)
+    await page.getByRole('button', { name: '建立 Beginner' }).click()
+    const created = await creating
+    expect(created.status()).toBe(201)
+    const { characterId } = await created.json()
+    // Seed near-level-up progress, a short fight, purse and a distinguishable spare weapon.
+    await sql('update characters set str = 120, exp_within_level = 90, currency = 100 where id = $1', [characterId])
+    await sql(
+      "insert into inventory_items (character_id, item_instance_id, definition_id, quantity, metadata, bag_slot) values ($1, $2, 'training_sword', 1, '{}', 2)",
+      [characterId, 'browser-spare:' + characterId]
+    )
+
+    async function enter() {
+      const response = page.waitForResponse((value) => value.url().endsWith('/api/auth/characters/select'))
+      await page.getByRole('button', { name: '選擇 ' + name }).click()
+      const selection = await response
+      expect(selection.ok()).toBe(true)
+      epoch = (await selection.json()).sessionEpoch
+      await expect(map).toHaveText('Village')
+    }
+    async function exit() {
+      await page.getByRole('button', { name: '返回選角' }).click()
+      await expect(page.getByRole('heading', { name: '角色選擇' })).toBeVisible()
+      const lease = await sql('select status from play_sessions where session_epoch = $1', [epoch])
+      expect(lease.rows).toEqual([{ status: 'CLOSED' }])
+      epoch = undefined
+    }
+    const aggregate = async () =>
+      (await sql('select level, exp_within_level, unspent_ap, str, currency, version from characters where id = $1', [characterId])).rows[0]
+    await enter()
+    await portal(1080, 'Forest Entrance')
+    await expect
+      .poll(
+        async () => {
+          const count = (await sql('select count(*)::int as count from reward_grants where character_id = $1', [characterId])).rows[0].count
+          if (!count) await page.keyboard.press('KeyL')
+          return count
+        },
+        { intervals: [320], timeout: 10_000 }
+      )
+      .toBeGreaterThan(0)
+    await expect.poll(async () => (await aggregate()).level).toBe(2)
+
+    const {
+      rows: [drop],
+    } = await sql(
+      "select id, x, currency_amount, expires_at from personal_loot where character_id = $1 and kind = 'currency' order by expires_at limit 1",
+      [characterId]
+    )
+    expect(drop.currency_amount).toBeGreaterThan(0)
+    await walkTo(drop.x - 24, 42)
+    await expect
+      .poll(
+        async () => {
+          const { state } = (await sql('select state from personal_loot where id = $1', [drop.id])).rows[0]
+          if (state === 'GROUND') await page.keyboard.press('KeyF')
+          return state
+        },
+        { intervals: [320], timeout: 10_000 }
+      )
+      .toBe('PICKED')
+    await expect(page.getByRole('status', { name: '拾取結果' })).toHaveText('拾取成功')
+    await expect(hud.getByText('金幣 ' + (100 + drop.currency_amount), { exact: true })).toBeVisible()
+
+    await surface.focus()
+    await page.keyboard.press('KeyK')
+    const attributes = page.getByRole('dialog', { name: '能力點數' })
+    await attributes.getByRole('spinbutton', { name: 'STR 配置' }).fill('1')
+    await attributes.getByRole('button', { name: '配置 AP' }).click()
+    await expect(attributes.getByRole('status')).toHaveText('能力點數已配置')
+    await page.keyboard.press('KeyK')
+    await expect(attributes).toBeHidden()
+
+    await portal(180, 'Village')
+    await walkTo(710, 24)
+    await page.keyboard.press('KeyE')
+    await page.getByRole('dialog', { name: 'Guide' }).getByRole('button', { name: '藥水商店' }).click()
+    const shop = page.getByRole('dialog', { name: '藥水商店' })
+    await shop.getByRole('button', { name: '購買', exact: true }).click()
+    await expect(shop.getByRole('status')).toHaveText('購買成功')
+    await page.getByRole('dialog', { name: '藥水商店' }).getByRole('button', { name: '關閉' }).click()
+    await surface.focus()
+    await page.keyboard.press('KeyI')
+    const bag = page.getByRole('dialog', { name: '物品欄' })
+    await bag.getByRole('button', { name: /^背包槽 3 · Training Sword/ }).click()
+    await bag.getByRole('button', { name: '裝備物品' }).click()
+    await expect(bag.getByRole('status')).toHaveText('裝備已更新')
+    await page.keyboard.press('KeyI')
+    await expect(bag).toBeHidden()
+
+    const before = await aggregate()
+    expect(before).toMatchObject({ level: 2, str: '121', currency: 80 + drop.currency_amount, unspent_ap: 4 })
+    const items = async () =>
+      (
+        await sql(
+          'select item_instance_id, definition_id, quantity, bag_slot, equipment_slot from inventory_items where character_id = $1 order by equipment_slot, bag_slot',
+          [characterId]
+        )
+      ).rows
+    const savedItems = await items()
+    expect(savedItems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ definition_id: 'hp_potion', quantity: 6 }),
+        expect.objectContaining({ item_instance_id: 'browser-spare:' + characterId, equipment_slot: 'weapon' }),
+      ])
+    )
+    const oldEpoch = epoch
+    const receipts = (await sql('select type, result_code from command_receipts where session_epoch = $1 order by version', [oldEpoch]))
+      .rows
+    expect(receipts.filter(({ result_code }) => result_code === 'CONFIRMED').map(({ type }) => type)).toEqual([
+      'pickup',
+      'ap',
+      'purchase',
+      'equip',
+    ])
+    await portal(1080, 'Forest Entrance')
+    await exit()
+    await enter()
+    expect(epoch).not.toBe(oldEpoch)
+    expect(await aggregate()).toEqual(before)
+    expect(await items()).toEqual(savedItems)
+    await expect(hud.getByText('Lv. 2', { exact: true })).toBeVisible()
+    await expect(hud.getByText('可用 AP 4', { exact: true })).toBeVisible()
+    await expect(hud.getByText('金幣 ' + before.currency, { exact: true })).toBeVisible()
+    await surface.focus()
+    await page.keyboard.press('KeyI')
+    await expect(bag.getByRole('button', { name: /背包槽 1 · HP Potion ×6/ })).toBeVisible()
+    await expect(bag.getByRole('button', { name: '武器 · Training Sword' })).toBeVisible()
+    await page.keyboard.press('KeyI')
+    await exit()
+    const grants = (await sql('select death_id, exp, resulting_version from reward_grants where character_id = $1', [characterId])).rows
+    const path = info.outputPath('committed-economy.json')
+    await writeFile(
+      path,
+      JSON.stringify({ fixture: 'seeded STR, EXP, purse and spare sword', before, savedItems, receipts, grants, loot: drop }, null, 2)
+    )
+    await info.attach('committed-economy', { path, contentType: 'application/json' })
+  } finally {
+    if (epoch) await post(page, baseURL, 'play/end', { sessionEpoch: epoch })
+    await connection.close()
+  }
+})

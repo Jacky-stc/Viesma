@@ -15,6 +15,13 @@
       "when": 1797146113608,
       "tag": "0001_reward_and_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797165323547,
+      "tag": "0002_consumable_receipt_effect",
+      "breakpoints": true
     }
   ]
 }

@@ -133,7 +133,8 @@ export function createGroundLootStore(maps: readonly NormalizedMap[]) {
       mapId: MapId,
       destination: MapInstanceId,
       instanceExists: (id: MapInstanceId) => boolean,
-      clock: () => number
+      clock: () => number,
+      pendingPickup?: (id: LootId) => boolean
     ): void {
       const instances = views.get(owner)
       if (!instances) return
@@ -143,7 +144,7 @@ export function createGroundLootStore(maps: readonly NormalizedMap[]) {
           const current = records.get(id)
           if (!current || current.grant.mapId !== mapId || current.status !== 'GROUND') continue
           if (clock() >= current.grant.expiresAtUtcMilliseconds) {
-            transition(current, 'EXPIRED')
+            if (!pendingPickup?.(id)) transition(current, 'EXPIRED')
             continue
           }
           const next = Object.freeze({ ...current, mapInstanceId: destination })
@@ -154,12 +155,17 @@ export function createGroundLootStore(maps: readonly NormalizedMap[]) {
         }
       }
     },
-    expire(clock: () => number): void {
+    hasActive: () => active.size > 0,
+    confirmPickup(id: LootId): void {
+      const delivery = records.get(id)
+      if (delivery?.status === 'GROUND') transition(delivery, 'PICKED')
+    },
+    expire(clock: () => number, pendingPickup?: (id: LootId) => boolean): void {
       if (active.size === 0) return
       const nowUtc = clock()
       for (const id of active) {
         const delivery = records.get(id)
-        if (delivery && delivery.grant.expiresAtUtcMilliseconds <= nowUtc) transition(delivery, 'EXPIRED')
+        if (delivery && delivery.grant.expiresAtUtcMilliseconds <= nowUtc && !pendingPickup?.(id)) transition(delivery, 'EXPIRED')
       }
     },
     inspectPickup(id: LootId, owner: CharacterId, instance: MapInstanceId, feet: WorldPoint, nowUtc: number) {

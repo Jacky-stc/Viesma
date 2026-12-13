@@ -11,7 +11,8 @@ import { fileURLToPath, URL } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const persistence = process.argv[2] === '--persistence'
-const authBrowser = persistence && process.argv.includes('--auth-browser')
+const authBrowser = persistence && process.argv[3] === '--auth-browser'
+const testArgs = process.argv.slice(authBrowser ? 4 : persistence ? 3 : 2)
 const nativeVariable = persistence ? 'VIESMA_TEST_POSTGRES_BIN' : 'VIESMA_SPIKE_POSTGRES_BIN'
 const nativeBin = process.env[nativeVariable]
 if (nativeBin && !isAbsolute(nativeBin)) throw new Error(`${nativeVariable} must be an absolute path`)
@@ -73,7 +74,7 @@ async function stopNativeCluster() {
 async function removeClusterDirectory() {
   const resolvedTemp = await realpath(temp)
   if (dirname(resolvedTemp) !== (await realpath(tmpdir()))) throw new Error('Unexpected temporary cluster location')
-  await rm(resolvedTemp, { recursive: true })
+  await rm(resolvedTemp, { recursive: true, maxRetries: 8, retryDelay: 100 })
 }
 
 let launchAttempted = false
@@ -123,13 +124,12 @@ try {
       VIESMA_AUTH_CLIENT_PORT: String(clientPort),
       VIESMA_AUTH_ORIGIN: `http://127.0.0.1:${clientPort}`,
       VIESMA_AUTH_LOOPBACK_HTTP: '1',
-      VIESMA_AUTH_MEMORY_PLAY: '1',
       VIESMA_DEV_GUEST: '1',
       VIESMA_AUTH_TRUST_LOOPBACK_PROXY: '0',
     }
     await run(process.execPath, ['packages/persistence/dist/migrate-cli.js'], { env })
     const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
-    await run(process.execPath, [cli, 'test', '--config', 'playwright.auth.config.mjs'], { env, timeout: 120000 })
+    await run(process.execPath, [cli, 'test', '--config', 'playwright.auth.config.mjs', ...testArgs], { env, timeout: 120000 })
   } else {
     const testEnv = persistence
       ? {
@@ -152,6 +152,7 @@ try {
         '--reporter=verbose',
         '--config',
         persistence ? 'vitest.postgres.config.mjs' : 'tools/pg-contract-spike/vitest.config.mjs',
+        ...testArgs,
       ],
       {
         env: { ...process.env, ...testEnv },

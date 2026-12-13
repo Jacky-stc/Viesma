@@ -5,6 +5,7 @@ import type { EncounterRewardReceipt } from './memory-personal-loot.ts'
 export interface EncounterRewardPort {
   // 同一 deathId 的處理須重用已提交的 receipt，即使先前的確認遺失。
   commitReward(intent: EncounterRewardIntent): EncounterRewardReceipt | Promise<EncounterRewardReceipt>
+  queueReward?(intent: EncounterRewardIntent): Promise<EncounterRewardReceipt>
   releaseReceipt(deathId: DeathId): void
 }
 
@@ -21,7 +22,8 @@ const pendingAdmissionLimit = 256
 export function createEncounterRewardWorker(
   port: EncounterRewardPort,
   retainRecipients?: (intent: EncounterRewardIntent) => () => void,
-  applyCompletion?: (intent: EncounterRewardIntent, receipt: EncounterRewardReceipt) => void
+  applyCompletion?: (intent: EncounterRewardIntent, receipt: EncounterRewardReceipt) => void,
+  canAdmit = () => true
 ) {
   const jobs = new Map<DeathId, RewardJob>()
   const completions = new Map<DeathId, EncounterRewardReceipt | undefined>()
@@ -32,14 +34,26 @@ export function createEncounterRewardWorker(
     port.releaseReceipt(deathId)
   }
 
+  function start(job: RewardJob) {
+    job.state = { kind: 'processing' }
+    const { intent } = job
+    const work = port.queueReward ? port.queueReward(intent) : Promise.resolve().then(() => port.commitReward(intent))
+    void work.then(
+      (receipt) => completions.set(intent.claim.deathId, receipt),
+      () => completions.set(intent.claim.deathId, undefined)
+    )
+  }
+
   return {
-    canAdmitAttacks: () => pending < pendingAdmissionLimit,
+    canAdmitAttacks: () => pending < pendingAdmissionLimit && canAdmit(),
     hasPending: () => pending !== 0,
     accept(intent: EncounterRewardIntent): boolean {
       const { deathId } = intent.claim
       if (jobs.has(deathId)) return false
-      jobs.set(deathId, { intent, releaseRecipients: retainRecipients?.(intent), retainedByEncounter: true, state: { kind: 'ready' } })
+      const job: RewardJob = { intent, releaseRecipients: retainRecipients?.(intent), retainedByEncounter: true, state: { kind: 'ready' } }
+      jobs.set(deathId, job)
       pending++
+      if (port.queueReward) start(job)
       return true
     },
     receipt(deathId: DeathId): EncounterRewardReceipt | undefined {
@@ -77,16 +91,7 @@ export function createEncounterRewardWorker(
       }
       completions.clear()
 
-      for (const [deathId, job] of jobs) {
-        if (job.state.kind !== 'ready') continue
-        job.state = { kind: 'processing' }
-        void Promise.resolve()
-          .then(() => port.commitReward(job.intent))
-          .then(
-            (receipt) => completions.set(deathId, receipt),
-            () => completions.set(deathId, undefined)
-          )
-      }
+      for (const job of jobs.values()) if (job.state.kind === 'ready') start(job)
     },
   }
 }

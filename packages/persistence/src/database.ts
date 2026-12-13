@@ -19,9 +19,25 @@ export function readPostgresConfig(env: NodeJS.ProcessEnv): PoolConfig {
 
 export function createPostgresDatabase(config: PoolConfig) {
   const pool = new pg.Pool(config)
+  const reportActiveFailure = () => console.error('Viesma PostgreSQL checked-out connection failed')
+  pool.on('acquire', (client) => client.on('error', reportActiveFailure))
+  pool.on('release', (_error, client) => client.off('error', reportActiveFailure))
   pool.on('error', () => console.error('Viesma PostgreSQL idle connection failed'))
   return { db: drizzle(pool), close: () => pool.end() }
 }
 
-export type Database = NodePgDatabase
+export type Database = NodePgDatabase & { readonly $client: pg.Pool }
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
+
+export async function withPostgresClient<T>(db: Database, run: (reader: NodePgDatabase) => Promise<T>): Promise<T> {
+  const client = await db.$client.connect()
+  let clean = false
+  try {
+    const result = await run(drizzle(client))
+    clean = true
+    return result
+  } finally {
+    // Keep BEGIN failures and unacknowledged rollbacks out of the idle pool.
+    client.release(!clean)
+  }
+}

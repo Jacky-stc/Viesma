@@ -644,7 +644,7 @@ export async function runMultiplayer(
       if (update.reward && update.reward.sequence > (scene.reward?.sequence ?? 0)) scene.reward = update.reward
       const { result } = update
       if (result && pendingAp && result.requestId === pendingAp.requestId && result.requestEpoch === pendingAp.requestEpoch) {
-        pendingAp = undefined
+        if (result.code !== 'PENDING') pendingAp = undefined
         scene.apStatus = result.code
       }
     })
@@ -670,7 +670,7 @@ export async function runMultiplayer(
         result.requestId === pendingEquipment.requestId &&
         result.requestEpoch === pendingEquipment.requestEpoch
       ) {
-        pendingEquipment = undefined
+        if (result.code !== 'PENDING') pendingEquipment = undefined
         scene.equipmentStatus = result.code
       }
     })

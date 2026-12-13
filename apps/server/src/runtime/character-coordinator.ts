@@ -3,6 +3,7 @@ import {
   equipmentSlots,
   isNonNegativeSafeInteger,
   type Attributes,
+  type CharacterAggregate,
   type CharacterCommandCode,
   type CharacterEconomy,
   type CharacterId,
@@ -31,7 +32,9 @@ import { createMemoryCharacterRepository, type ConsumableEffect, type MemoryChar
 export type CharacterOperation =
   { readonly kind: 'ap'; readonly deltas: Attributes } | EquipmentOperation | GroundLootOperation | PurchaseOperation
 
-type CharacterAdmission =
+type CharacterSideEffect = { readonly pickup: GroundDelivery } | { readonly effect: ConsumableEffect }
+
+export type CharacterAdmission =
   boolean | { readonly code: CharacterCommandCode } | { readonly pickup: GroundDelivery } | { readonly effect: ConsumableEffect }
 
 export interface CharacterRequest {
@@ -81,6 +84,21 @@ export function createStarterCharacter(data: Pick<GameData, 'items'>, characterI
   }
 }
 
+export function summarizeReward(
+  data: GameData,
+  characterId: CharacterId,
+  before: Pick<CharacterAggregate, 'level' | 'expWithinLevel'>,
+  after: Pick<CharacterAggregate, 'level' | 'expWithinLevel' | 'version'>
+) {
+  let experience = after.expWithinLevel - before.expWithinLevel
+  for (let level = before.level; level < after.level; level++) {
+    const threshold = data.progression.expToNextLevel[level - 1]
+    if (threshold === undefined) throw new Error('Missing reward level threshold')
+    experience += threshold
+  }
+  return Object.freeze({ characterId, version: after.version, experience, levelsGained: after.level - before.level })
+}
+
 export function createCharacterCoordinator(
   data: GameData,
   applyStats: (characterId: CharacterId, stats: DerivedCombatStats) => void,
@@ -125,7 +143,7 @@ export function createCharacterCoordinator(
     fingerprint: string,
     code: CharacterCommandCode,
     next = current,
-    sideEffect?: { readonly pickup: GroundDelivery } | { readonly effect: ConsumableEffect }
+    sideEffect?: CharacterSideEffect
   ): CharacterCommandCode {
     if (!isNonNegativeSafeInteger(next.version)) return 'STALE_VERSION'
     const nextStats = next !== current ? stats(next) : undefined
@@ -176,6 +194,96 @@ export function createCharacterCoordinator(
     return { ...current, version: (current.version + 1) as CharacterEconomy['version'], inventory }
   }
 
+  function evaluateRequest<T>(
+    current: CharacterEconomy,
+    { key, fingerprint, expectedCharacterVersion, operation }: CharacterRequest,
+    admission: CharacterAdmission,
+    commit: (
+      current: CharacterEconomy,
+      key: string,
+      fingerprint: string,
+      code: CharacterCommandCode,
+      next?: CharacterEconomy,
+      sideEffect?: CharacterSideEffect
+    ) => T
+  ): T {
+    if (admission === false) return commit(current, key, fingerprint, 'UNAVAILABLE')
+    if (operation.kind === 'consume' && admission !== true && 'code' in admission) return commit(current, key, fingerprint, admission.code)
+    if (current.version !== expectedCharacterVersion) return commit(current, key, fingerprint, 'STALE_VERSION')
+    if (admission !== true && 'code' in admission) return commit(current, key, fingerprint, admission.code)
+    if (operation.kind === 'ap') {
+      const result = allocateAttributes(current, operation.deltas)
+      return 'code' in result
+        ? commit(current, key, fingerprint, result.code)
+        : commit(
+            current,
+            key,
+            fingerprint,
+            'CONFIRMED',
+            result.character === current ? current : { ...result.character, inventory: current.inventory }
+          )
+    }
+    if (operation.kind === 'purchase') {
+      const { itemDefinitionId, quantity } = operation
+      const unitPrice = Object.hasOwn(villagePotionPrices, itemDefinitionId) ? villagePotionPrices[itemDefinitionId] : undefined
+      const total = (unitPrice ?? 0) * quantity
+      if (
+        !unitPrice ||
+        items.get(itemDefinitionId)?.kind !== 'consumable' ||
+        !Number.isSafeInteger(quantity) ||
+        quantity <= 0 ||
+        !Number.isSafeInteger(total)
+      )
+        return commit(current, key, fingerprint, 'INVALID_ITEM')
+      if (total > current.inventory.currency) return commit(current, key, fingerprint, 'INSUFFICIENT_CURRENCY')
+      const packed = insertInventory(current.inventory, { itemDefinitionId, quantity }, data.items)
+      if ('code' in packed) return commit(current, key, fingerprint, packed.code)
+      const charged = changeCurrency(packed.inventory, -total)
+      return 'code' in charged
+        ? commit(current, key, fingerprint, charged.code)
+        : commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, charged.inventory))
+    }
+    if (operation.kind === 'pickup') {
+      if (admission === true || !('pickup' in admission) || admission.pickup.grant.lootId !== operation.lootId)
+        return commit(current, key, fingerprint, 'LOOT_UNAVAILABLE')
+      const { content } = admission.pickup.grant
+      const result =
+        content.kind === 'currency'
+          ? changeCurrency(current.inventory, content.amount)
+          : insertInventory(
+              current.inventory,
+              {
+                itemDefinitionId: content.itemDefinitionId,
+                quantity: content.quantity,
+                ...(items.get(content.itemDefinitionId)?.kind === 'equipment' && {
+                  itemInstanceId: `loot:${createHash('sha256').update(operation.lootId).digest('base64url')}` as ItemInstanceId,
+                }),
+              },
+              data.items
+            )
+      return 'code' in result
+        ? commit(current, key, fingerprint, result.code)
+        : commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, result.inventory), admission)
+    }
+    if (operation.kind === 'consume') {
+      if (admission === true || !('effect' in admission)) return commit(current, key, fingerprint, 'INVALID_ITEM')
+      const { bagSlot, itemDefinitionId } = operation
+      const source = current.inventory.bag[bagSlot]
+      const definition = items.get(itemDefinitionId)
+      if (definition?.kind !== 'consumable') return commit(current, key, fingerprint, 'INVALID_ITEM')
+      if (source?.kind !== 'stack' || source.itemDefinitionId !== itemDefinitionId || source.quantity <= 0)
+        return commit(current, key, fingerprint, 'SOURCE_CHANGED')
+      const bag = [...current.inventory.bag]
+      const quantity = source.quantity - 1
+      bag[bagSlot] = isNonNegativeSafeInteger(quantity) && quantity > 0 ? { ...source, quantity } : null
+      return commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, { ...current.inventory, bag }), admission)
+    }
+    const result = changeEquipment(current.inventory, operation, current.level, data.items)
+    return 'code' in result
+      ? commit(current, key, fingerprint, result.code)
+      : commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, result.inventory))
+  }
+
   function retain(characterId: CharacterId) {
     leases.set(characterId, (leases.get(characterId) ?? 0) + 1)
   }
@@ -202,6 +310,10 @@ export function createCharacterCoordinator(
       return state
     },
     release,
+    retainMutation(characterId: CharacterId) {
+      retain(characterId)
+      return () => release(characterId)
+    },
     retainReward(recipients: readonly CharacterId[]) {
       for (const id of recipients) {
         if (!repository.read(id)) throw new Error('Missing frozen reward recipient')
@@ -219,22 +331,8 @@ export function createCharacterCoordinator(
         const progression = grantExperience(current, exp, data.progression)
         const next = progression === current ? current : { ...progression, inventory: current.inventory }
         changes.push({ current, next })
-        let experience = 0
-        if (next !== current) {
-          stats(next)
-          experience = progression.expWithinLevel - current.expWithinLevel
-          for (let level = current.level; level < progression.level; level++) {
-            const threshold = data.progression.expToNextLevel[level - 1]
-            if (threshold === undefined) throw new Error('Missing reward level threshold')
-            experience += threshold
-          }
-        }
-        return Object.freeze({
-          characterId,
-          version: progression.version,
-          experience,
-          levelsGained: progression.level - current.level,
-        })
+        if (next !== current) stats(next)
+        return summarizeReward(data, characterId, current, progression)
       })
       return {
         recipients: Object.freeze(summaries),
@@ -260,87 +358,43 @@ export function createCharacterCoordinator(
     },
     finishConsumable: repository.finishConsumable,
     execute(characterId: CharacterId, request: CharacterRequest, admission: CharacterAdmission): CharacterCommandCode {
-      const { key, fingerprint, expectedCharacterVersion, operation } = request
+      const { key, fingerprint } = request
       const previous = replay(characterId, key, fingerprint)
       if (previous) return previous
       const current = repository.read(characterId)
       if (!current) return 'UNAVAILABLE'
-      if (admission === false) return commit(current, key, fingerprint, 'UNAVAILABLE')
-      if (operation.kind === 'consume' && admission !== true && 'code' in admission)
-        return commit(current, key, fingerprint, admission.code)
-      if (current.version !== expectedCharacterVersion) return commit(current, key, fingerprint, 'STALE_VERSION')
-      if (admission !== true && 'code' in admission) return commit(current, key, fingerprint, admission.code)
-      if (operation.kind === 'ap') {
-        const result = allocateAttributes(current, operation.deltas)
-        return 'code' in result
-          ? commit(current, key, fingerprint, result.code)
-          : commit(
-              current,
-              key,
-              fingerprint,
-              'CONFIRMED',
-              result.character === current ? current : { ...result.character, inventory: current.inventory }
-            )
-      }
-      if (operation.kind === 'purchase') {
-        const { itemDefinitionId, quantity } = operation
-        const unitPrice = Object.hasOwn(villagePotionPrices, itemDefinitionId) ? villagePotionPrices[itemDefinitionId] : undefined
-        const total = (unitPrice ?? 0) * quantity
-        if (
-          !unitPrice ||
-          items.get(itemDefinitionId)?.kind !== 'consumable' ||
-          !Number.isSafeInteger(quantity) ||
-          quantity <= 0 ||
-          !Number.isSafeInteger(total)
-        )
-          return commit(current, key, fingerprint, 'INVALID_ITEM')
-        if (total > current.inventory.currency) return commit(current, key, fingerprint, 'INSUFFICIENT_CURRENCY')
-        const packed = insertInventory(current.inventory, { itemDefinitionId, quantity }, data.items)
-        if ('code' in packed) return commit(current, key, fingerprint, packed.code)
-        const charged = changeCurrency(packed.inventory, -total)
-        return 'code' in charged
-          ? commit(current, key, fingerprint, charged.code)
-          : commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, charged.inventory))
-      }
-      if (operation.kind === 'pickup') {
-        if (admission === true || !('pickup' in admission) || admission.pickup.grant.lootId !== operation.lootId)
-          return commit(current, key, fingerprint, 'LOOT_UNAVAILABLE')
-        const { content } = admission.pickup.grant
-        const result =
-          content.kind === 'currency'
-            ? changeCurrency(current.inventory, content.amount)
-            : insertInventory(
-                current.inventory,
-                {
-                  itemDefinitionId: content.itemDefinitionId,
-                  quantity: content.quantity,
-                  ...(items.get(content.itemDefinitionId)?.kind === 'equipment' && {
-                    itemInstanceId: `loot:${createHash('sha256').update(operation.lootId).digest('base64url')}` as ItemInstanceId,
-                  }),
-                },
-                data.items
-              )
-        return 'code' in result
-          ? commit(current, key, fingerprint, result.code)
-          : commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, result.inventory), admission)
-      }
-      if (operation.kind === 'consume') {
-        if (admission === true || !('effect' in admission)) return commit(current, key, fingerprint, 'INVALID_ITEM')
-        const { bagSlot, itemDefinitionId } = operation
-        const source = current.inventory.bag[bagSlot]
-        const definition = items.get(itemDefinitionId)
-        if (definition?.kind !== 'consumable') return commit(current, key, fingerprint, 'INVALID_ITEM')
-        if (source?.kind !== 'stack' || source.itemDefinitionId !== itemDefinitionId || source.quantity <= 0)
-          return commit(current, key, fingerprint, 'SOURCE_CHANGED')
-        const bag = [...current.inventory.bag]
-        const quantity = source.quantity - 1
-        bag[bagSlot] = isNonNegativeSafeInteger(quantity) && quantity > 0 ? { ...source, quantity } : null
-        return commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, { ...current.inventory, bag }), admission)
-      }
-      const result = changeEquipment(current.inventory, operation, current.level, data.items)
-      return 'code' in result
-        ? commit(current, key, fingerprint, result.code)
-        : commit(current, key, fingerprint, 'CONFIRMED', withInventory(current, result.inventory))
+      return evaluateRequest(current, request, admission, commit)
+    },
+    stage(current: CharacterEconomy, request: CharacterRequest, admission: CharacterAdmission, rejection?: CharacterCommandCode) {
+      const prepare = (
+        _: CharacterEconomy,
+        key: string,
+        fingerprint: string,
+        code: CharacterCommandCode,
+        next = current,
+        sideEffect?: CharacterSideEffect
+      ) => ({
+        characterId: current.characterId,
+        expectedVersion: current.version,
+        next,
+        receipt: {
+          key,
+          fingerprint,
+          code,
+          changed: next !== current,
+          version: next.version,
+          ...(sideEffect && 'effect' in sideEffect && { effect: sideEffect.effect }),
+        },
+        pickup: sideEffect && 'pickup' in sideEffect ? sideEffect.pickup : undefined,
+      })
+      if (rejection) return prepare(current, request.key, request.fingerprint, rejection)
+      const mutation = evaluateRequest(current, request, admission, prepare)
+      return isNonNegativeSafeInteger(mutation.next.version)
+        ? mutation
+        : prepare(current, request.key, request.fingerprint, 'STALE_VERSION')
+    },
+    project(aggregate: CharacterEconomy) {
+      if (repository.project(aggregate)) applyStats(aggregate.characterId, stats(aggregate))
     },
     insert(characterId: CharacterId, grantId: string, grant: InventoryGrant): CharacterCommandCode {
       const normalized = parseInventoryGrant(grant)

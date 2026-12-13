@@ -5,6 +5,7 @@ import {
   type GroundLootGrant,
   type MapId,
   type NonNegativeSafeInteger,
+  type RewardIntent,
   type RewardReceipt,
   type WorldPoint,
 } from '@viesma/domain'
@@ -64,6 +65,26 @@ function orderedIntent(intent: EncounterRewardIntent): EncounterRewardIntent {
   }
 }
 
+export function prepareEncounterReward(
+  intent: EncounterRewardIntent,
+  data: GameData,
+  baseExperience: (mapId: MapId, spawnId: EncounterRewardIntent['claim']['spawnId']) => number,
+  randomForEntry: LootRollRng
+): { readonly source: EncounterRewardIntent; readonly reward: RewardIntent; readonly grants: readonly PendingGroundLootGrant[] } {
+  const source = orderedIntent(intent)
+  const { deathId, mapId, mapInstanceId, spawnId } = source.claim
+  const grants = rollSoloPersonalLoot(source, data, randomForEntry)
+  const allocated = new Map(
+    allocateSoloExperience(baseExperience(mapId, spawnId), source.groups).map((grant) => [grant.characterId, grant.exp])
+  )
+  const recipients = soloRewardRecipients(source.groups).map((characterId) => {
+    const exp = allocated.get(characterId) ?? 0
+    if (!isNonNegativeSafeInteger(exp)) throw new RangeError('Invalid allocated experience')
+    return { characterId, exp, groundLoot: grants.filter((grant) => grant.ownerCharacterId === characterId) }
+  })
+  return { source, reward: { deathId, mapId, mapInstanceId, balanceVersion: source.balanceVersion, recipients }, grants }
+}
+
 export function createMemoryPersonalLootRepository(
   data: GameData,
   characters: Pick<ReturnType<typeof createCharacterCoordinator>, 'prepareReward'>,
@@ -90,23 +111,16 @@ export function createMemoryPersonalLootRepository(
       settlements.delete(deathId)
     },
     commitReward(intent: EncounterRewardIntent): EncounterRewardReceipt {
-      const { deathId, mapId, mapInstanceId, spawnId, position: deathPosition, monsterId, generation, encounterId } = intent.claim
+      const { deathId, mapId, mapInstanceId, position: deathPosition, monsterId, generation, encounterId } = intent.claim
       const source = orderedIntent(intent)
       let settlement = settlements.get(deathId)
       if (settlement) {
         if (!isDeepStrictEqual(settlement.intent, source)) throw new RewardIdentityConflict()
       } else {
-        const grants = rollSoloPersonalLoot(source, data, randomForEntry)
-        const allocated = new Map(
-          allocateSoloExperience(baseExperience(mapId, spawnId), source.groups).map((grant) => [grant.characterId, grant.exp])
-        )
-        const experience = soloRewardRecipients(source.groups).map((characterId) => ({
-          characterId,
-          exp: allocated.get(characterId) ?? 0,
-        }))
+        const { reward, grants } = prepareEncounterReward(source, data, baseExperience, randomForEntry)
         settlement = {
           intent: structuredClone(source),
-          state: { kind: 'pending', grants, experience },
+          state: { kind: 'pending', grants, experience: reward.recipients },
         }
         settlements.set(deathId, settlement)
       }

@@ -10,6 +10,7 @@ import type {
   MapInstanceId,
   NonNegativeSafeInteger,
   SessionEpoch,
+  SimulationTick,
   WorldPoint,
 } from './types.js'
 
@@ -67,12 +68,22 @@ export interface CharacterRepository {
   findCharacter(characterId: CharacterId): Promise<Character | undefined>
 }
 
+export interface ConsumableEffect {
+  readonly kind: 'heal' | 'restoreMp'
+  readonly amount: number
+  readonly lifeStartedTick: SimulationTick
+  readonly dueTick: SimulationTick
+}
+
+export type ConsumableOutcome = 'CONFIRMED' | 'CONSUMED_NO_EFFECT' | 'CONSUMED_DEAD'
+
 export interface CharacterMutationReceipt {
   readonly key: string
   readonly fingerprint: string
   readonly code: CharacterCommandCode
   readonly changed: boolean
   readonly version: NonNegativeSafeInteger
+  readonly effect?: ConsumableEffect
 }
 
 export interface CharacterMutation {
