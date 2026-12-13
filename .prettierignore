@@ -5,4 +5,5 @@ content/assets/experimental-beginner-attack.json
 content/assets/experimental-staff-cast-01.json
 art/production/beginner/attack/one-hand-slash-02/manifest.json
 pnpm-lock.yaml
+packages/persistence/migrations/
 **/dist/

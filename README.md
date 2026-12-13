@@ -27,13 +27,23 @@ docker compose up --detach --wait --wait-timeout 90
 docker compose ps
 ```
 
-`up --wait` 會等待 healthcheck 透過容器內的 TCP 連線成功驗證帳密並執行 `SELECT 1`。`docker compose ps` 應顯示 `healthy`。啟動失敗可用 `docker compose logs postgres` 查看原因。`docker compose down` 停止服務並保留 named volume。M5.3 後安排可拋棄資料庫的 inventory 契約 spike，正式 PostgreSQL schema、migration 與 transaction 驗收由 M7 交付。 [開發路線圖](docs/ROADMAP.md#postgresql-契約-spikem53-後)
+`up --wait` 會等待 healthcheck 透過容器內的 TCP 連線驗證帳密並執行 `SELECT 1`。`docker compose ps` 應顯示 `healthy`。啟動失敗可用 `docker compose logs postgres` 查看原因。`docker compose down` 停止服務並保留 named volume。
 
 `.env` 與其他本機 env 檔由 Git 忽略。資料庫設定使用 `POSTGRES_*`，請保留 `VITE_*` 給可公開到瀏覽器的設定。使用 `config --quiet` 驗證 Compose，避免在終端或 CI 印出解析後的憑證。
 
+```sh
+pnpm run db:migrate
+pnpm run db:check
+pnpm run test:postgres
+```
+
+`db:migrate` 讀取根目錄 `.env` 或 shell 的 `POSTGRES_*` 設定，並對指定資料庫套用尚未執行的 migrations。`POSTGRES_HOST` 預設為 `127.0.0.1`。修改 schema 後以 `pnpm run db:generate --name <change>` 產生並審查下一段 SQL 與 journal。已套用的 SQL 與 journal 保持原樣，後續修正新增前向 migration。遷移是獨立部署步驟。
+
+`test:postgres` 使用同一份 Compose 配置建立一次性 project、volume、憑證和本機連接埠，驗證後清理。原生 PostgreSQL 18.7 可將 `VIESMA_TEST_POSTGRES_BIN` 設為包含 `initdb`、`pg_ctl`、`createdb`、`pg_dump` 和 `pg_restore` 的絕對目錄。資料庫不可用時測試命令會失敗。 [驗收與重現](docs/evidence/M7.1.md)
+
 ## 版本矩陣
 
-執行環境由 [`.node-version`](.node-version) 和 [根 package.json](package.json) 指定。依賴版本見 [lockfile](pnpm-lock.yaml)、[client](apps/client/package.json)、[server](apps/server/package.json) 與 [persistence catalog](pnpm-workspace.yaml)。開發用 PostgreSQL 版本見 [Compose](compose.yaml)；初次相容性驗證見 [M0](docs/evidence/M0.md#m01)。
+執行環境由 [`.node-version`](.node-version) 和 [根 package.json](package.json) 指定，應用依賴見 [client](apps/client/package.json) 與 [server](apps/server/package.json)。持久化採 PostgreSQL 18.7、Drizzle ORM 0.45.4、Drizzle Kit 0.31.11 及 `pg`／`@types/pg` 8.23.1。 [Compose](compose.yaml) · [persistence catalog](pnpm-workspace.yaml) · [lockfile](pnpm-lock.yaml) · [初次相容性驗證](docs/evidence/M0.md#m01)
 
 ## 後續採用的基線
 

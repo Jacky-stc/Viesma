@@ -5,6 +5,7 @@ packages:
 strictPeerDependencies: true
 
 allowBuilds:
+  esbuild: true
   msgpackr-extract: false
 
 packageExtensions:

@@ -293,10 +293,12 @@ M5.5 保留接受死亡當下的角色 identity 與資格，為全部合格非�
 | `inventory_items` | itemInstanceId、characterId、definitionId、quantity、metadata、location；location 為 bag slot 或 equipment slot，partial UNIQUE 各 owner／slot；quantity bounds |
 | `monster_deaths` | deathId PK、balanceVersion、immutable contribution／eligibility snapshot、rolled reward result、committedAt |
 | `reward_grants` | UNIQUE(deathId,characterId)、group pool、EXP amount、resulting version；audit／replay receipt |
-| `personal_loot` | lootId PK、owner、deathId、entryOrdinal、rolled content、mapId、position、deliveryInstanceId、state、expiresAt；UNIQUE(deathId,owner,entryOrdinal) |
-| `command_receipts` | UNIQUE(characterId,sessionEpoch,requestId)、type、canonical payload hash、result、version；同 key 不同 payload 拒絕 |
+| `personal_loot` | lootId PK、owner、deathId、穩定的 `tableEntryId`、rolled content、mapId、position、deliveryInstanceId、state、expiresAt；UNIQUE(deathId,owner,tableEntryId)，並以複合 FK 指向同一受領者 grant |
+| `command_receipts` | PK(characterId,sessionEpoch,requestKey)、type、canonical fingerprint、result、version；`requestKey` 保存原 `(requestEpoch,requestId)`；同 key 異 payload 拒絕 |
 
 Equipment 不另存一份 item copy；一筆 inventory_item 的 location 在 bag 與 equipment 之間移轉。Derived stats 由 definitions＋base stats 計算，不接受 client 或 cache 為真。房內 HP／MP、monster、party、inputs 不作 durable combat snapshot；每次新 play session 於 Village 重建滿 HP／MP。
+
+M7.1 adapters、Drizzle schema 和前向 migrations 位於 `packages/persistence`。完整角色讀取使用 `REPEATABLE READ READ ONLY`。異動在 `READ COMMITTED` 持有角色鎖，先移除受影響的 inventory 槽位，再插入相同 instance 身分的結果。收據保存現有 canonical fingerprint 全文，直接判定同鍵重送。`SessionRepository` 查詢持有 active 或 grace lease 的角色，M7.3 負責把已授權連線對應至 durable lease。各表約束及文字編碼見 [M7.1 驗收](evidence/M7.1.md)。
 
 ### 8.2 一致性與各 transaction
 

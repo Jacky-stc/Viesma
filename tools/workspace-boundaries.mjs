@@ -25,7 +25,7 @@ export function canImport(area, specifier) {
     return allowed.some((dependency) => specifier === `@viesma/${dependency}`)
   }
   if (area === 'packages/network-colyseus') return colyseusPackage.test(specifier)
-  if (area === 'packages/persistence') return databasePackage.test(specifier) || specifier === '@types/pg'
+  if (area === 'packages/persistence') return specifier.startsWith('node:') || databasePackage.test(specifier) || specifier === '@types/pg'
   if (area === 'apps/server') return !databasePackage.test(specifier)
   if (area === 'apps/client') {
     return !databasePackage.test(specifier) && !/^(?:@colyseus\/(?:core|ws-transport)|colyseus|express)(?:\/|$)/.test(specifier)

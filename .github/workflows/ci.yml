@@ -47,12 +47,10 @@ jobs:
             node_modules/.cache/playwright/remaining/**/late-fire-burst.json
           include-hidden-files: true
           if-no-files-found: ignore
-      - name: PostgreSQL health smoke
+      - name: PostgreSQL migration consistency
         run: |
-          node -e "require('node:fs').writeFileSync('.env', 'POSTGRES_PASSWORD=' + require('node:crypto').randomBytes(24).toString('hex') + '\n', { flag: 'wx' })"
-          docker compose config --quiet
-          docker compose up --detach --wait --wait-timeout 90
-          docker compose ps
-      - name: Clean up PostgreSQL
-        if: ${{ always() && hashFiles('.env') != '' }}
-        run: docker compose down --volumes
+          pnpm run db:check
+          pnpm --filter @viesma/persistence run db:generate
+          test -z "$(git status --porcelain -- packages/persistence/migrations)"
+      - name: PostgreSQL migration and repository tests
+        run: pnpm run test:postgres

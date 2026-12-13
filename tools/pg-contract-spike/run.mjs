@@ -10,8 +10,10 @@ import { clearTimeout, setTimeout } from 'node:timers'
 import { fileURLToPath, URL } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-const nativeBin = process.env.VIESMA_SPIKE_POSTGRES_BIN
-if (nativeBin && !isAbsolute(nativeBin)) throw new Error('VIESMA_SPIKE_POSTGRES_BIN must be an absolute path')
+const persistence = process.argv[2] === '--persistence'
+const nativeVariable = persistence ? 'VIESMA_TEST_POSTGRES_BIN' : 'VIESMA_SPIKE_POSTGRES_BIN'
+const nativeBin = process.env[nativeVariable]
+if (nativeBin && !isAbsolute(nativeBin)) throw new Error(`${nativeVariable} must be an absolute path`)
 const identity = `viesma_pg_${randomBytes(8).toString('hex')}`
 const password = randomBytes(24).toString('hex')
 const temp = await mkdtemp(join(tmpdir(), 'viesma-pg-contract-'))
@@ -53,6 +55,20 @@ function native(command, args, options) {
   return run(join(nativeBin, command + (process.platform === 'win32' ? '.exe' : '')), args, options)
 }
 
+async function stopNativeCluster() {
+  const pidFile = join(pgData, 'postmaster.pid')
+  if (!existsSync(pidFile)) return
+  const windowsPersistence = persistence && process.platform === 'win32'
+  const seconds = windowsPersistence ? 55 : 20
+  try {
+    await native('pg_ctl', ['-D', pgData, '-m', 'fast', '-w', '-t', String(seconds), 'stop'], { timeout: (seconds + 5) * 1000 })
+  } catch (error) {
+    if (!windowsPersistence) throw error
+    // A shutdown checkpoint can stall on Windows. This cluster is discarded after the tests.
+    if (existsSync(pidFile)) await native('pg_ctl', ['-D', pgData, '-m', 'immediate', '-w', '-t', '20', 'stop'])
+  }
+}
+
 async function removeClusterDirectory() {
   const resolvedTemp = await realpath(temp)
   if (dirname(resolvedTemp) !== (await realpath(tmpdir()))) throw new Error('Unexpected temporary cluster location')
@@ -62,6 +78,7 @@ async function removeClusterDirectory() {
 let launchAttempted = false
 try {
   let port
+  let container
   if (nativeBin) {
     const passwordFile = join(temp, 'password')
     await writeFile(passwordFile, `${password}\n`, { mode: 0o600 })
@@ -85,29 +102,45 @@ try {
     const endpoint = await run('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { env: pgEnv, capture: true })
     if (!/^(npipe:\/\/\/\/\.\/pipe\/|unix:\/\/\/)/.test(endpoint)) throw new Error('Expected a local Docker endpoint')
     await run('docker', ['version', '--format', '{{.Server.Version}}'], { env: pgEnv, capture: true, timeout: 5000 })
+    await run('docker', [...compose, 'config', '--quiet'], { env: pgEnv })
     launchAttempted = true
     await run('docker', [...compose, 'up', '--detach', '--wait', '--wait-timeout', '90', 'postgres'], { env: pgEnv, timeout: 120000 })
     const address = await run('docker', [...compose, 'port', 'postgres', '5432'], { env: pgEnv, capture: true })
     port = /^127\.0\.0\.1:(\d+)$/.exec(address)?.[1]
     if (!port) throw new Error('Expected PostgreSQL on an isolated loopback port')
+    if (persistence) container = await run('docker', [...compose, 'ps', '--quiet', 'postgres'], { env: pgEnv, capture: true })
   }
-  await run(
-    process.execPath,
-    ['node_modules/vitest/vitest.mjs', 'run', '--reporter=verbose', '--config', 'tools/pg-contract-spike/vitest.config.mjs'],
-    {
-      env: {
-        ...process.env,
+  const testEnv = persistence
+    ? {
+        VIESMA_TEST_DB_ID: identity,
+        VIESMA_TEST_DB_PASSWORD: password,
+        VIESMA_TEST_DB_PORT: String(port),
+        VIESMA_TEST_DB_CONTAINER: container ?? '',
+        VIESMA_TEST_DB_TEMP: temp,
+      }
+    : {
         VIESMA_SPIKE_DB_ID: identity,
         VIESMA_SPIKE_DB_PASSWORD: password,
         VIESMA_SPIKE_DB_PORT: String(port),
-      },
-      timeout: 120000,
+      }
+  await run(
+    process.execPath,
+    [
+      'node_modules/vitest/vitest.mjs',
+      'run',
+      '--reporter=verbose',
+      '--config',
+      persistence ? 'vitest.postgres.config.mjs' : 'tools/pg-contract-spike/vitest.config.mjs',
+    ],
+    {
+      env: { ...process.env, ...testEnv },
+      timeout: persistence ? 180000 : 120000,
     }
   )
 } finally {
   if (launchAttempted) {
     if (!nativeBin) await run('docker', [...compose, 'down', '--volumes'], { env: pgEnv })
-    else if (existsSync(join(pgData, 'postmaster.pid'))) await native('pg_ctl', ['-D', pgData, '-m', 'fast', '-w', '-t', '20', 'stop'])
+    else await stopNativeCluster()
   }
   await removeClusterDirectory()
 }

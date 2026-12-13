@@ -4,7 +4,7 @@ import { GAME_DATA_SCHEMA_VERSION, type GameData } from './types.js'
 import { array, fields, freeze, id, integer, invalid, maxBasisPoints, maxContentInteger, object, record, uniqueBy } from './validation.js'
 import { parseWorld } from './world.js'
 
-const maxSupportedLevel = 1000
+export const maxSupportedLevel = 1000
 
 /** Fixture 與 runtime validator 共用同一條曲線定義。 */
 export function requiredExp(coefficient: number, level: number): bigint {
