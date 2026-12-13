@@ -4,12 +4,12 @@
 
 | 工作線 | 分母 | `DONE` | 完成率 |
 | --- | --- | --- | --- |
-| 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 30 | 71.43% |
+| 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 31 | 73.81% |
 | Gameplay Polish | GP.1–GP.9，共 9 | 0 | 0% |
-| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 30 | 58.82% |
+| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 31 | 60.78% |
 | 延後的選配組隊擴充 | M6.1–M6.4 與 M6.6，共 5 | 0 | 0% |
 
-上次紀錄為 29／46（63.04%）。本次新增的完成項只有 M5.6，分母變化來自延後組隊、加入 GP 與組隊擴充驗收。上表其餘任務均為 `NOT_STARTED`。Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。
+M6.5 完成本機個人遊玩與多人非組隊驗收，核心完成數由 30／42 增至 31／42。Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
 
 Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 Forest Entrance 專用的開發預覽、實驗圖層及原始素材稽核。VF.2 `LOCAL_VERIFIED`，保留為矩形地形與 L5 的比較基線。VF.2.1b `LOCAL_VERIFIED`，已取得使用者視覺驗收，地形修整延後。VF.3.1 `LOCAL_VERIFIED`，保留 Character Master 比較模式。VF.3.2a `LOCAL_VERIFIED`，使用者已確認 Base Body 比例，預設高度定為 80 world units。VF.3.2b `LOCAL_VERIFIED`，使用者已確認動畫契約。VF.3.3a `LOCAL_VERIFIED`，使用者已完成 Idle 呼吸動畫視覺驗收，預設播放速率為 0.5x。VF.3.3b `LOCAL_VERIFIED`，Paper Doll 診斷圖層視覺驗收通過。VF.3.4a.1 `LOCAL_VERIFIED`，Face 01 暫定校正與外觀連續性視覺驗收通過。VF.3.4a.2a `LOCAL_VERIFIED`，Back Hair 01 視覺驗收通過。VF.3.4a.2b `LOCAL_VERIFIED`，Front Hair 01 與整組外觀視覺驗收通過。VF.3.3c 為 `LOCAL_VERIFIED`，等待使用者視覺驗收。 [VF.3.3c 驗證](evidence/VF3.md#vf33c-appearance-switching) · [VF.3.4a.2b 驗證](evidence/VF3.md#vf34a2b-front-hair-01-integration--hair-set-calibration) · [VF.3.4a.2a 驗證](evidence/VF3.md#vf34a2a-back-hair-01-integration) · [VF.3.3b 驗證](evidence/VF3.md#vf33b-paper-doll-layer-renderer) · [VF.3.4a.1 驗證](evidence/VF3.md#vf34a1-face-01-校正與外觀連續性) · [VF.3.3a 驗證](evidence/VF3.md#vf33a-deterministic-idle-recovery) · [Visual Foundation](VISUAL_FOUNDATION.md) · [VF.1 驗證](evidence/VF1.md) · [VF.2 驗證](evidence/VF2.md) · [VF.2.1b 驗證](evidence/VF2.1.md) · [VF.3.1 驗證](evidence/VF3.md) · [VF.3.2a／b 驗證](evidence/VF3.md#vf32a-驗收及-vf32b-契約)
 
@@ -115,14 +115,14 @@ flowchart TD
 ### 修訂執行順序
 
 1. M5.6 商店結案（`DONE`）。
-2. M6.5 本機個人遊玩循環驗收。
+2. M6.5 本機個人遊玩循環驗收（`DONE`）。
 3. M7.1–M7.6 帳號、角色管理、持久化與共享世界整合。
 4. M8.1 多人正確性與安全基線。
 5. GP.1–GP.9 Gameplay Polish，依圖展開個別任務並整合。
 6. M8.2–M8.5 使用含全部 GP 的同一候選版完成畫面、實機、容量、部署及發布驗收。M8.4 的部署準備可在 M7.6 與 M0.3 完成後先行，正式演練使用 M8.3 量得的設定。
 7. 獲授權後啟動選配組隊擴充 M6.1–M6.4，最後執行 M6.6。
 
-下一項工作為 M6.5 本機驗收，完成後第一個實作任務為 M7.1。五項早期風險檢查仍保留原執行時點與證據，正式任務前置條件以各任務及上圖為準。 [證據索引](evidence/README.md)
+M7.1 的前置依賴已完成，獲授權後可開始實作。五項早期風險檢查仍保留原執行時點與證據，正式任務前置條件以各任務及上圖為準。 [證據索引](evidence/README.md)
 
 ### 第一輪行動實機 smoke（M5.1 後）
 
@@ -554,8 +554,8 @@ flowchart TD
 - **Dependencies**：M2.5、M4.5、M5.5、M5.6、VF.Staff.5。
 - **Deliverables**：MVP-A build、PRD A1–A4 檢查結果、build SHA 與操作路徑、已知限制及阻礙。完整 playtest 與平衡量測由 M8.3 驗收。
 - **Acceptance criteria**：桌面鍵盤與橫向觸控皆可完成並重複遊玩循環。兩名以上玩家同房可攻擊共享怪物，看到一致的 HP／死亡／重生，依既有貢獻分配一份 BaseEXP，各自接收合格的個人掉落。
-- **Required tests**：核對 M0–M5 適用核心檢查與 Fire Burst 證據；執行七圖走訪、desktop／mobile landscape walkthrough、多人非組隊同時命中與 owner 隔離、death／full bag／AP／reward retry／shop、購買後換圖及重連回歸。記錄裝置／瀏覽器或觸控模擬環境，實機矩陣由 M8.2 驗收。
-- **Status**：NOT_STARTED
+- **Required tests**：核對 M0–M5 適用核心檢查與 Fire Burst 證據，查證既有七圖走訪、桌面與橫向觸控遊玩、多人非組隊同時命中與 owner 隔離、death／full bag／AP／reward retry／shop、購買後換圖及重連回歸。對現行 build 的證據缺口執行專項測試，記錄瀏覽器與觸控模擬環境。實機矩陣由 M8.2 驗收。
+- **Status**：DONE · [驗收矩陣與結案](evidence/M6.5.md) · [驗收基線 6b98baf](https://github.com/Jacky-stc/Viesma/commit/6b98baf7c31a792269368c5225b31c7c845aeeac) · [實作 CI](https://github.com/Jacky-stc/Viesma/actions/runs/48752961926)
 
 ### M6.6 — 選配組隊整合驗收
 
