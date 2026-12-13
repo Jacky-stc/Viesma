@@ -138,6 +138,57 @@ test.each([
   expect(peerAt(view, (tick + 6.1) * tickMs).attackKind).toBeUndefined()
 })
 
+test('skips Fire Burst recovery across a render gap and presents delayed damage without restarting the cast', () => {
+  const view = createRemotePresentation()
+  const feedback = createCombatPresentation()
+  const target = slime(25)
+  const cast = { ...attacking(102), attackKind: 'fire-burst' }
+  function receive(tick, player) {
+    view.receive(source, tick, tick * tickMs, [player], [target])
+    feedback.snapshot(source.mapInstanceId, tick, [player], [target])
+  }
+
+  receive(102, cast)
+  receive(105, cast)
+  receive(108, cast)
+  const active = view.sample(110 * tickMs)
+  expect(attackFrameAt(active.peers.get('peer').attackElapsedTicks, staffCandidateTiming, false)).toBe(1)
+  expect(feedback.sample(110 * tickMs, active.tick)).toEqual([])
+
+  receive(111, cast)
+  receive(114, cast)
+  // The next draw is past tick 116, while the latest snapshot still contains the cast.
+  const now = 119.5 * tickMs
+  const completed = view.sample(now)
+  expect(completed.tick).toBeCloseTo(116.5)
+  expect(completed.peers.get('peer')).toMatchObject({ state: 'idle' })
+  expect(completed.peers.get('peer').attackKind).toBeUndefined()
+
+  const delayed = {
+    mapInstanceId: source.mapInstanceId,
+    serverTick: 108,
+    events: [
+      {
+        id: 1,
+        tick: 106,
+        kind: 'monster',
+        attackKind: 'fire-burst',
+        targetId: target.monsterId,
+        generation: 1,
+        x: target.x,
+        y: target.y,
+        amount: 10,
+        critical: false,
+      },
+    ],
+  }
+  feedback.receive(delayed)
+  feedback.receive(delayed)
+  expect(feedback.sample(now, completed.tick)).toMatchObject([{ id: 1, progress: 0 }])
+  expect(feedback.receivedCount()).toBe(1)
+  expect(peerAt(view, now + tickMs).attackKind).toBeUndefined()
+})
+
 test('interpolates presentation in server ticks without changing the authoritative samples', () => {
   const view = createRemotePresentation()
   const first = Object.freeze(runner(0, { state: 'idle' }))

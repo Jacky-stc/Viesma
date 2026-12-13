@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { Buffer } from 'node:buffer'
 import { writeFile } from 'node:fs/promises'
 import { startBrowserFixtureServer } from '../../apps/server/test/browser-fixture-server.mjs'
+import { fireBurstDurationTicks, initialFireBurstBalance } from '../../packages/game-data/dist/index.js'
 import { combatDamageMessage } from '../../packages/protocol/dist/index.js'
 import { installAtlasAudit, readAtlasAudit } from './atlas-audit.mjs'
 import { routeFixtureRoom, routeFixtureTravel } from './fixture-room-routes.mjs'
@@ -10,11 +11,26 @@ import { delayRoomTraffic } from './room-latency.mjs'
 const host = (page) => page.locator('.playground-canvas')
 const mana = (page) => page.getByLabel('目前 MP')
 const castAtlases = { '894x796': 'cast', '325x76': 'staff', '512x128': 'flame', '1536x256': 'impact' }
+const { windupTicks, activeTicks } = initialFireBurstBalance
+const poseBoundaries = [0, windupTicks, windupTicks + activeTicks, fireBurstDurationTicks]
 
 async function recordCombat(page) {
   await host(page).evaluate((element) => {
     const frames = []
     const animationFrames = []
+    const renders = []
+    const readCasts = () => JSON.parse(element.dataset.combatCasts ?? '{}')
+    let confirmedPeerCast
+    globalThis.__viesmaMovementSmoke = {
+      record(event) {
+        if (event.kind === 'snapshot' && event.accepted && event.player?.attackKind === 'fire-burst') {
+          confirmedPeerCast = event.player.attackStartedTick
+        }
+        if (event.kind === 'render' && event.visualTick !== null && renders.length < 4096) {
+          renders.push({ rafMs: event.rafMs, tick: event.visualTick, mode: event.mode, confirmedPeerCast, casts: readCasts() })
+        }
+      },
+    }
     let previous
     function sample(timestamp) {
       if (previous !== undefined && animationFrames.length < 4096) {
@@ -25,11 +41,12 @@ async function recordCombat(page) {
     }
     globalThis.requestAnimationFrame(sample)
     const observer = new globalThis.MutationObserver(() => {
-      const { combatCasts, combatFireImpact, combatDamageLabels } = element.dataset
+      const { combatFireImpact, combatDamageLabels, remoteSnapshotTick } = element.dataset
       frames.push({
         time: globalThis.performance.now(),
         visibility: element.ownerDocument.visibilityState,
-        casts: JSON.parse(combatCasts ?? '{}'),
+        snapshotTick: Number(remoteSnapshotTick),
+        casts: readCasts(),
         impacts: JSON.parse(combatFireImpact ?? '[]').filter(({ frame }) => frame !== null),
         labels: (combatDamageLabels ?? '').split(','),
         mp: element.ownerDocument.querySelector('[aria-label="目前 MP"]')?.textContent.trim(),
@@ -38,13 +55,58 @@ async function recordCombat(page) {
     observer.observe(element, {
       attributeFilter: ['data-combat-casts', 'data-combat-fire-impact', 'data-combat-damage-labels'],
     })
-    globalThis.fireBurstTrace = { frames, animationFrames }
+    globalThis.fireBurstTrace = { frames, animationFrames, renders }
   })
   return (includeTiming = false) =>
     page.evaluate((includeTiming) => {
       const trace = globalThis.fireBurstTrace
       return includeTiming ? trace : trace.frames
     }, includeTiming)
+}
+
+async function trackCastPeers(caster, observer, casterId) {
+  const observerId = await host(observer).getAttribute('data-multiplayer-character-id')
+  await Promise.all(
+    [
+      [caster, observerId],
+      [observer, casterId],
+    ].map(([page, peerId]) =>
+      page.evaluate((id) => {
+        globalThis.__viesmaMovementSmoke.targetCharacterId = id
+      }, peerId)
+    )
+  )
+}
+
+function expectCastPresentation({ renders }, castAt, startTick, side) {
+  const endTick = startTick + fireBurstDurationTicks
+  const before = renders.findLastIndex(({ tick }) => tick < startTick)
+  const after = renders.findIndex(({ tick }) => tick >= endTick)
+  expect(before, `${side} renderer sampled before cast acceptance`).toBeGreaterThanOrEqual(0)
+  expect(after, `${side} renderer sampled after cast completion`).toBeGreaterThan(before)
+
+  // The presentation clock may jump across the whole cast. Otherwise one or
+  // more samples in the active window must contain a real pose.
+  const during = renders.slice(before + 1, after)
+  if (during.length === 0) return
+  const poses = during.flatMap((frame) => {
+    const pose = castAt(frame)
+    return pose ? [pose.index] : []
+  })
+  expect(poses.length, `${side} rendered during the cast but never drew a cast pose`).toBeGreaterThan(0)
+  expect(poses, `${side} cast progresses forward`).toEqual(poses.toSorted((a, b) => a - b))
+
+  // For a confirmed peer cast, a non-held sample strictly inside a phase
+  // proves that the presentation clock had an opportunity to show that pose.
+  for (let index = 0; index < poseBoundaries.length - 1; index++) {
+    const from = startTick + poseBoundaries[index]
+    const to = startTick + poseBoundaries[index + 1]
+    if (
+      during.some(({ tick, mode, confirmedPeerCast }) => mode !== 'hold' && confirmedPeerCast === startTick && from < tick && tick < to)
+    ) {
+      expect(poses, `${side} sampled confirmed F${index} but never drew it`).toContain(index)
+    }
+  }
 }
 
 async function attachTimeline(testInfo, name, clients, fixture, latency) {
@@ -97,6 +159,7 @@ test('delivers late Fire Burst exactly once after recovery at 150 ms RTT, then c
     }
     await expect.poll(async () => (await readAtlasAudit(page)).bitmaps).toEqual(expect.arrayContaining(Object.values(castAtlases)))
     const actor = await host(page).getAttribute('data-multiplayer-character-id')
+    await trackCastPeers(page, observer, actor)
     const stage = page.getByRole('region', { name: '平台測試場' })
     await page.bringToFront()
     await stage.focus()
@@ -112,16 +175,16 @@ test('delivers late Fire Burst exactly once after recovery at 150 ms RTT, then c
     const hasImpact = ({ impacts }) => impacts.some(({ id }) => ids.has(id))
     await expect.poll(async () => (await read()).some(hasImpact)).toBe(true)
     await expect(host(observer)).toHaveAttribute('data-combat-fire-impact', '[]')
-    const frames = await read()
-    const local = await readLocal()
+    const remote = await read(true)
+    const local = await readLocal(true)
+    const { frames } = remote
     const impactIndex = frames.findIndex(hasImpact)
     const castAt = ({ casts }) => casts.remote?.find(({ id }) => id === actor)
-    const recoveryIndex = frames.findIndex((frame) => castAt(frame)?.index === 2)
-    expect(local.some(({ casts, mp }) => casts.local?.index === 0 && mp === 'MP 30 / 30')).toBe(true)
-    const localPoses = local.flatMap(({ casts }) => (casts.local ? [casts.local.index] : []))
-    expect(localPoses).toEqual(localPoses.toSorted((a, b) => a - b))
-    expect(recoveryIndex).toBeGreaterThan(-1)
-    expect(impactIndex).toBeGreaterThan(recoveryIndex)
+    const startTick = first[0].tick - windupTicks
+    expectCastPresentation(local, ({ casts }) => casts.local, startTick, 'local')
+    expectCastPresentation(remote, castAt, startTick, 'observer')
+    expect(frames[impactIndex].snapshotTick).toBeGreaterThanOrEqual(startTick + fireBurstDurationTicks)
+    expect(fixture.movementAt(initial()).action).toBe('none')
     expect(frames.slice(impactIndex).some(castAt)).toBe(false)
     for (const { id, amount } of first) {
       const visible = frames.map(({ impacts }) => impacts.some((entry) => entry.id === id))
@@ -196,6 +259,7 @@ for (const rtt of [0, 150]) {
       )
       expect(seats[0]().roomId).toBe(seats[1]().roomId)
       const attackerId = await host(page).getAttribute('data-multiplayer-character-id')
+      await trackCastPeers(page, observer, attackerId)
       const stage = page.getByRole('region', { name: '平台測試場' })
       const state = page.getByLabel('Beginner 狀態')
       const attackEvents = (kind) => fixture.attackPreviewEvents().filter(({ attackKind }) => attackKind === kind)
@@ -221,8 +285,6 @@ for (const rtt of [0, 150]) {
       await expect(state).toContainText('朝左')
       await page.keyboard.press('KeyL')
       await expect(mana(page)).toHaveText('MP 29 / 30')
-      await expect.poll(async () => (await localFrames()).some(({ casts }) => casts.local?.index === 0 && casts.local.flame)).toBe(true)
-      await expect.poll(async () => (await localFrames()).some(({ casts }) => casts.local?.index === 2 && !casts.local.flame)).toBe(true)
       await expect.poll(() => fixture.movementAt(seats[0]()).action).toBe('none')
       expect(attackEvents('fire-burst')).toEqual([])
       expect((await localFrames()).flatMap(({ impacts }) => impacts)).toEqual([])
@@ -259,25 +321,14 @@ for (const rtt of [0, 150]) {
           )
           .toBe(true)
       }
-      await expect
-        .poll(async () =>
-          (await remoteFrames()).some(({ casts }) =>
-            casts.remote?.some(({ id, index, flame }) => id === attackerId && index === 1 && flame)
-          )
-        )
-        .toBe(true)
-      await expect
-        .poll(async () =>
-          (await remoteFrames()).some(({ casts }) =>
-            casts.remote?.some(({ id, index, flame }) => id === attackerId && index === 2 && !flame)
-          )
-        )
-        .toBe(true)
       await expect(host(page)).toHaveAttribute('data-combat-fire-impact', '[]')
       await expect(host(observer)).toHaveAttribute('data-combat-fire-impact', '[]')
       await expect(host(page)).not.toHaveAttribute('data-staff-fire-impact')
-      const [local, remote] = await Promise.all([localFrames(), remoteFrames()])
-      for (const trace of [local, remote]) {
+      const [local, remote] = await Promise.all([localFrames(true), remoteFrames(true)])
+      const startTick = hits[0].tick - windupTicks
+      expectCastPresentation(local, ({ casts }) => casts.local, startTick, 'local')
+      expectCastPresentation(remote, ({ casts }) => casts.remote?.find(({ id }) => id === attackerId), startTick, 'observer')
+      for (const { frames: trace } of [local, remote]) {
         const positionCounts = hits.map(({ id }) => {
           let starts = 0
           let visible = false
