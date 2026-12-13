@@ -14,6 +14,7 @@
 | [M6.5](M6.5.md)                  | MVP-A 的 A1–A4 驗收矩陣、非組隊多受領者、橫向觸控專項及 CI 適用性 |
 | [M7.1](M7.1.md)                  | PostgreSQL schema、Drizzle migrations、repository parity 與備份還原 |
 | [M7.2](M7.2.md)                  | 帳號 HTTP 契約、Argon2id 基準、cookie／CSRF、真 PostgreSQL 與 Chromium |
+| [M7.3](M7.3.md) | 角色建立與選角、遊玩租約、一次性票券、入房與 epoch 驗證 |
 | [PostgreSQL 契約 spike](PG-CONTRACT-SPIKE.md) | 背包換位、角色鎖、原子收據、COMMIT 恢復與非同步 tick              |
 | [Early Capacity Spike](EARLY-CAPACITY-SPIKE.md) | M5.5 單程序 Colyseus 容量、席位、戰鬥／交易與保留量               |
 | [CI 穩定化](CI-STABILIZATION.md) | Smoke 失敗調查、回歸修正與已查證的 GitHub Actions 結果            |

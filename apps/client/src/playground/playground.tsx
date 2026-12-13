@@ -1,6 +1,6 @@
-import type { LootResultCode } from '@viesma/protocol'
+import type { CharacterSelection, CharacterSummary, LootResultCode } from '@viesma/protocol'
 import type { GuideInteraction } from '@viesma/simulation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { touchControls } from '../input/browser-input'
 import type { AuxiliaryAction } from '../input/input-state'
 import type { MultiplayerPresentation } from '../multiplayer/run-multiplayer'
@@ -60,7 +60,15 @@ function lootFeedback(kind: 'pickup' | 'consume', code: LootResultCode): string 
   return messages[code]
 }
 
-export function Playground() {
+export function Playground({
+  selected,
+  accountActions,
+  onInitialJoinFailed,
+}: {
+  readonly selected?: { readonly character: CharacterSummary; readonly selection: CharacterSelection }
+  readonly accountActions?: ReactNode
+  readonly onInitialJoinFailed?: () => void
+}) {
   const hostRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLElement>(null)
   const helpRef = useRef<HTMLDialogElement>(null)
@@ -74,7 +82,7 @@ export function Playground() {
   const [showCharacterPreview] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('character') === '1')
   const [staffCastPlaying, setStaffCastPlaying] = useState(false)
   const [active, setActive] = useState(true)
-  const [mode, setMode] = useState<Mode>('interactive')
+  const [mode, setMode] = useState<Mode>(selected ? 'multiplayer' : 'interactive')
   const [presentation, setPresentation] = useState<PlaygroundPresentation>()
   const [multiplayer, setMultiplayer] = useState<MultiplayerPresentation>()
   const [multiplayerStatus, setMultiplayerStatus] = useState('')
@@ -90,6 +98,7 @@ export function Playground() {
   const onlineGuideClose = useRef<HTMLButtonElement>(null)
   const guide = presentation?.guide
   const guideInteraction = presentation?.guideInteraction
+  const onJoinFailed = useRef(onInitialJoinFailed)
 
   useEffect(() => {
     const host = hostRef.current
@@ -138,14 +147,18 @@ export function Playground() {
             toggleApPanel,
             toggleInventory,
             controller.signal,
-            preview
+            preview,
+            selected && { characterId: selected.character.characterId, joinTicket: selected.selection.joinTicket }
           )
         }
         return runPlayground(host, surface, mode, setPresentation, setActions, controller.signal, takeGuideClose, takeDebugDamage, preview)
       })
-      .catch(failedStartup)
+      .catch(() => {
+        if (!controller.signal.aborted) onJoinFailed.current?.()
+        failedStartup()
+      })
     return () => controller.abort()
-  }, [active, mode, showCharacterPreview])
+  }, [active, mode, selected, showCharacterPreview])
 
   useEffect(() => {
     if (onlineGuide) onlineGuideClose.current?.focus({ preventScroll: true })
@@ -205,43 +218,53 @@ export function Playground() {
         <div>
           <h1>Viesma</h1>
           <p aria-label="目前地圖">{(online ? multiplayer?.mapName : presentation?.mapName) ?? 'Beginner 平台測試場'}</p>
-          {online && <p>開發用匿名身分 · 進度僅暫存於伺服器記憶體</p>}
+          {online && (
+            <p>{selected ? `${selected.character.name} · 開發遊玩 · 本次遊玩進度暫存` : '開發用匿名身分 · 進度僅暫存於伺服器記憶體'}</p>
+          )}
           {online && multiplayer?.canInteractWithGuide && !onlineGuide && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
           {interactive && presentation?.nearPortal && <p>按 ↑／W 或點觸控 ↑ 進入傳送門</p>}
           {interactive && presentation?.canInteractWithGuide && !guideInteraction && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
         </div>
         <div className="playground-toolbar">
-          <a
-            className="playground-account-link"
-            href="/account"
-          >
-            帳號
-          </a>
-          <select
-            aria-label="場景模式"
-            value={mode}
-            onChange={(event) => {
-              resetStatus()
-              const value = event.target.value
-              setMode(value === 'scripted' || value === 'multiplayer' ? value : 'interactive')
-            }}
-          >
-            <option value="interactive">互動操作</option>
-            <option value="scripted">腳本播放</option>
-            <option value="multiplayer">多人測試</option>
-          </select>
+          {selected ? (
+            accountActions
+          ) : (
+            <>
+              <a
+                className="playground-account-link"
+                href="/account"
+              >
+                帳號
+              </a>
+              <select
+                aria-label="場景模式"
+                value={mode}
+                onChange={(event) => {
+                  resetStatus()
+                  const value = event.target.value
+                  setMode(value === 'scripted' || value === 'multiplayer' ? value : 'interactive')
+                }}
+              >
+                <option value="interactive">互動操作</option>
+                <option value="scripted">腳本播放</option>
+                <option value="multiplayer">多人測試</option>
+              </select>
+            </>
+          )}
           <button
             type="button"
             onClick={() => helpRef.current?.showModal()}
           >
             操作說明
           </button>
-          <button
-            type="button"
-            onClick={toggleScene}
-          >
-            {active ? '卸載場景' : '載入場景'}
-          </button>
+          {!selected && (
+            <button
+              type="button"
+              onClick={toggleScene}
+            >
+              {active ? '卸載場景' : '載入場景'}
+            </button>
+          )}
         </div>
       </header>
       <section
@@ -403,7 +426,7 @@ export function Playground() {
                 ? '多人場景已中斷或無法啟動，請確認本機伺服器與 WebGL 後重新載入。'
                 : '無法啟動場景，請確認瀏覽器支援 WebGL。'
               : online
-                ? multiplayerStatus || '連線至 M1…'
+                ? multiplayerStatus || (selected ? '連線至 Village…' : '連線至 M1…')
                 : active
                   ? '載入場景中…'
                   : '場景已卸載'}

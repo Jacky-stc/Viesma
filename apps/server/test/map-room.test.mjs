@@ -43,7 +43,7 @@ const server = new Server({ transport, gracefullyShutdown: false, greet: false }
 let client
 
 beforeAll(async () => {
-  server.define(mapRoomName, createMapRoomClass(world, version, 1))
+  server.define(mapRoomName, createMapRoomClass(world, version, 1, 'm1', 'guest'))
   await server.listen(0, '127.0.0.1')
   client = new Client(`http://127.0.0.1:${transport.server.address().port}`)
 })

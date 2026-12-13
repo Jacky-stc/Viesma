@@ -4,4 +4,4 @@ export { createPostgresDatabase, readPostgresConfig, type Database } from './dat
 export { createPostgresInventoryRepository } from './inventory.ts'
 export { migratePostgres } from './migrate.ts'
 export { createPostgresRewardRepository } from './rewards.ts'
-export { createPostgresSessionRepository } from './sessions.ts'
+export { createPostgresPlayLeaseRepository, createPostgresSessionRepository, type PlayLease } from './sessions.ts'

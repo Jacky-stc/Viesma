@@ -105,7 +105,12 @@ export function createMemoryCharacterRepository(
       const existing = entries.get(characterId)
       if (existing) return existing.state
       const state = create()
-      if (state.characterId !== characterId || state.version !== 0 || !isValidInventory(state.inventory, items) || hasDuplicate(state))
+      if (
+        state.characterId !== characterId ||
+        !isNonNegativeSafeInteger(state.version) ||
+        !isValidInventory(state.inventory, items) ||
+        hasDuplicate(state)
+      )
         throw new Error('Invalid initial character state')
       freezeEconomy(state)
       index(state)

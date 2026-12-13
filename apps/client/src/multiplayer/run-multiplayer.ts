@@ -1,4 +1,4 @@
-import { Client, type Room } from '@colyseus/sdk'
+import { Client, CloseCode, type Room } from '@colyseus/sdk'
 import { toSimulationTick, type Attributes, type EquipmentOperation, type ItemDefinitionId } from '@viesma/domain'
 import {
   initialEncounterRewardBalance,
@@ -39,6 +39,7 @@ import {
   refreshGroundLootMessage,
   transferFailureMessage,
   transferOfferMessage,
+  villageMapRoomName,
   type AllocateApRequest,
   type ApResultCode,
   type EquipmentRequest,
@@ -215,7 +216,8 @@ export async function runMultiplayer(
   toggleApPanel: () => void,
   toggleInventory: () => void,
   signal: AbortSignal,
-  characterPreview?: CharacterPreviewRef
+  characterPreview?: CharacterPreviewRef,
+  selected?: { readonly characterId: string; readonly joinTicket: string }
 ): Promise<void> {
   if (signal.aborted) return
   const document = host.ownerDocument
@@ -796,7 +798,7 @@ export async function runMultiplayer(
       if (travel?.source === scene && travel.requestId === failure.requestId) failTravel(travel, message, false)
       else if (failure.requestId === null && !travel) publishStatus(message)
     })
-    function onLeave() {
+    function onLeave(code: number) {
       if (!isCurrent()) return
       if (active === scene) {
         stopInput(scene)
@@ -808,6 +810,10 @@ export async function runMultiplayer(
       }
       scene.detach()
       if (awaiting === scene) awaiting = undefined
+      if (selected && code === CloseCode.CONSENTED) {
+        disconnect()
+        return
+      }
       if (recovery) {
         if (scene.binding) recovery.reconnectToken = scene.binding.reconnectToken
       } else if (scene.binding) {
@@ -1075,10 +1081,15 @@ export async function runMultiplayer(
     { once: true }
   )
 
-  const room = await client.joinOrCreate<MapRoomState>(mapRoomName, version, MapRoomSchema)
+  const mapId = selected ? 'village' : 'm1'
+  const room = await client.joinOrCreate<MapRoomState>(
+    selected ? villageMapRoomName : mapRoomName,
+    selected ? { ...version, joinTicket: selected.joinTicket } : version,
+    MapRoomSchema
+  )
   if (signal.aborted) {
     await room.leave()
     return
   }
-  attachRoom(room, { roomId: room.roomId, mapId: 'm1', mapEpoch: 0 })
+  attachRoom(room, { roomId: room.roomId, mapId, mapEpoch: 0 }, selected?.characterId)
 }

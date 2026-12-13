@@ -112,7 +112,7 @@ export async function startTransferFixture(createWorldCoordinator, createMapRoom
   const transport = new WebSocketTransport({ maxPayload: 4096 })
   const server = new Server({ transport, gracefullyShutdown: false, greet: false })
   function define(name, mapId) {
-    const ProductionRoom = createMapRoomClass(observedWorld, version, 15, mapId)
+    const ProductionRoom = createMapRoomClass(observedWorld, version, 15, mapId, 'guest')
     server.define(
       name,
       class extends ProductionRoom {

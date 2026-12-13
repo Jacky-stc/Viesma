@@ -119,6 +119,15 @@ export function createGroundLootStore(maps: readonly NormalizedMap[]) {
     view(owner: CharacterId, instance: MapInstanceId): GroundLootState {
       return views.get(owner)?.get(instance) ?? emptyView
     },
+    releaseOwner(owner: CharacterId): void {
+      for (const view of views.get(owner)?.values() ?? []) {
+        for (const id of view.loot.keys()) {
+          const delivery = records.get(id)
+          if (delivery?.status === 'GROUND') transition(delivery, 'EXPIRED')
+        }
+      }
+      views.delete(owner)
+    },
     rebind(
       owner: CharacterId,
       mapId: MapId,

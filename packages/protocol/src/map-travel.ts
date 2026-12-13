@@ -5,6 +5,7 @@ export type OnlineMapId = 'm1' | 'village'
 
 export type MapAdmission =
   | { readonly kind: 'fresh' }
+  | { readonly kind: 'selected'; readonly joinTicket: string }
   | { readonly kind: 'transfer'; readonly ticket: string; readonly reconnectToken: string }
   | { readonly kind: 'reconnect'; readonly reconnectToken: string }
 
@@ -50,6 +51,10 @@ function fields(value: unknown, ...keys: string[]): Record<string, unknown> | un
 export function parseMapAdmission(value: unknown): MapAdmission | undefined {
   const payload = record(value)
   if (!payload) return undefined
+  if (Object.hasOwn(payload, 'joinTicket')) {
+    if (Object.hasOwn(payload, 'ticket') || Object.hasOwn(payload, 'reconnectToken') || !isWireId(payload.joinTicket)) return undefined
+    return { kind: 'selected', joinTicket: payload.joinTicket }
+  }
   if (!Object.hasOwn(payload, 'ticket') && !Object.hasOwn(payload, 'reconnectToken')) return { kind: 'fresh' }
   const { reconnectToken, ticket } = payload
   if (!isWireId(reconnectToken)) return undefined

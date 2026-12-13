@@ -390,7 +390,7 @@ transport.wss.on('connection', (socket, req) => {
 
 const server = new Server({ transport, gracefullyShutdown: false, greet: false })
 function define(name, mapId) {
-  const ProductionRoom = createMapRoomClass(observedWorld, version, 15, mapId)
+  const ProductionRoom = createMapRoomClass(observedWorld, version, 15, mapId, 'guest')
   function observeAdmission(roomId, phase, options, admit) {
     try {
       return admit()

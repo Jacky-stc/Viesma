@@ -147,7 +147,14 @@ interface CharacterIdentity {
 }
 
 export function createPostgresCharacterRepository(db: Database, validateInventory: ValidateInventory) {
-  return {
+  const repository = {
+    async listOwned(accountId: AccountId) {
+      return db
+        .select({ characterId: characters.id, name: characters.displayName, level: characters.level })
+        .from(characters)
+        .where(eq(characters.accountId, accountId))
+        .orderBy(characters.id)
+    },
     async findCharacter(id: CharacterId) {
       const [row] = await db
         .select()
@@ -172,38 +179,54 @@ export function createPostgresCharacterRepository(db: Database, validateInventor
         { isolationLevel: 'repeatable read', accessMode: 'read only' }
       )
     },
-    async initialize(identity: CharacterIdentity, create: () => CharacterEconomy) {
-      const { characterId, accountId, displayName, normalizedName } = identity
-      if (!isDatabaseText(displayName) || !isDatabaseText(normalizedName)) throw new RangeError('Invalid PostgreSQL character name')
-      return db.transaction(
-        async (tx) => {
-          const [owner] = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for('update')
-          if (!owner) throw new Error('Missing character owner')
-          const existing = await lockCharacter(tx, characterId)
-          if (existing) {
-            if (existing.accountId !== owner.id) throw new Error('Character belongs to a different account')
-            return readEconomy(tx, existing)
-          }
-          const state = create()
-          if (state.characterId !== characterId || state.version !== 0 || !isStorableInventory(state.inventory, validateInventory)) {
-            throw new Error('Invalid initial character state')
-          }
-          await tx.insert(characters).values({
-            id: characterId,
-            accountId,
-            displayName,
-            normalizedName,
-            ...progressionColumns(state),
-            currency: state.inventory.currency,
-          })
-          await writeInventory(tx, characterId, state.inventory)
-          return state
-        },
-        { isolationLevel: 'read committed' }
-      )
+    async initialize(identity: CharacterIdentity, create: () => CharacterEconomy): Promise<CharacterEconomy> {
+      const result = await insertStarter(identity, create, false)
+      if (typeof result === 'string') throw new Error(result)
+      return result
     },
-  } satisfies CharacterRepository & {
-    read(id: CharacterId, owner?: AccountId): Promise<CharacterEconomy | undefined>
-    initialize(identity: CharacterIdentity, create: () => CharacterEconomy): Promise<CharacterEconomy>
+    createStarter(identity: CharacterIdentity, create: () => CharacterEconomy) {
+      return insertStarter(identity, create, true)
+    },
   }
+
+  async function insertStarter(identity: CharacterIdentity, create: () => CharacterEconomy, createOnly: boolean) {
+    const { characterId, accountId, displayName, normalizedName } = identity
+    if (!isDatabaseText(displayName) || !isDatabaseText(normalizedName)) throw new RangeError('Invalid PostgreSQL character name')
+    return db.transaction(
+      async (tx) => {
+        const [owner] = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for('update')
+        if (!owner) throw new Error('Missing character owner')
+        const existing = await lockCharacter(tx, characterId)
+        if (existing) {
+          if (existing.accountId !== owner.id) throw new Error('Character belongs to a different account')
+          if (createOnly) throw new Error('Invalid existing character identity')
+          return readEconomy(tx, existing)
+        }
+        const slots = await tx.select({ id: characters.id }).from(characters).where(eq(characters.accountId, accountId)).limit(3)
+        if (slots.length === 3) return 'CHARACTER_LIMIT' as const
+        const state = create()
+        if (state.characterId !== characterId || state.version !== 0 || !isStorableInventory(state.inventory, validateInventory)) {
+          throw new Error('Invalid initial character state')
+        }
+        const insert = tx.insert(characters).values({
+          id: characterId,
+          accountId,
+          displayName,
+          normalizedName,
+          ...progressionColumns(state),
+          currency: state.inventory.currency,
+        })
+        if (createOnly) {
+          const inserted = await insert.onConflictDoNothing({ target: characters.normalizedName }).returning({ id: characters.id })
+          if (!inserted.length) return 'NAME_TAKEN' as const
+        } else {
+          await insert
+        }
+        await writeInventory(tx, characterId, state.inventory)
+        return state
+      },
+      { isolationLevel: 'read committed' }
+    )
+  }
+  return repository satisfies CharacterRepository
 }

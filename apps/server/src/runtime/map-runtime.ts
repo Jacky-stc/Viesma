@@ -227,7 +227,8 @@ export function createMapRuntime(
   }
 
   const hasCapacity = () => !disposed && seats.size + reservations.size < mapRoomCapacity
-  const hasRetainedSeats = () => reservations.size > 0 || seats.size > bindings.size
+  const closingConnections = new Set<object>()
+  const hasRetainedSeats = () => reservations.size > 0 || seats.size > bindings.size || closingConnections.size > 0
   const updateRetention = () => lifecycle?.setRetainedSeats(hasRetainedSeats())
 
   return {
@@ -324,9 +325,13 @@ export function createMapRuntime(
         state = departure
       }
     },
-    join(connection: object, nowMilliseconds: number): MapRoomJoin | undefined {
-      if (!hasCapacity() || bindings.has(connection)) return undefined
-      const binding = { characterId: nextId() as CharacterId, connectionEpoch: nextId(), mapEpoch: initialMapEpoch }
+    join(
+      connection: object,
+      nowMilliseconds: number,
+      selected?: { characterId: CharacterId; connectionEpoch: string }
+    ): MapRoomJoin | undefined {
+      if (!hasCapacity() || bindings.has(connection) || (selected && seats.has(selected.characterId))) return undefined
+      const binding = { ...(selected ?? { characterId: nextId() as CharacterId, connectionEpoch: nextId() }), mapEpoch: initialMapEpoch }
       const seat = createSeat(binding, nowMilliseconds, state.tick)
       seats.set(binding.characterId, seat)
       bindings.set(connection, seat)
@@ -337,6 +342,12 @@ export function createMapRuntime(
       if (!seat) return
       bindings.delete(connection)
       seats.delete(seat.characterId)
+      if (closingConnections.delete(connection)) updateRetention()
+    },
+    holdForRelease(connection: object): void {
+      if (!bindings.has(connection)) return
+      closingConnections.add(connection)
+      updateRetention()
     },
     detach(connection: object): void {
       const seat = bindings.get(connection)
@@ -610,6 +621,7 @@ export function createMapRuntime(
       disposed = true
       seats.clear()
       bindings.clear()
+      closingConnections.clear()
       reservations.clear()
       recentDamage.length = 0
       releaseRemovedClaims([])

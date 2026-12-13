@@ -355,6 +355,8 @@ Grace window 30秒，body 與 seat 保留，輸入 neutral、仍可被 monster �
 
 HTTP session revoke／expiry 會結束其 play lease；pending accepted economy commands依 receipt 完成，不因撤銷回滾已提交內容。跨 room transfer 不是新 play session，沿用同 sessionEpoch、增加 mapEpoch，且只有一份 CharacterActor。
 
+M7.3 的 authenticated 遊玩需以 `VIESMA_AUTH_MEMORY_PLAY=1` 在開發環境啟用。選角在 `play_sessions` 先占用 live lease，60 秒 ticket 和 pending join 以程序內 registry 綁定原 auth session。實際初次入房從 PostgreSQL 讀取 owner aggregate，再由既有 WorldCoordinator 接手。日後遊玩異動留在本次租約的 memory actor，正式持久化由 M7.4 接合。租約清理在 body 與已接受工作釋放後寫入 `CLOSED`。 [HTTP API、租約與 M7.3 驗證](evidence/M7.3.md)
+
 ## 10. Mobile 與 rendering
 
 React 管 account／inventory／AP／dialogue／shop／HUD 與選配擴充的 party UI；Pixi 管 world、camera、sprite animation、damage numbers 與 ground loot。React 不每 tick setState 全世界；透過 selective subscriptions 更新 HUD，render adapter 從 snapshot／view model 讀取。

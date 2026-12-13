@@ -18,6 +18,6 @@ export default defineConfig({
   },
   webServer: [
     { command: 'pnpm --filter @viesma/client run preview', url: clientUrl },
-    { command: 'pnpm --filter @viesma/server run start', url: healthUrl },
+    { command: 'pnpm --filter @viesma/server run start', url: healthUrl, env: { VIESMA_DEV_GUEST: '1' } },
   ],
 })

@@ -318,8 +318,8 @@ export async function startBrowserFixtureServer({
       world.disposeRoom(runtime)
     },
   }
-  server.define(mapRoomName, createMapRoomClass(observedWorld, version))
-  server.define(villageMapRoomName, createMapRoomClass(observedWorld, version, 15, 'village'))
+  server.define(mapRoomName, createMapRoomClass(observedWorld, version, 15, 'm1', 'guest'))
+  server.define(villageMapRoomName, createMapRoomClass(observedWorld, version, 15, 'village', 'guest'))
   await server.listen(0, '127.0.0.1')
   const address = `127.0.0.1:${transport.server.address().port}`
   function groundContext({ roomId, sessionId }) {

@@ -45,6 +45,8 @@ pnpm run test:postgres
 
 啟動 PostgreSQL 並執行 `pnpm run db:migrate` 後，在根目錄的 `.env` 設定 `VIESMA_AUTH_ORIGIN=http://127.0.0.1:5173` 與 `VIESMA_AUTH_LOOPBACK_HTTP=1`。用 `pnpm dev` 啟動，從測試場的「帳號」連結開啟 `/account`。若 Vite 改用其他連接埠，請將 `VIESMA_AUTH_ORIGIN` 調整成瀏覽器使用的 origin 並重啟伺服器。生產環境的 origin 必須使用 HTTPS。
 
+開發時加上 `VIESMA_AUTH_MEMORY_PLAY=1`，即可在 `/account` 建立 Beginner、選角進入 Village，並用「返回選角」釋放遊玩租約。角色建立與租約保存在 PostgreSQL。遊玩期間的進度、經濟、掉落與角色位置屬於本次遊玩，下一次選角會重新讀取已儲存的角色。生產環境目前開放帳號與角色管理，遊玩須等 M7.4 接上持久化經濟。 [角色 API 與租約](docs/evidence/M7.3.md)
+
 帳號 UI 的重現指令為 `pnpm run build`、`pnpm exec playwright install chromium`、`pnpm run test:auth:browser`。瀏覽器測試啟動隔離的 PostgreSQL 及臨時 HTTP 埠，使用桌面與橫向手機 Chromium 設定檔。 [帳號驗證契約](docs/evidence/M7.2.md)
 
 ## 版本矩陣
@@ -118,7 +120,7 @@ pnpm run test:visual --reporter=line
 
 使用 `pnpm dev` 啟動 client 與本機 server。以兩個分頁開啟 Vite 網址，將場景模式切到「多人測試」。點選場景取得焦點後，以 ←／→ 或 A／D 移動、Space 跳躍。兩端的「同房角色數」會更新。切換模式或卸載場景就會離開房間。
 
-Vite dev 與 preview 以 `/multiplayer` 代理本機的 matchmaking 與 WebSocket。自訂連接埠時，讓兩個程序使用相同的 `VIESMA_SERVER_PORT`。角色為單次連線的匿名開發角色，入房會比對 protocol／balance／地圖內容版本。本人的移動由瀏覽器以 30 Hz 即時預測，再依伺服器確認重播。瀏覽器以 10 Hz 公開 patch 和 100 ms 的緩衝畫出同伴的移動與房內共用的巡邏 Slime。 [房間與同步契約](docs/ARCHITECTURE.md#5-input-protocol-與同步)
+Vite dev 與 preview 以 `/multiplayer` 代理本機的 matchmaking 與 WebSocket。自訂連接埠時，讓兩個程序使用相同的 `VIESMA_SERVER_PORT`。未配置帳號驗證的開發環境可設定 `VIESMA_DEV_GUEST=1`，於測試場使用單次連線的匿名角色。入房會比對 protocol／balance／地圖內容版本。本人的移動由瀏覽器以 30 Hz 即時預測，再依伺服器確認重播。瀏覽器以 10 Hz 公開 patch 和 100 ms 的緩衝畫出同伴的移動與房內共用的巡邏 Slime。 [房間與同步契約](docs/ARCHITECTURE.md#5-input-protocol-與同步)
 
 多人畫面診斷預設關閉。需要檢查瀏覽器取樣或 sprite 清理時，可用 `/?multiplayerDiagnostics=1` 開啟頁面，再切到「多人測試」。
 

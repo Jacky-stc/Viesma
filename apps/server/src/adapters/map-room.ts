@@ -1,4 +1,15 @@
-import { ClientState, CloseCode, ErrorCode, getMessageBytes, matchMaker, Protocol, Room, ServerError, type Client } from '@colyseus/core'
+import {
+  ClientState,
+  CloseCode,
+  ErrorCode,
+  getMessageBytes,
+  matchMaker,
+  Protocol,
+  Room,
+  ServerError,
+  type AuthContext,
+  type Client,
+} from '@colyseus/core'
 import { MapRoomSchema, updateMapRoomSchema, type MapRoomState } from '@viesma/network-colyseus'
 import {
   allocateApMessage,
@@ -29,6 +40,7 @@ import {
   type OnlineMapId,
   type TransferOffer,
 } from '@viesma/protocol'
+import type { CharacterPlay } from '../auth/play.ts'
 import { mapRoomCapacity, type MapRuntime } from '../runtime/map-runtime.ts'
 import type { GroundLootFeed, RoomPeer, WorldCoordinator } from '../runtime/world-coordinator.ts'
 
@@ -41,7 +53,22 @@ function sendCredential(client: Client, message: string, payload: MapRoomSession
   client.enqueueRaw(getMessageBytes.raw(Protocol.ROOM_DATA, message, payload))
 }
 
-export function createMapRoomClass(world: WorldCoordinator, version: JoinVersion, reservationSeconds = 15, mapId: OnlineMapId = 'm1') {
+type AdmissionMode =
+  | 'guest'
+  | 'disabled'
+  | {
+      readonly play: CharacterPlay
+      readonly origin: string
+      readonly sessionHash: (cookieHeader: string | null) => string | undefined
+    }
+
+export function createMapRoomClass(
+  world: WorldCoordinator,
+  version: JoinVersion,
+  reservationSeconds = 15,
+  mapId: OnlineMapId = 'm1',
+  mode: AdmissionMode = 'disabled'
+) {
   return class MapRoom extends Room<{ state: MapRoomState }> {
     maxClients = mapRoomCapacity
     patchRate = 100
@@ -52,6 +79,7 @@ export function createMapRoomClass(world: WorldCoordinator, version: JoinVersion
     #inventoryVersion = new WeakMap<Client, number>()
     #lootFeed = new WeakMap<Client, GroundLootFeed>()
     #lootRefresh = new WeakMap<Client, unknown>()
+    #proofs = new WeakMap<Client, NonNullable<Awaited<ReturnType<CharacterPlay['authorize']>>>>()
 
     onCreate(): void {
       const runtime = world.createRoom(mapId, this.roomId, {
@@ -96,16 +124,37 @@ export function createMapRoomClass(world: WorldCoordinator, version: JoinVersion
       })
     }
 
-    onAuth(_client: Client, options: unknown): true {
+    async onAuth(client: Client, options: unknown, context: AuthContext): Promise<true> {
       const result = checkJoinVersion(version, options)
       if (!result.ok) throw new ServerError(ErrorCode.AUTH_FAILED, result.code)
       if (!world.canAdmit()) throw new ServerError(ErrorCode.AUTH_FAILED, 'WORLD_TICK_BACKLOG')
-      return true
+      if (mode === 'guest') return true
+      const admission = parseMapAdmission(options)
+      if (mode === 'disabled' || !admission || admission.kind === 'fresh' || (admission.kind === 'selected' && mapId !== 'village')) {
+        throw new ServerError(ErrorCode.AUTH_FAILED, 'MAP_ADMISSION_INVALID')
+      }
+      const extraFields = admission.kind === 'transfer' ? 2 : 1
+      const authHash = context.headers.get('origin') === mode.origin && mode.sessionHash(context.headers.get('cookie'))
+      if (!authHash || Object.keys(options as object).length !== 3 + extraFields) {
+        throw new ServerError(ErrorCode.AUTH_FAILED, 'MAP_ADMISSION_INVALID')
+      }
+      try {
+        const proof = await mode.play.authorize(admission, authHash)
+        if (proof) {
+          this.#proofs.set(client, proof)
+          return true
+        }
+      } catch {
+        throw new ServerError(ErrorCode.AUTH_FAILED, 'PLAY_UNAVAILABLE')
+      }
+      throw new ServerError(ErrorCode.AUTH_FAILED, 'MAP_ADMISSION_INVALID')
     }
 
     onJoin(client: Client, options: unknown): void {
       const admission = parseMapAdmission(options)
       const runtime = this.#runtime
+      const proof = this.#proofs.get(client)
+      this.#proofs.delete(client)
       if (!runtime || !admission) throw new ServerError(ErrorCode.AUTH_FAILED, 'MAP_ADMISSION_INVALID')
       const peer: RoomPeer = {
         connection: client,
@@ -125,10 +174,16 @@ export function createMapRoomClass(world: WorldCoordinator, version: JoinVersion
           if (this.clients.getById(client.sessionId) === client) this.kickClient(client.sessionId)
         },
       }
+      if (admission.kind === 'selected' && typeof mode === 'object' && proof && 'aggregate' in proof) {
+        if (mode.play.join(runtime, peer, proof.play, proof.aggregate)) return
+        throw new ServerError(ErrorCode.MATCHMAKE_INVALID_CRITERIA, 'MAP_SEAT_UNAVAILABLE')
+      }
       if (!world.canAdmit()) throw new ServerError(ErrorCode.AUTH_FAILED, 'WORLD_TICK_BACKLOG')
-      if (admission.kind === 'transfer' && world.acceptTransfer(runtime, peer, admission.ticket, admission.reconnectToken)) return
-      if (admission.kind === 'reconnect' && world.reconnect(runtime, peer, admission.reconnectToken)) return
-      if (admission.kind !== 'fresh' || mapId !== 'm1') throw new ServerError(ErrorCode.AUTH_FAILED, 'MAP_ADMISSION_INVALID')
+      if (admission.kind === 'transfer' && world.acceptTransfer(runtime, peer, admission.ticket, admission.reconnectToken, proof?.play))
+        return
+      if (admission.kind === 'reconnect' && world.reconnect(runtime, peer, admission.reconnectToken, proof?.play)) return
+      if (mode !== 'guest' || admission.kind !== 'fresh' || mapId !== 'm1')
+        throw new ServerError(ErrorCode.AUTH_FAILED, 'MAP_ADMISSION_INVALID')
       if (!world.join(runtime, peer)) throw new ServerError(ErrorCode.MATCHMAKE_INVALID_CRITERIA, 'MAP_SEAT_UNAVAILABLE')
     }
 

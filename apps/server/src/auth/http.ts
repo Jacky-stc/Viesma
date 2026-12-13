@@ -1,8 +1,10 @@
-import type { AccountId, AccountRepository, AuthSessionRepository } from '@viesma/domain'
+import type { AccountId, AccountRepository, AuthSessionRepository, CharacterId } from '@viesma/domain'
 import {
   authApiPath,
   isValidAccountPassword,
+  isWireId,
   normalizeAccountHandle,
+  normalizeCharacterName,
   type AccountView,
   type AuthError,
   type AuthSessionView,
@@ -12,6 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { isIP } from 'node:net'
 import type { AuthConfig } from './config.ts'
 import type { PasswordHasher } from './password.ts'
+import type { CharacterPlay } from './play.ts'
 import { createCredentialLimiter, maxCredentialOperations } from './rate-limit.ts'
 import { createAuthSecurity, hashSessionToken, randomToken, sessionLifetimeMs } from './security.ts'
 
@@ -19,6 +22,7 @@ interface AuthDependencies {
   readonly accounts: AccountRepository
   readonly sessions: AuthSessionRepository
   readonly passwords: PasswordHasher
+  readonly play?: { readonly service: CharacterPlay; readonly enabled: boolean } | undefined
 }
 
 type CredentialResponse = Response<AccountView | AuthSessionView | AuthError>
@@ -33,7 +37,7 @@ function clientIp(req: Request) {
   return address || 'unknown'
 }
 
-export function mountAccountAuth(app: Application, config: AuthConfig, { accounts, sessions, passwords }: AuthDependencies) {
+export function mountAccountAuth(app: Application, config: AuthConfig, { accounts, sessions, passwords, play }: AuthDependencies) {
   const api = express()
   api.disable('x-powered-by')
   api.disable('etag')
@@ -45,8 +49,7 @@ export function mountAccountAuth(app: Application, config: AuthConfig, { account
   const limit = createCredentialLimiter()
   let pendingCredentials = 0
 
-  async function lookupAccount(req: Request) {
-    const tokenHash = security.sessionHash(req)
+  async function lookupAccount(req: Request, tokenHash = security.sessionHash(req.get('Cookie'))) {
     return tokenHash ? sessions.findAuthSession(tokenHash) : undefined
   }
 
@@ -148,7 +151,9 @@ export function mountAccountAuth(app: Application, config: AuthConfig, { account
           return
         }
         const token = randomToken()
-        await sessions.createAuthSession(account.accountId, hashSessionToken(token), sessionLifetimeMs, security.sessionHash(req))
+        const previous = security.sessionHash(req.get('Cookie'))
+        await sessions.createAuthSession(account.accountId, hashSessionToken(token), sessionLifetimeMs, previous)
+        if (previous) play?.service.revoke(previous)
         security.setSession(res, token)
         res.json({ account: { username } })
       } finally {
@@ -165,11 +170,90 @@ export function mountAccountAuth(app: Application, config: AuthConfig, { account
       res.status(400).json({ error: 'invalid_request' })
       return
     }
-    const tokenHash = security.sessionHash(req)
-    if (tokenHash) await sessions.revokeAuthSession(tokenHash)
+    const tokenHash = security.sessionHash(req.get('Cookie'))
+    if (tokenHash) {
+      await sessions.revokeAuthSession(tokenHash)
+      play?.service.revoke(tokenHash)
+    }
     security.clearSession(res)
     res.status(204).end()
   })
+
+  if (play) {
+    function characterRequest(handler: (req: Request, res: Response, owner: AccountId, authHash: string) => Promise<void>): RequestHandler {
+      return async (req, res) => {
+        const authHash = security.sessionHash(req.get('Cookie'))
+        const owner = authHash && (await lookupAccount(req, authHash))
+        if (!owner || !authHash) {
+          res.status(401).json({ error: 'AUTH_REQUIRED' })
+          return
+        }
+        await handler(req, res, owner.accountId, authHash)
+      }
+    }
+
+    function stringField(body: unknown, key: string): string | undefined {
+      if (isObject(body) && Object.keys(body).length === 1 && Object.hasOwn(body, key) && typeof body[key] === 'string') return body[key]
+    }
+
+    const isEpoch = (value: string | undefined): value is string =>
+      value !== undefined && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value)
+
+    api.get(
+      '/characters',
+      requireRead,
+      characterRequest(async (_req, res, owner) => {
+        res.json({ characters: await play.service.list(owner), playEnabled: play.enabled })
+      })
+    )
+    api.post(
+      '/characters',
+      requireMutation,
+      requireJson,
+      characterRequest(async (req, res, owner) => {
+        const submitted = stringField(req.body, 'name')
+        const normalized = submitted === undefined ? undefined : normalizeCharacterName(submitted)
+        if (!normalized) {
+          res.status(400).json({ error: submitted === undefined ? 'invalid_request' : 'INVALID_NAME' })
+          return
+        }
+        const result = await play.service.create(owner, normalized.name, normalized.key)
+        if (typeof result === 'string') res.status(409).json({ error: result })
+        else res.status(201).json(result)
+      })
+    )
+    api.post(
+      '/characters/select',
+      requireMutation,
+      requireJson,
+      characterRequest(async (req, res, owner, authHash) => {
+        const id = stringField(req.body, 'characterId')
+        if (!isWireId(id) || id.includes('\0') || /[\uD800-\uDFFF]/u.test(id)) {
+          res.status(400).json({ error: 'invalid_request' })
+          return
+        }
+        const result = play.enabled ? await play.service.select(owner, authHash, id as CharacterId) : 'PLAY_UNAVAILABLE'
+        if (typeof result === 'string') {
+          const status = { CHARACTER_NOT_FOUND: 404, SESSION_IN_USE: 409, AUTH_REQUIRED: 401, PLAY_UNAVAILABLE: 503 } as const
+          res.status(result in status ? status[result as keyof typeof status] : 400).json({ error: result })
+        } else res.json(result)
+      })
+    )
+    api.post(
+      '/play/end',
+      requireMutation,
+      requireJson,
+      characterRequest(async (req, res, _owner, authHash) => {
+        const epoch = stringField(req.body, 'sessionEpoch')
+        if (!isEpoch(epoch)) {
+          res.status(400).json({ error: 'invalid_request' })
+          return
+        }
+        await play.service.end(authHash, epoch)
+        res.status(204).end()
+      })
+    )
+  }
 
   const handleError: ErrorRequestHandler = (_error, _req, res: Response<AuthError>, next) => {
     console.error('Viesma authentication request failed')

@@ -123,6 +123,8 @@ try {
       VIESMA_AUTH_CLIENT_PORT: String(clientPort),
       VIESMA_AUTH_ORIGIN: `http://127.0.0.1:${clientPort}`,
       VIESMA_AUTH_LOOPBACK_HTTP: '1',
+      VIESMA_AUTH_MEMORY_PLAY: '1',
+      VIESMA_DEV_GUEST: '1',
       VIESMA_AUTH_TRUST_LOOPBACK_PROXY: '0',
     }
     await run(process.execPath, ['packages/persistence/dist/migrate-cli.js'], { env })

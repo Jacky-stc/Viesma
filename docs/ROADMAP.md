@@ -592,7 +592,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：auth endpoints／UI、session repository、security config／tests。
 - **Acceptance criteria**：無原密碼／token log；session revoke／expiry 生效；cross-origin mutation／invalid CSRF／credential flood 被拒。
 - **Required tests**：normal login、wrong password／unknown handle 同型錯誤、normalization／password bounds、cookie flags、session replay／revoke、CSRF／Origin／rate limits。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.2.md)
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.2.md) · [含 CI 修正的實作已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49089632334)
 
 ### M7.3 — Character creation／selection 與 play lease
 
@@ -603,7 +603,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：character endpoints／screens、atomic starter creation、authenticated room join／session registry。
 - **Acceptance criteria**：跨 account character access 拒絕；並行建立不超3；另一 tab 顯示 SESSION_IN_USE，舊角色不被踢；new session 從 Village 滿血開始。
 - **Required tests**：creation rollback／parallel limits／duplicate names、ticket expiry／one-use／wrong owner、duplicate login／select races、舊 epoch command 拒絕。
-- **Status**：NOT_STARTED
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.3.md) · [150 ms 瀏覽器往返待標準 CI 複驗](evidence/M7.3.md#換圖與重連)
 
 ### M7.4 — Atomic economy transactions 與 idempotency
 

@@ -580,6 +580,7 @@ test('interpolates under patch jitter and shares M1 monsters through rejoin and 
             const view = host.ownerDocument.defaultView
             function collect() {
               const { remoteSnapshotTick, sharedMonsters } = host.dataset
+              if (remoteSnapshotTick === undefined || sharedMonsters === undefined) return
               snapshots.set(Number(remoteSnapshotTick), JSON.parse(sharedMonsters))
               if (snapshots.size >= 8) {
                 observer.disconnect()

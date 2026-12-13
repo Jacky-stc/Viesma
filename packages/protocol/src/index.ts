@@ -1,4 +1,5 @@
 export * from './auth.js'
+export * from './characters.js'
 export {
   maxCombatDamageAgeTicks,
   maxCombatDamageEvents,
@@ -32,7 +33,7 @@ export {
   type OwnerInventory,
 } from './inventory.js'
 export { PROTOCOL_VERSION, checkJoinVersion, type JoinVersion, type JoinVersionResult } from './join-version.js'
-export { isPlayerAttackKind, parseInputFrame, parseMapRoomJoin } from './map-room.js'
+export { isPlayerAttackKind, isWireId, parseInputFrame, parseMapRoomJoin } from './map-room.js'
 export type { InputFrame, MapRoomJoin, PublicMapRoom, PublicMonster, PublicPlayer, PublicRoomHeader } from './map-room.js'
 export {
   parseMapAdmission,

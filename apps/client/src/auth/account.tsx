@@ -3,16 +3,22 @@ import {
   csrfHeader,
   isValidAccountPassword,
   normalizeAccountHandle,
+  normalizeCharacterName,
   type AccountInput,
   type AccountView,
   type AuthError,
   type AuthSessionView,
+  type CharacterError,
+  type CharacterListView,
+  type CharacterSelection,
+  type CharacterSummary,
   type CsrfView,
 } from '@viesma/protocol'
 import { useEffect, useState, type FormEvent } from 'react'
+import { Playground } from '../playground/playground'
 import './account.css'
 
-const messages: Record<AuthError['error'], string> = {
+const messages: Record<AuthError['error'] | CharacterError, string> = {
   invalid_request: '無法處理這項請求，請重試。',
   invalid_username: '帳號須為 3–24 個英文字母、數字或底線。',
   invalid_password: '密碼須為 12–128 個 Unicode 字元。',
@@ -24,22 +30,36 @@ const messages: Record<AuthError['error'], string> = {
   rate_limited: '嘗試次數過多，請稍後重試。',
   auth_busy: '帳號服務忙碌中，請稍後重試。',
   auth_unavailable: '帳號服務目前無法使用，請稍後重試。',
+  AUTH_REQUIRED: '登入已失效，請重新登入。',
+  INVALID_NAME: '角色名稱須為 2–12 個 Unicode 字母、數字或底線。',
+  NAME_TAKEN: '這個角色名稱已被使用。',
+  CHARACTER_LIMIT: '每個帳號最多可以建立三個角色。',
+  CHARACTER_NOT_FOUND: '找不到可選擇的角色。',
+  SESSION_IN_USE: '此帳號已有遊玩中的連線（SESSION_IN_USE）。',
+  PLAY_UNAVAILABLE: '目前無法進入遊戲，請稍後重試。',
 }
 
-type Operation = 'register' | 'login' | 'logout'
-class AuthRequestError extends Error {}
+type Operation = 'register' | 'login' | 'logout' | 'characters' | 'characters/select' | 'play/end'
+class AuthRequestError extends Error {
+  constructor(readonly code: keyof typeof messages) {
+    super(messages[code])
+  }
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${authApiPath}/${path}`, { ...options, credentials: 'same-origin', cache: 'no-store' })
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as AuthError | null
+    const body = (await response.json().catch(() => null)) as { error: keyof typeof messages } | null
     const code = body?.error
-    throw new AuthRequestError(code && Object.hasOwn(messages, code) ? messages[code] : messages.auth_unavailable)
+    throw new AuthRequestError(code && Object.hasOwn(messages, code) ? code : 'auth_unavailable')
   }
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
-async function mutate<T>(operation: Operation, input?: AccountInput) {
+async function mutate<T>(
+  operation: Operation,
+  input?: AccountInput | { name: string } | { characterId: string } | { sessionEpoch: string }
+) {
   const { csrfToken } = await request<CsrfView>('csrf')
   return request<T>(operation, {
     method: 'POST',
@@ -56,7 +76,13 @@ export function Account() {
   const [username, setUsername] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [pending, setPending] = useState(false)
+  const [operation, setOperation] = useState<Operation>()
+  const [list, setList] = useState<CharacterListView>()
+  const [listError, setListError] = useState('')
+  const [listAttempt, setListAttempt] = useState(0)
+  const [characterName, setCharacterName] = useState('')
+  const [selected, setSelected] = useState<{ readonly character: CharacterSummary; readonly selection: CharacterSelection }>()
+  const pending = operation !== undefined
 
   useEffect(() => {
     const controller = new AbortController()
@@ -72,6 +98,80 @@ export function Account() {
     return () => controller.abort()
   }, [restoreAttempt])
 
+  useEffect(() => {
+    if (!account) return
+    const controller = new AbortController()
+    void request<CharacterListView>('characters', { signal: controller.signal })
+      .then((view) => {
+        if (!controller.signal.aborted) setList(view)
+      })
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return
+        if (failure instanceof AuthRequestError && failure.code === 'AUTH_REQUIRED') {
+          setAccount(null)
+          setList(undefined)
+          setError(failure.message)
+        } else {
+          setListError(failure instanceof AuthRequestError ? failure.message : messages.auth_unavailable)
+        }
+      })
+    return () => controller.abort()
+  }, [account, listAttempt])
+
+  function showFailure(failure: unknown) {
+    if (failure instanceof AuthRequestError && failure.code === 'AUTH_REQUIRED') {
+      setSelected(undefined)
+      setList(undefined)
+      setAccount(null)
+    }
+    setError(failure instanceof AuthRequestError ? failure.message : messages.auth_unavailable)
+  }
+
+  async function createCharacter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending || !list) return
+    if (!normalizeCharacterName(characterName)) return setError(messages.INVALID_NAME)
+    setOperation('characters')
+    setError('')
+    try {
+      const created = await mutate<CharacterSummary>('characters', { name: characterName })
+      setList({ ...list, characters: [...list.characters, created] })
+      setCharacterName('')
+    } catch (failure) {
+      showFailure(failure)
+    } finally {
+      setOperation(undefined)
+    }
+  }
+
+  async function selectCharacter(character: CharacterSummary) {
+    if (pending) return
+    setOperation('characters/select')
+    setError('')
+    try {
+      setSelected({ character, selection: await mutate<CharacterSelection>('characters/select', { characterId: character.characterId }) })
+    } catch (failure) {
+      showFailure(failure)
+    } finally {
+      setOperation(undefined)
+    }
+  }
+
+  async function endPlay(joinFailed = false) {
+    if (pending || !selected) return
+    setOperation('play/end')
+    setError('')
+    try {
+      await mutate<void>('play/end', { sessionEpoch: selected.selection.sessionEpoch })
+      setSelected(undefined)
+      if (joinFailed) setError('無法進入 Village，請重新選擇角色。')
+    } catch (failure) {
+      showFailure(failure)
+    } finally {
+      setOperation(undefined)
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
@@ -83,7 +183,7 @@ export function Account() {
     if (!isValidAccountPassword(input.password)) return setError(messages.invalid_password)
     if (mode === 'register' && input.password !== form.get('confirmation')) return setError('兩次輸入的密碼不一致。')
 
-    setPending(true)
+    setOperation(mode)
     try {
       if (mode === 'register') {
         const created = await mutate<AccountView>('register', input)
@@ -97,26 +197,57 @@ export function Account() {
     } catch (failure) {
       setError(failure instanceof AuthRequestError ? failure.message : messages.auth_unavailable)
     } finally {
-      setPending(false)
+      setOperation(undefined)
     }
   }
 
   async function logout() {
     if (pending) return
-    setPending(true)
+    setOperation('logout')
     setError('')
     try {
       await mutate<void>('logout')
+      setSelected(undefined)
+      setList(undefined)
+      setListError('')
+      setCharacterName('')
       setAccount(null)
       setNotice('已登出。')
     } catch (failure) {
       setError(failure instanceof AuthRequestError ? failure.message : messages.auth_unavailable)
     } finally {
-      setPending(false)
+      setOperation(undefined)
     }
   }
 
   const register = mode === 'register'
+  if (account && selected) {
+    return (
+      <Playground
+        selected={selected}
+        accountActions={
+          <>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void endPlay()}
+            >
+              {operation === 'play/end' ? '正在結束遊玩…' : '返回選角'}
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void logout()}
+            >
+              {operation === 'logout' ? '登出中…' : '登出'}
+            </button>
+            {error && <span role="alert">{error}</span>}
+          </>
+        }
+        onInitialJoinFailed={() => void endPlay(true)}
+      />
+    )
+  }
   return (
     <main className="playground account-page">
       <header className="playground-header">
@@ -144,12 +275,84 @@ export function Account() {
             <p role="status">
               已登入 <strong>{account.username}</strong>
             </p>
+            <section
+              aria-label="角色選擇"
+              aria-busy={(!list && !listError) || pending}
+            >
+              <h2>角色選擇</h2>
+              {listError && (
+                <>
+                  <p role="alert">{listError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setListError('')
+                      setListAttempt((attempt) => attempt + 1)
+                    }}
+                  >
+                    重試
+                  </button>
+                </>
+              )}
+              {!list && !listError && <p>正在載入角色…</p>}
+              {list && (
+                <>
+                  <ul className="character-slots">
+                    {[0, 1, 2].map((slot) => {
+                      const character = list.characters[slot]
+                      return (
+                        <li key={character?.characterId ?? slot}>
+                          {character ? (
+                            <>
+                              <span>
+                                <strong>{character.name}</strong> · Lv. {character.level} {character.className}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={pending || !list.playEnabled}
+                                onClick={() => void selectCharacter(character)}
+                                aria-label={`選擇 ${character.name}`}
+                              >
+                                選擇
+                              </button>
+                            </>
+                          ) : (
+                            <span>空角色欄位</span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {operation === 'characters/select' && <p>正在選擇角色…</p>}
+                  {list.characters.length < 3 && (
+                    <form onSubmit={(event) => void createCharacter(event)}>
+                      <label>
+                        角色名稱
+                        <input
+                          value={characterName}
+                          onChange={(event) => setCharacterName(event.target.value)}
+                          readOnly={pending}
+                          required
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={pending}
+                      >
+                        {operation === 'characters' ? '建立中…' : '建立 Beginner'}
+                      </button>
+                    </form>
+                  )}
+                  {!list.playEnabled && <p>此伺服器目前未開放遊玩。</p>}
+                </>
+              )}
+            </section>
             <button
               type="button"
               disabled={pending}
               onClick={() => void logout()}
             >
-              {pending ? '登出中…' : '登出'}
+              {operation === 'logout' ? '登出中…' : '登出'}
             </button>
           </>
         ) : (

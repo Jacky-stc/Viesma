@@ -3,12 +3,20 @@ import process from 'node:process'
 
 const { VIESMA_AUTH_ORIGIN: baseURL, VIESMA_AUTH_CLIENT_PORT: clientPort, VIESMA_SERVER_PORT: serverPort } = process.env
 if (!baseURL || !clientPort || !serverPort) throw new Error('Run pnpm run test:auth:browser using the isolated PostgreSQL runner')
+const hardware = process.env.VIESMA_SMOKE_HARDWARE === '1'
 
 export default defineConfig({
   testDir: './tests/auth',
   outputDir: './node_modules/.cache/playwright/auth',
   workers: 1,
-  use: { browserName: 'chromium', baseURL },
+  use: {
+    browserName: 'chromium',
+    baseURL,
+    ...(hardware && { channel: 'chromium' }),
+    launchOptions: {
+      args: hardware ? ['--enable-gpu', '--use-angle=d3d11', '--disable-software-rasterizer'] : ['--enable-unsafe-swiftshader'],
+    },
+  },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 720 } } },
     { name: 'landscape mobile', use: devices['Pixel 7 landscape'] },

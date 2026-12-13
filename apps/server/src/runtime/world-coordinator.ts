@@ -3,6 +3,7 @@ import {
   toSimulationTick,
   type BagItem,
   type CharacterCommandCode,
+  type CharacterEconomy,
   type CharacterId,
   type MapInstanceId,
   type SimulationTick,
@@ -81,6 +82,7 @@ interface WorldDependencies {
   readonly watchMovement?: WatchMovement
   readonly nowUtcMilliseconds?: () => number
   readonly characterRepositoryFactory?: typeof createMemoryCharacterRepository
+  readonly roomLimit?: number
 }
 
 export interface RoomPeer {
@@ -92,6 +94,14 @@ export interface RoomPeer {
   readonly inventory?: (snapshot: OwnerInventory) => void
   readonly lootResult?: (result: OwnerLootCommandResult) => void
   readonly close: () => void
+}
+
+export interface WorldPlayLease {
+  readonly sessionEpoch: string
+  readonly connectionEpoch: string
+  readonly authorized: () => boolean
+  readonly update: (status: 'ACTIVE' | 'GRACE', connectionEpoch: string) => void
+  readonly released: () => void
 }
 
 type CommandKind = 'ap' | 'equipment' | 'pickup' | 'consume' | 'purchase'
@@ -124,6 +134,8 @@ type CharacterCommand =
 
 interface CharacterRoute {
   readonly characterId: CharacterId
+  readonly play?: WorldPlayLease | undefined
+  closing?: boolean
   readonly commands: CharacterCommand[]
   lastCommandId: number
   reconnectToken: string
@@ -265,6 +277,7 @@ export function createWorldCoordinator(
 
   const canAdmit = () => backlogTicks === 0 && !catchingUp
   const registered = (room: MapRuntime) => rooms.get(room.mapInstanceId) === room
+  const authorized = (route: CharacterRoute) => !route.closing && (route.play?.authorized() ?? true)
 
   function applyRewardCompletion({ claim }: EncounterRewardIntent, receipt: EncounterRewardReceipt) {
     const sequence = ++rewardSequence
@@ -283,7 +296,7 @@ export function createWorldCoordinator(
       }
       const peer = route.peer
       const binding = peer && route.room.binding(peer.connection)
-      if (!peer || !binding || (!experience && !lootCount)) continue
+      if (!peer || !binding || !authorized(route) || (!experience && !lootCount)) continue
       try {
         peer.progression?.({ ...progressionSnapshot(route, binding), reward: { sequence, experience, levelsGained, lootCount } })
       } catch {
@@ -340,6 +353,7 @@ export function createWorldCoordinator(
     code: CharacterCommandCode | LootResultCode,
     requestEpoch?: string
   ): void {
+    if (!authorized(route)) return
     const identity = { requestId, ...(requestEpoch !== undefined && { requestEpoch }) }
     try {
       if (kind === 'ap' && isApResultCode(code)) route.peer?.progression?.(progressionSnapshot(route, binding, { ...identity, code }))
@@ -478,7 +492,7 @@ export function createWorldCoordinator(
     const route = connections.get(connection)
     const binding = route?.room === room ? room.binding(connection) : undefined
     const requestId = readCharacterRequestId(payload)
-    if (!route || !binding || requestId === undefined) return
+    if (!route || !authorized(route) || !binding || requestId === undefined) return
     const header =
       kind === 'ap'
         ? parseAllocateAp(payload)
@@ -648,6 +662,7 @@ export function createWorldCoordinator(
     route.lastPortalRequestId = -1
     route.lastCommandId = -1
     connections.set(candidate.connection, route)
+    route.play?.update('ACTIVE', binding.connectionEpoch)
     clearTransfer(route, true)
     ground.rebind(route.characterId, destination.map.id, destination.mapInstanceId, (id) => rooms.has(id), nowUtcMilliseconds)
     notifyJoined(route, candidate, binding)
@@ -656,6 +671,12 @@ export function createWorldCoordinator(
 
   function advanceRoute(route: CharacterRoute, frameTick: SimulationTick, now: number): void {
     const { room, peer, characterId, transfer } = route
+    if (!authorized(route)) {
+      advanceCommands(route, frameTick)
+      removeRoute(route)
+      closePeer(peer)
+      return
+    }
     if (!peer) {
       if (route.reconnectUntil !== undefined && now >= route.reconnectUntil) removeRoute(route)
       return
@@ -781,7 +802,6 @@ export function createWorldCoordinator(
     const pending = route.pendingConsumable
     route.pendingConsumable = undefined
     if (pending) characters.finishConsumable(route.characterId, pending.request.key, 'CONSUMED_NO_EFFECT')
-    characters.release(route.characterId)
     for (const command of route.commands.splice(0)) if (command.kind === 'grant') command.complete('UNAVAILABLE')
     reconnectTokens.delete(route.reconnectToken)
     clearUnconfirmedToken(route)
@@ -792,6 +812,14 @@ export function createWorldCoordinator(
       route.room.release(route.characterId)
     }
     closePeer(transfer?.candidate)
+    characters.release(
+      route.characterId,
+      route.play &&
+        (() => {
+          ground.releaseOwner(route.characterId)
+          route.play?.released()
+        })
+    )
   }
 
   function leave(room: MapRuntime, connection: object, dropped = false): void {
@@ -803,14 +831,22 @@ export function createWorldCoordinator(
     }
     const route = connections.get(connection)
     if (!route || route.room !== room) return
-    if (!dropped) return removeRoute(route)
+    if (!dropped || !authorized(route)) {
+      if (!route.play) return removeRoute(route)
+      route.closing = true
+      room.freeze(connection)
+      room.holdForRelease(connection)
+      return
+    }
 
     const transfer = clearTransfer(route)
     route.peer = undefined
     route.portal = undefined
     route.reconnectUntil = clock.nowMilliseconds() + reconnectMilliseconds
     connections.delete(connection)
+    const binding = room.binding(connection)
     room.detach(connection)
+    if (binding) route.play?.update('GRACE', binding.connectionEpoch)
     closePeer(transfer?.candidate)
   }
 
@@ -826,17 +862,33 @@ export function createWorldCoordinator(
 
   return {
     clock,
+    bootId,
     canAdmit,
     tickDiagnostics: () => ({ backlogTicks, catchUpTicks, lastBacklogRecoveryMilliseconds }),
-    join(room: MapRuntime, peer: RoomPeer): boolean {
+    join(room: MapRuntime, peer: RoomPeer, selected?: { readonly play: WorldPlayLease; readonly aggregate: CharacterEconomy }): boolean {
       if (!canAdmit() || !registered(room) || connections.has(peer.connection) || candidates.has(peer.connection)) return false
-      const binding = room.join(peer.connection, clock.nowMilliseconds())
+      if (selected && (room.map.id !== 'village' || !selected.play.authorized() || characters.read(selected.aggregate.characterId)))
+        return false
+      const binding = room.join(
+        peer.connection,
+        clock.nowMilliseconds(),
+        selected && {
+          characterId: selected.aggregate.characterId,
+          connectionEpoch: selected.play.connectionEpoch,
+        }
+      )
       if (!binding) return false
-      const characterId = binding.characterId as CharacterId
-      characters.open(characterId)
+      const id = binding.characterId as CharacterId
+      try {
+        characters.open(id, selected?.aggregate)
+      } catch (error) {
+        room.leave(peer.connection)
+        throw error
+      }
       const reconnectToken = nextId()
       const route: CharacterRoute = {
-        characterId,
+        characterId: id,
+        play: selected?.play,
         commands: [],
         lastCommandId: -1,
         room,
@@ -851,19 +903,32 @@ export function createWorldCoordinator(
         consumableReadyAtTick: 0,
         pendingConsumable: undefined,
       }
-      routes.set(characterId, route)
+      routes.set(id, route)
       connections.set(peer.connection, route)
       reconnectTokens.set(reconnectToken, route)
-      peer.joined({ ...binding, reconnectToken })
+      if (selected) notifyJoined(route, peer, binding)
+      else peer.joined({ ...binding, reconnectToken })
       return true
     },
-    acceptTransfer(room: MapRuntime, peer: RoomPeer, ticket: string, reconnectToken: string): boolean {
+    continuationLease(token: string) {
+      return reconnectTokens.get(token)?.play
+    },
+    closePlay(characterId: CharacterId, sessionEpoch: string): boolean {
+      const route = routes.get(characterId)
+      if (!route || route.play?.sessionEpoch !== sessionEpoch) return false
+      route.closing = true
+      if (route.peer) route.room.freeze(route.peer.connection)
+      return true
+    },
+    acceptTransfer(room: MapRuntime, peer: RoomPeer, ticket: string, reconnectToken: string, play?: WorldPlayLease): boolean {
       const route = tickets.get(ticket)
       const transfer = route?.transfer
       const action = route?.room.player(route.characterId)?.action
       if (
         !canAdmit() ||
         !route ||
+        !authorized(route) ||
+        route.play !== play ||
         route.reconnectToken !== reconnectToken ||
         !transfer ||
         !action ||
@@ -883,12 +948,14 @@ export function createWorldCoordinator(
       candidates.set(peer.connection, route)
       return true
     },
-    reconnect(room: MapRuntime, peer: RoomPeer, token: string): boolean {
+    reconnect(room: MapRuntime, peer: RoomPeer, token: string, play?: WorldPlayLease): boolean {
       const route = reconnectTokens.get(token)
       const now = clock.nowMilliseconds()
       if (
         !canAdmit() ||
         !route ||
+        !authorized(route) ||
+        route.play !== play ||
         route.room !== room ||
         !registered(room) ||
         route.peer ||
@@ -912,6 +979,7 @@ export function createWorldCoordinator(
       route.lastPortalRequestId = -1
       route.lastCommandId = -1
       connections.set(peer.connection, route)
+      route.play?.update('ACTIVE', binding.connectionEpoch)
       notifyJoined(route, peer, binding)
       return true
     },
@@ -920,6 +988,7 @@ export function createWorldCoordinator(
       const request = parsePortalRequest(payload)
       if (
         !route ||
+        !authorized(route) ||
         route.room !== room ||
         !request ||
         route.transfer ||
@@ -954,7 +1023,7 @@ export function createWorldCoordinator(
     ownerGroundLoot(room: MapRuntime, connection: object, previous?: GroundLootFeed, refresh?: unknown) {
       const route = connections.get(connection)
       const binding = route?.room === room && route.peer?.connection === connection ? room.binding(connection) : undefined
-      if (!route || !binding || binding.characterId !== route.characterId || !registered(room)) return
+      if (!route || !authorized(route) || !binding || binding.characterId !== route.characterId || !registered(room)) return
       if (refresh !== undefined) {
         const request = parseGroundLootRefresh(refresh)
         if (
@@ -991,7 +1060,7 @@ export function createWorldCoordinator(
     },
     queueInventoryGrant(characterId: CharacterId, grantId: string, grant: InventoryGrant): Promise<CharacterCommandCode> {
       const route = routes.get(characterId)
-      if (!route) return Promise.resolve('UNAVAILABLE')
+      if (!route || !authorized(route)) return Promise.resolve('UNAVAILABLE')
       const normalized = parseInventoryGrant(grant)
       if (!normalized) return Promise.resolve('INVALID_ITEM')
       return new Promise((complete) => {
@@ -1002,29 +1071,31 @@ export function createWorldCoordinator(
       const route = connections.get(connection)
       const binding = route?.room === room ? room.binding(connection) : undefined
       const character = route && characters.read(route.characterId)
-      if (route && binding && character && character.version > afterVersion) return progressionSnapshot(route, binding)
+      if (route && authorized(route) && binding && character && character.version > afterVersion) return progressionSnapshot(route, binding)
     },
     inventory(room: MapRuntime, connection: object, afterVersion = -1): OwnerInventory | undefined {
       const route = connections.get(connection)
       const binding = route?.room === room ? room.binding(connection) : undefined
       const character = route && characters.read(route.characterId)
-      if (route && binding && character && character.version > afterVersion) return inventorySnapshot(route, binding)
+      if (route && authorized(route) && binding && character && character.version > afterVersion) return inventorySnapshot(route, binding)
     },
     cancelTransfer(room: MapRuntime, connection: object, ticket: string): void {
       const route = connections.get(connection)
-      if (route?.room === room && route.transfer?.ticket === ticket) route.transfer.canceled = true
+      if (route?.room === room && authorized(route) && route.transfer?.ticket === ticket) route.transfer.canceled = true
     },
     leave,
     receive(room: MapRuntime, connection: object, payload: unknown): boolean {
       const route = connections.get(connection)
-      if (route?.room !== room || !room.receive(connection, payload, clock.nowMilliseconds())) return false
+      if (route?.room !== room || !authorized(route) || !room.receive(connection, payload, clock.nowMilliseconds())) return false
       clearUnconfirmedToken(route)
       return true
     },
     checkpoint(room: MapRuntime, connection: object) {
-      if (connections.get(connection)?.room === room) return room.checkpoint(connection)
+      const route = connections.get(connection)
+      if (route?.room === room && authorized(route)) return room.checkpoint(connection)
     },
     createRoom(mapId: OnlineMapId = 'm1', roomId?: string, lifecycle?: MapRoomLifecycle): MapRuntime {
+      if (dependencies.roomLimit !== undefined && rooms.size >= dependencies.roomLimit) throw new Error('WORLD_ROOM_LIMIT')
       const mapInstanceId = `${bootId}:${mapId}:${++instanceSequence}` as MapInstanceId
       const room = createMapRuntime(
         mapInstanceId,

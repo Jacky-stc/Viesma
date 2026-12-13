@@ -74,6 +74,13 @@ export function makeCharacterRequest(
   }
 }
 
+export function createStarterCharacter(data: Pick<GameData, 'items'>, characterId: CharacterId): CharacterEconomy {
+  return {
+    ...createCharacterAggregate(characterId),
+    inventory: createStarterInventory(data.items, `starter:${characterId}` as ItemInstanceId),
+  }
+}
+
 export function createCharacterCoordinator(
   data: GameData,
   applyStats: (characterId: CharacterId, stats: DerivedCombatStats) => void,
@@ -81,6 +88,7 @@ export function createCharacterCoordinator(
 ) {
   const statsByState = new WeakMap<CharacterEconomy, DerivedCombatStats>()
   const leases = new Map<CharacterId, number>()
+  const onReleased = new Map<CharacterId, () => void>()
   const items = new Map(data.items.map((definition) => [definition.id, definition]))
 
   function derive(state: CharacterEconomy) {
@@ -172,23 +180,24 @@ export function createCharacterCoordinator(
     leases.set(characterId, (leases.get(characterId) ?? 0) + 1)
   }
 
-  function release(characterId: CharacterId) {
+  function release(characterId: CharacterId, completed?: () => void) {
+    if (completed) onReleased.set(characterId, completed)
     const remaining = (leases.get(characterId) ?? 0) - 1
     if (remaining > 0) leases.set(characterId, remaining)
     else {
       leases.delete(characterId)
       repository.remove(characterId)
+      const notify = onReleased.get(characterId)
+      onReleased.delete(characterId)
+      notify?.()
     }
   }
 
   return {
-    open(characterId: CharacterId) {
+    open(characterId: CharacterId, aggregate?: CharacterEconomy) {
       const existing = repository.read(characterId)
       if (existing) return existing
-      const state = repository.initialize(characterId, () => ({
-        ...createCharacterAggregate(characterId),
-        inventory: createStarterInventory(data.items, `starter:${characterId}` as ItemInstanceId),
-      }))
+      const state = repository.initialize(characterId, () => aggregate ?? createStarterCharacter(data, characterId))
       retain(characterId)
       return state
     },
