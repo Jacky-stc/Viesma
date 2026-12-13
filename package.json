@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm run build:shared && pnpm -r --parallel --filter \"./apps/*\" run dev:serve",
-    "build:shared": "pnpm --filter @viesma/simulation... --filter @viesma/network-colyseus... run build",
+    "build:shared": "pnpm --filter @viesma/simulation... --filter @viesma/network-colyseus... --filter @viesma/persistence... run build",
     "typecheck": "pnpm -r run typecheck",
     "lint": "eslint . && pnpm run check:boundaries",
     "check:boundaries": "node tools/check-workspace-dependencies.mjs",
@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:postgres": "node tools/pg-contract-spike/run.mjs --persistence",
+    "test:auth:browser": "node tools/pg-contract-spike/run.mjs --persistence --auth-browser",
     "db:generate": "pnpm --filter @viesma/game-data... run build && pnpm --filter @viesma/persistence run db:generate",
     "db:check": "pnpm --filter @viesma/persistence run db:check",
     "db:migrate": "pnpm --filter @viesma/persistence... run build && pnpm --filter @viesma/persistence run db:migrate",

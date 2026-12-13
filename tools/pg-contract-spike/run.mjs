@@ -11,6 +11,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const persistence = process.argv[2] === '--persistence'
+const authBrowser = persistence && process.argv.includes('--auth-browser')
 const nativeVariable = persistence ? 'VIESMA_TEST_POSTGRES_BIN' : 'VIESMA_SPIKE_POSTGRES_BIN'
 const nativeBin = process.env[nativeVariable]
 if (nativeBin && !isAbsolute(nativeBin)) throw new Error(`${nativeVariable} must be an absolute path`)
@@ -110,33 +111,52 @@ try {
     if (!port) throw new Error('Expected PostgreSQL on an isolated loopback port')
     if (persistence) container = await run('docker', [...compose, 'ps', '--quiet', 'postgres'], { env: pgEnv, capture: true })
   }
-  const testEnv = persistence
-    ? {
-        VIESMA_TEST_DB_ID: identity,
-        VIESMA_TEST_DB_PASSWORD: password,
-        VIESMA_TEST_DB_PORT: String(port),
-        VIESMA_TEST_DB_CONTAINER: container ?? '',
-        VIESMA_TEST_DB_TEMP: temp,
-      }
-    : {
-        VIESMA_SPIKE_DB_ID: identity,
-        VIESMA_SPIKE_DB_PASSWORD: password,
-        VIESMA_SPIKE_DB_PORT: String(port),
-      }
-  await run(
-    process.execPath,
-    [
-      'node_modules/vitest/vitest.mjs',
-      'run',
-      '--reporter=verbose',
-      '--config',
-      persistence ? 'vitest.postgres.config.mjs' : 'tools/pg-contract-spike/vitest.config.mjs',
-    ],
-    {
-      env: { ...process.env, ...testEnv },
-      timeout: persistence ? 180000 : 120000,
+  if (authBrowser) {
+    const clientPort = await reservePort()
+    const serverPort = await reservePort()
+    const env = {
+      ...pgEnv,
+      POSTGRES_HOST: '127.0.0.1',
+      POSTGRES_PORT: String(port),
+      NODE_ENV: 'development',
+      VIESMA_SERVER_PORT: String(serverPort),
+      VIESMA_AUTH_CLIENT_PORT: String(clientPort),
+      VIESMA_AUTH_ORIGIN: `http://127.0.0.1:${clientPort}`,
+      VIESMA_AUTH_LOOPBACK_HTTP: '1',
+      VIESMA_AUTH_TRUST_LOOPBACK_PROXY: '0',
     }
-  )
+    await run(process.execPath, ['packages/persistence/dist/migrate-cli.js'], { env })
+    const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
+    await run(process.execPath, [cli, 'test', '--config', 'playwright.auth.config.mjs'], { env, timeout: 120000 })
+  } else {
+    const testEnv = persistence
+      ? {
+          VIESMA_TEST_DB_ID: identity,
+          VIESMA_TEST_DB_PASSWORD: password,
+          VIESMA_TEST_DB_PORT: String(port),
+          VIESMA_TEST_DB_CONTAINER: container ?? '',
+          VIESMA_TEST_DB_TEMP: temp,
+        }
+      : {
+          VIESMA_SPIKE_DB_ID: identity,
+          VIESMA_SPIKE_DB_PASSWORD: password,
+          VIESMA_SPIKE_DB_PORT: String(port),
+        }
+    await run(
+      process.execPath,
+      [
+        'node_modules/vitest/vitest.mjs',
+        'run',
+        '--reporter=verbose',
+        '--config',
+        persistence ? 'vitest.postgres.config.mjs' : 'tools/pg-contract-spike/vitest.config.mjs',
+      ],
+      {
+        env: { ...process.env, ...testEnv },
+        timeout: persistence ? 180000 : 120000,
+      }
+    )
+  }
 } finally {
   if (launchAttempted) {
     if (!nativeBin) await run('docker', [...compose, 'down', '--volumes'], { env: pgEnv })

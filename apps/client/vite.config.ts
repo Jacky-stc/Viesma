@@ -5,11 +5,13 @@ import { defineConfig } from 'vite'
 import { viesmaAssets } from './tools/vite-assets.ts'
 
 const workspaceRoot = fileURLToPath(new URL('../../', import.meta.url)).replaceAll('\\', '/')
-const serverPackages = /(?:^|\/node_modules\/)(?:@colyseus\/(?:core|ws-transport)|colyseus|express|drizzle-(?:orm|kit)|pg)(?:\/|$)/
+const serverPackages =
+  /(?:^|\/node_modules\/)(?:@colyseus\/(?:core|ws-transport)|@node-rs\/argon2(?:-[^/]+)?|colyseus|express|drizzle-(?:orm|kit)|pg)(?:\/|$)/
 const serverWorkspacePaths = /^(?:apps\/server|packages\/persistence)(?:\/|$)/
 const serverWorkspacePackages = /^@viesma\/(?:server|persistence)(?:\/|$)/
 
 const proxy = {
+  '/api/auth': { target: `http://127.0.0.1:${Number(process.env.VIESMA_SERVER_PORT ?? 2567)}` },
   '/multiplayer': {
     target: `http://127.0.0.1:${Number(process.env.VIESMA_SERVER_PORT ?? 2567)}`,
     ws: true,

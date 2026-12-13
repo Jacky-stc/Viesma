@@ -122,7 +122,7 @@ flowchart TD
 6. M8.2–M8.5 使用含全部 GP 的同一候選版完成畫面、實機、容量、部署及發布驗收。M8.4 的部署準備可在 M7.6 與 M0.3 完成後先行，正式演練使用 M8.3 量得的設定。
 7. 獲授權後啟動選配組隊擴充 M6.1–M6.4，最後執行 M6.6。
 
-M7.1 已完成本機 PostgreSQL 驗收，正式 `DONE` 待對應實作的遠端 CI。五項早期風險檢查仍保留原執行時點與證據，正式任務前置條件以各任務及上圖為準。 [M7.1 驗收](evidence/M7.1.md) · [證據索引](evidence/README.md)
+M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五項早期風險檢查仍保留原執行時點與證據，正式任務前置條件以各任務及上圖為準。 [M7.1 驗收](evidence/M7.1.md) · [M7.1 CI](https://github.com/Jacky-stc/Viesma/actions/runs/49085080859) · [證據索引](evidence/README.md)
 
 ### 第一輪行動實機 smoke（M5.1 後）
 
@@ -581,7 +581,7 @@ M7.1 已完成本機 PostgreSQL 驗收，正式 `DONE` 待對應實作的遠端 
 - **Deliverables**：Drizzle schema／migration files、PG repositories 基礎、constraint／restore fixtures。
 - **Acceptance criteria**：新 DB 與升級 DB 均可建 schema；quantity／slot／owner／death／grant uniqueness 有 DB 保護；不存 derived stats 為真值。
 - **Required tests**：真 PG migration up／repeat safety、CHECK／FK／UNIQUE、bag／equipment partial index、非組隊多受領者與購買收據的 repository parity、rollback／backup restore smoke。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.1.md)
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.1.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49085080859)
 
 ### M7.2 — Account authentication
 
@@ -592,7 +592,7 @@ M7.1 已完成本機 PostgreSQL 驗收，正式 `DONE` 待對應實作的遠端 
 - **Deliverables**：auth endpoints／UI、session repository、security config／tests。
 - **Acceptance criteria**：無原密碼／token log；session revoke／expiry 生效；cross-origin mutation／invalid CSRF／credential flood 被拒。
 - **Required tests**：normal login、wrong password／unknown handle 同型錯誤、normalization／password bounds、cookie flags、session replay／revoke、CSRF／Origin／rate limits。
-- **Status**：NOT_STARTED
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.2.md)
 
 ### M7.3 — Character creation／selection 與 play lease
 

@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm -w run build:shared && pnpm run dev:serve",
-    "dev:serve": "node --watch src/index.ts",
-    "start": "node dist/index.js",
+    "dev:serve": "node --env-file-if-exists=../../.env --watch src/index.ts",
+    "start": "node --env-file-if-exists=../../.env dist/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test-tools.json",
     "build": "tsc"
   },
@@ -13,9 +13,11 @@
     "@colyseus/core": "0.18.29",
     "@colyseus/schema": "5.0.50",
     "@colyseus/ws-transport": "0.18.5",
+    "@node-rs/argon2": "2.2.2",
     "@viesma/domain": "workspace:*",
     "@viesma/game-data": "workspace:*",
     "@viesma/network-colyseus": "workspace:*",
+    "@viesma/persistence": "workspace:*",
     "@viesma/protocol": "workspace:*",
     "@viesma/simulation": "workspace:*",
     "express": "5.3.0"

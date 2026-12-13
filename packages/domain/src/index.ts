@@ -2,6 +2,10 @@ export * from './inventory.js'
 export type { Attack, Contribution, MapState, Monster, Player, PlayerAttackKind } from './models.js'
 export { attributeNames, type Attributes, type CharacterAggregate, type DerivedCombatStats } from './progression.js'
 export type {
+  AccountCredentials,
+  AccountIdentity,
+  AccountRepository,
+  AuthSessionRepository,
   Character,
   CharacterMutation,
   CharacterMutationReceipt,

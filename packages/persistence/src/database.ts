@@ -1,8 +1,25 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import pg, { type PoolConfig } from 'pg'
 
+export function readPostgresConfig(env: NodeJS.ProcessEnv): PoolConfig {
+  const { POSTGRES_USER, POSTGRES_DB, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_PASSWORD } = env
+  const port = Number(POSTGRES_PORT ?? 5432)
+  if (!POSTGRES_PASSWORD || !Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('Set POSTGRES_PASSWORD and a valid POSTGRES_PORT for PostgreSQL')
+  }
+  return {
+    host: POSTGRES_HOST ?? '127.0.0.1',
+    port,
+    user: POSTGRES_USER ?? 'viesma',
+    database: POSTGRES_DB ?? 'viesma',
+    password: POSTGRES_PASSWORD,
+    connectionTimeoutMillis: 5000,
+  }
+}
+
 export function createPostgresDatabase(config: PoolConfig) {
   const pool = new pg.Pool(config)
+  pool.on('error', () => console.error('Viesma PostgreSQL idle connection failed'))
   return { db: drizzle(pool), close: () => pool.end() }
 }
 

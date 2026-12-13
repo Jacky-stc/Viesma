@@ -343,6 +343,8 @@ Persistent aggregate 寫入都經 CharacterCoordinator；不得另設每5秒把�
 
 HTTP session 使用256-bit random opaque token，DB 僅存 hash；same-origin Secure／HttpOnly／SameSite=Lax cookie。預設24小時 expiry，logout revoke；登入／登出／register／character mutation 驗證 Origin 與 CSRF token。TLS termination 在 reverse proxy，僅可信 proxy header 可使用。登入錯誤不揭露帳號是否存在，限制 IP／account 頻率。
 
+M7.2 在同一個 Express／Colyseus 程序提供 `/api/auth`。註冊只新增帳號，登入建立新的 cookie session，`GET /api/auth/session` 只投影目前帳號的 handle。伺服器以 SHA-256 對 cookie token 取 hash，再從 PostgreSQL 讀取未過期且未撤銷的 session 與 owner。後續 HTTP 角色入口可沿用同一個 owner lookup 和 mutation guard；私有 HTTP 回應停用快取。 [HTTP 契約與安全設定](evidence/M7.2.md)
+
 角色選取後以 authenticated HTTP 取得60秒、一次性的 WebSocket join ticket，綁定 account、character、protocolVersion、sessionEpoch。MapRoom auth consume ticket 並核對 active HTTP session／lease／Origin；不可只憑 client characterId 入房。Query string／log 不暴露 cookie 或 ticket。
 
 Lifecycle：`AUTHENTICATED → CHARACTER_SELECTED → JOINING → ACTIVE → RECONNECTING → ACTIVE/CLOSED`。每 account 最多一個 active play lease；同帳號另一 tab／裝置選角時回 `SESSION_IN_USE`，不自動踢舊連線。重連使用同 lease＋重新驗證 session 的 reconnect token，並輪替 connectionEpoch；舊 socket／buffered commands 失效。

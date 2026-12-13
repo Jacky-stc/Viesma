@@ -96,6 +96,26 @@ export interface SessionRepository {
   findActivePlaySession(accountId: AccountId): Promise<PlaySession | undefined>
 }
 
+export interface AccountIdentity {
+  readonly accountId: AccountId
+  readonly normalizedHandle: string
+}
+
+export interface AccountCredentials extends AccountIdentity {
+  readonly passwordHash: string
+}
+
+export interface AccountRepository {
+  create(account: AccountCredentials): Promise<boolean>
+  findCredentials(normalizedHandle: string): Promise<AccountCredentials | undefined>
+}
+
+export interface AuthSessionRepository {
+  createAuthSession(accountId: AccountId, tokenHash: string, lifetimeMilliseconds: number, previousTokenHash?: string): Promise<void>
+  findAuthSession(tokenHash: string): Promise<AccountIdentity | undefined>
+  revokeAuthSession(tokenHash: string): Promise<void>
+}
+
 export interface RewardRepository {
   findCommittedReward(deathId: DeathId): Promise<RewardReceipt | undefined>
 

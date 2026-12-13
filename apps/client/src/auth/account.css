@@ -1,0 +1,64 @@
+.playground.account-page {
+  max-width: 31rem;
+}
+
+.account-page a,
+.playground-account-link {
+  color: #b9e5f4;
+}
+
+.playground-account-link {
+  align-self: center;
+}
+
+.account-page form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.account-page h2 {
+  margin: 0;
+}
+
+.account-page label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.account-page :is(input, button) {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 0.0625rem solid #527889;
+  border-radius: 0.375rem;
+  color: inherit;
+  background: #1a3141;
+  font: inherit;
+}
+
+.account-page input {
+  width: 100%;
+}
+
+.account-page button:enabled {
+  cursor: pointer;
+}
+
+.account-page button:disabled {
+  opacity: 0.65;
+}
+
+.account-page :is(input, a):focus-visible {
+  outline: 0.125rem solid #ffbc67;
+  outline-offset: 0.125rem;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.account-page [role='alert'] {
+  color: #ffc5b7;
+}

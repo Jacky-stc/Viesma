@@ -211,6 +211,12 @@ export function Playground() {
           {interactive && presentation?.canInteractWithGuide && !guideInteraction && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
         </div>
         <div className="playground-toolbar">
+          <a
+            className="playground-account-link"
+            href="/account"
+          >
+            帳號
+          </a>
           <select
             aria-label="場景模式"
             value={mode}

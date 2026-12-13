@@ -41,6 +41,12 @@ pnpm run test:postgres
 
 `test:postgres` 使用同一份 Compose 配置建立一次性 project、volume、憑證和本機連接埠，驗證後清理。原生 PostgreSQL 18.7 可將 `VIESMA_TEST_POSTGRES_BIN` 設為包含 `initdb`、`pg_ctl`、`createdb`、`pg_dump` 和 `pg_restore` 的絕對目錄。資料庫不可用時測試命令會失敗。 [驗收與重現](docs/evidence/M7.1.md)
 
+### 本機帳號驗證
+
+啟動 PostgreSQL 並執行 `pnpm run db:migrate` 後，在根目錄的 `.env` 設定 `VIESMA_AUTH_ORIGIN=http://127.0.0.1:5173` 與 `VIESMA_AUTH_LOOPBACK_HTTP=1`。用 `pnpm dev` 啟動，從測試場的「帳號」連結開啟 `/account`。若 Vite 改用其他連接埠，請將 `VIESMA_AUTH_ORIGIN` 調整成瀏覽器使用的 origin 並重啟伺服器。生產環境的 origin 必須使用 HTTPS。
+
+帳號 UI 的重現指令為 `pnpm run build`、`pnpm exec playwright install chromium`、`pnpm run test:auth:browser`。瀏覽器測試啟動隔離的 PostgreSQL 及臨時 HTTP 埠，使用桌面與橫向手機 Chromium 設定檔。 [帳號驗證契約](docs/evidence/M7.2.md)
+
 ## 版本矩陣
 
 執行環境由 [`.node-version`](.node-version) 和 [根 package.json](package.json) 指定，應用依賴見 [client](apps/client/package.json) 與 [server](apps/server/package.json)。持久化採 PostgreSQL 18.7、Drizzle ORM 0.45.4、Drizzle Kit 0.31.11 及 `pg`／`@types/pg` 8.23.1。 [Compose](compose.yaml) · [persistence catalog](pnpm-workspace.yaml) · [lockfile](pnpm-lock.yaml) · [初次相容性驗證](docs/evidence/M0.md#m01)

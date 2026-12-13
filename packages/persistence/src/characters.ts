@@ -13,14 +13,12 @@ import {
   type ItemDefinitionId,
   type ItemInstanceId,
   type NonNegativeSafeInteger,
-  type SessionEpoch,
-  type SessionRepository,
 } from '@viesma/domain'
-import { and, eq, inArray, ne, or } from 'drizzle-orm'
+import { and, eq, inArray, or } from 'drizzle-orm'
 import { isDeepStrictEqual } from 'node:util'
 import type { Database, Transaction } from './database.ts'
 import { fromBigint, isDatabaseText, isIdentifier, requireIdentifier, toBigint } from './representation.ts'
-import { accounts, characters, inventoryItems, maxIdentifierBytes, playSessions } from './schema.ts'
+import { accounts, characters, inventoryItems, maxIdentifierBytes } from './schema.ts'
 
 type CharacterRow = typeof characters.$inferSelect
 type ItemRow = typeof inventoryItems.$inferInsert
@@ -207,23 +205,5 @@ export function createPostgresCharacterRepository(db: Database, validateInventor
   } satisfies CharacterRepository & {
     read(id: CharacterId, owner?: AccountId): Promise<CharacterEconomy | undefined>
     initialize(identity: CharacterIdentity, create: () => CharacterEconomy): Promise<CharacterEconomy>
-  }
-}
-
-export function createPostgresSessionRepository(db: Database): SessionRepository {
-  return {
-    async findActivePlaySession(accountId) {
-      const [row] = await db
-        .select()
-        .from(playSessions)
-        .where(and(eq(playSessions.accountId, accountId), ne(playSessions.status, 'CLOSED')))
-      return (
-        row && {
-          accountId: row.accountId as AccountId,
-          characterId: row.characterId as CharacterId,
-          sessionEpoch: row.sessionEpoch as SessionEpoch,
-        }
-      )
-    },
   }
 }
