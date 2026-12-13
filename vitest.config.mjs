@@ -8,6 +8,7 @@ export default defineConfig({
       '@viesma/domain': fileURLToPath(new URL('./packages/domain/src/index.ts', import.meta.url)),
       '@viesma/game-data': fileURLToPath(new URL('./packages/game-data/src/index.ts', import.meta.url)),
       '@viesma/network-colyseus': fileURLToPath(new URL('./packages/network-colyseus/src/index.ts', import.meta.url)),
+      '@viesma/persistence': fileURLToPath(new URL('./packages/persistence/src/index.ts', import.meta.url)),
       '@viesma/physics': fileURLToPath(new URL('./packages/physics/src/index.ts', import.meta.url)),
       '@viesma/protocol': fileURLToPath(new URL('./packages/protocol/src/index.ts', import.meta.url)),
       '@viesma/simulation': fileURLToPath(new URL('./packages/simulation/src/index.ts', import.meta.url)),
