@@ -421,7 +421,9 @@ export function Playground({
           >
             {failed
               ? online
-                ? '多人場景已中斷或無法啟動，請確認本機伺服器與 WebGL 後重新載入。'
+                ? selected
+                  ? '連線失敗或重連已逾時，請返回選角後重新進入。'
+                  : '多人場景已中斷或無法啟動，請確認本機伺服器與 WebGL 後重新載入。'
                 : '無法啟動場景，請確認瀏覽器支援 WebGL。'
               : online
                 ? multiplayerStatus || (selected ? '連線至 Village…' : '連線至 M1…')

@@ -143,6 +143,7 @@ interface CharacterRoute {
   readonly play?: WorldPlayLease | undefined
   closing?: boolean
   readonly commands: CharacterCommand[]
+  recoveringLoot?: boolean
   readonly durableRequests: Map<string, QueuedRequest>
   readonly consumableOutcomes: Map<string, ConsumableOutcome>
   reservedConsumable?: string | undefined
@@ -298,6 +299,24 @@ export function createWorldCoordinator(
   const registered = (room: MapRuntime) => rooms.get(room.mapInstanceId) === room
   const authorized = (route: CharacterRoute) => !route.closing && (route.play?.authorized() ?? true)
 
+  function recoverLoot(route: CharacterRoute) {
+    const { room, characterId, play, peer } = route
+    if (durable && play) {
+      if (!peer) return
+      route.recoveringLoot = true
+      durable.recover(
+        play,
+        room.map.id,
+        room.mapInstanceId,
+        (id) => rooms.has(id),
+        () => routes.get(characterId) === route && authorized(route) && route.room === room && registered(room) && route.peer === peer,
+        () => {
+          route.recoveringLoot = false
+        }
+      )
+    } else ground.rebind(characterId, room.map.id, room.mapInstanceId, (id) => rooms.has(id), nowUtcMilliseconds)
+  }
+
   function applyRewardCompletion({ claim }: EncounterRewardIntent, receipt: EncounterRewardReceipt) {
     const sequence = ++rewardSequence
     const grantCounts = new Map<CharacterId, number>()
@@ -311,7 +330,7 @@ export function createWorldCoordinator(
       route.room.updatePlayerMaxima(characterId, characters.stats(aggregate))
       const lootCount = grantCounts.get(characterId) ?? 0
       if (lootCount && route.room.map.id === claim.mapId && !rooms.has(claim.mapInstanceId)) {
-        ground.rebind(characterId, claim.mapId, route.room.mapInstanceId, (id) => rooms.has(id), nowUtcMilliseconds, durable?.isPicking)
+        recoverLoot(route)
       }
       const peer = route.peer
       const binding = peer && route.room.binding(peer.connection)
@@ -471,6 +490,7 @@ export function createWorldCoordinator(
       return isGuideInRange(guide, route.room.map.id, body) ? true : { code: 'TOO_FAR' as const }
     }
     if (operation.kind === 'pickup' && body) {
+      if (route.recoveringLoot) return { code: 'LOOT_UNAVAILABLE' as const }
       const grant = ground.inspectPickup(
         operation.lootId,
         route.characterId,
@@ -748,14 +768,6 @@ export function createWorldCoordinator(
     connections.set(candidate.connection, route)
     route.play?.update('ACTIVE', binding.connectionEpoch)
     clearTransfer(route, true)
-    ground.rebind(
-      route.characterId,
-      destination.map.id,
-      destination.mapInstanceId,
-      (id) => rooms.has(id),
-      nowUtcMilliseconds,
-      durable?.isPicking
-    )
     notifyJoined(route, candidate, binding)
     closePeer(sourcePeer)
   }
@@ -943,6 +955,7 @@ export function createWorldCoordinator(
   }
 
   function notifyJoined(route: CharacterRoute, peer: RoomPeer, binding: Omit<MapRoomSession, 'reconnectToken'>): void {
+    recoverLoot(route)
     try {
       peer.joined({ ...binding, reconnectToken: route.reconnectToken })
     } catch {
@@ -1119,6 +1132,7 @@ export function createWorldCoordinator(
       const route = connections.get(connection)
       const binding = route?.room === room && route.peer?.connection === connection ? room.binding(connection) : undefined
       if (!route || !authorized(route) || !binding || binding.characterId !== route.characterId || !registered(room)) return
+      if (route.recoveringLoot) return
       if (refresh !== undefined) {
         const request = parseGroundLootRefresh(refresh)
         if (

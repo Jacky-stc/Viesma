@@ -1,4 +1,4 @@
-import type { CharacterEconomy, CharacterMutationReceipt, LootId, MapId, PlaySession, SimulationTick } from '@viesma/domain'
+import type { CharacterEconomy, CharacterMutationReceipt, LootId, MapId, MapInstanceId, PlaySession, SimulationTick } from '@viesma/domain'
 import type { GameData } from '@viesma/game-data'
 import {
   createPostgresCharacterRepository,
@@ -134,8 +134,27 @@ export function createDurableEconomy(
   return {
     rewardPort: { commitReward: queueReward, queueReward, releaseReceipt() {} },
     canAdmit: queue.canAdmit,
-    isPicking: (id: LootId) => picking.has(id),
+
     hasPending: queue.hasPending,
+    recover(
+      session: PlaySession,
+      map: MapId,
+      instance: MapInstanceId,
+      exists: (id: MapInstanceId) => boolean,
+      current: () => boolean,
+      ready: () => void
+    ) {
+      queue.enqueue([session.characterId], async () => {
+        if (!current()) return () => {}
+        const deliveries = await rewards.recoverGroundLoot(session, map, instance, exists, current)
+        return () => {
+          if (current() && deliveries) {
+            ground.restore(deliveries, nowUtc())
+            ready()
+          }
+        }
+      })
+    },
     enqueueCommand(
       session: PlaySession,
       request: CharacterRequest,
@@ -145,15 +164,15 @@ export function createDurableEconomy(
     ) {
       const { characterId, accountId } = session
       const repository = createPostgresInventoryRepository(db, session, validate, nowUtc)
-      const pickup = typeof admission === 'object' && 'pickup' in admission ? admission.pickup.grant : undefined
+      const pickup = typeof admission === 'object' && 'pickup' in admission ? admission.pickup : undefined
       let recovering = false
       let outcome: CommandOutcome | undefined
       const finish = (result: CommandOutcome, tick: SimulationTick) => {
         if (pickup) {
-          const count = (picking.get(pickup.lootId) ?? 1) - 1
-          if (count) picking.set(pickup.lootId, count)
-          else picking.delete(pickup.lootId)
-          if (result.code === 'CONFIRMED') ground.confirmPickup(pickup.lootId)
+          const count = (picking.get(pickup.grant.lootId) ?? 1) - 1
+          if (count) picking.set(pickup.grant.lootId, count)
+          else picking.delete(pickup.grant.lootId)
+          if (result.code === 'CONFIRMED') ground.confirmPickup(pickup.grant.lootId)
         }
         if (result.aggregate) characters.project(result.aggregate)
         complete(result, tick)
@@ -189,7 +208,7 @@ export function createDurableEconomy(
                 try {
                   return await repository.commit(
                     mutation,
-                    withPickup && pickup ? { lootId: pickup.lootId, mapInstanceId: pickup.placement.sourceMapInstanceId } : undefined
+                    withPickup && pickup ? { lootId: pickup.grant.lootId, mapInstanceId: pickup.mapInstanceId } : undefined
                   )
                 } catch (error) {
                   recovering = error instanceof EconomyCommitUncertain
@@ -234,7 +253,7 @@ export function createDurableEconomy(
         },
         (tick) => finish({ code: 'BUSY' }, tick)
       )
-      if (enqueued && pickup) picking.set(pickup.lootId, (picking.get(pickup.lootId) ?? 0) + 1)
+      if (enqueued && pickup) picking.set(pickup.grant.lootId, (picking.get(pickup.grant.lootId) ?? 0) + 1)
       return enqueued
     },
     advance(tick: SimulationTick) {

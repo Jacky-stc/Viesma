@@ -614,7 +614,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：PG transaction implementations、idempotency ledger、failure injection／recovery tests。
 - **Acceptance criteria**：commit 前不回收益成功；同 death／request／loot 一次有效 mutation；rollback 無半套 EXP／loot／bag／purse，購買扣款、入包與 receipt 原子提交；room tick 不 await DB。
 - **Required tests**：真 PG simultaneous lethal intents、非組隊多受領者整批 rollback 與原收據重試、重複 reward／pickup／purchase、full bag／currency cap、餘額不足／購買 rollback、expire vs pickup、equip／AP concurrent、購買與其他 economy mutation 並行、consume commit 前死亡不復活、deadlock／timeout／lost COMMIT acknowledgement（含 purchase receipt lookup）、same key different payload。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.4.md)
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.4.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49114697564)
 
 ### M7.5 — Reconnect、restart 與 ground-loot recovery
 
@@ -625,7 +625,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：session lifecycle、startup recovery、reconnect UI 與 fault scenarios。
 - **Acceptance criteria**：grace body 可受傷且不取得新 rewards；重連只有一 body；restart 保留經濟狀態並重設 monsters，舊 lease／token 無效；loot expiry 不延長。
 - **Required tests**：before／after grace、stale token／epoch、transfer 中掉線、斷線後死亡與respawn-ready重連、commit 後 kill process／notification前kill、old room missing rebind／still live不搬移、DB outage／recovery、privateRevision gap。
-- **Status**：NOT_STARTED
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.5.md)
 
 ### M7.6 — Persistent multiplayer integration gate
 

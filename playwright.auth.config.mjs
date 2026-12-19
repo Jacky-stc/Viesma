@@ -23,6 +23,8 @@ export default defineConfig({
   ],
   webServer: [
     { command: `pnpm --filter @viesma/client run preview --port ${clientPort}`, url: baseURL },
-    { command: 'pnpm --filter @viesma/server run start', url: `http://127.0.0.1:${serverPort}/__healthcheck` },
+    ...(process.env.VIESMA_RECOVERY_BROWSER === '1'
+      ? []
+      : [{ command: 'pnpm --filter @viesma/server run start', url: `http://127.0.0.1:${serverPort}/__healthcheck` }]),
   ],
 })

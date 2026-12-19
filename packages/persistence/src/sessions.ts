@@ -1,6 +1,6 @@
 import type { AccountId, AuthSessionRepository, CharacterId, SessionEpoch, SessionRepository } from '@viesma/domain'
 import { and, eq, isNull, ne, sql } from 'drizzle-orm'
-import type { Database, Transaction } from './database.ts'
+import { withPostgresClient, type Database, type Transaction } from './database.ts'
 import { accounts, authSessions, characters, playSessions } from './schema.ts'
 
 export interface PlayLease {
@@ -12,6 +12,8 @@ export interface PlayLease {
 }
 
 export function createPostgresPlayLeaseRepository(db: Database) {
+  // Guard BEGIN as well as COMMIT when a transport fails during lease changes.
+  const transaction = <T>(run: (tx: Transaction) => Promise<T>) => withPostgresClient(db, (client) => client.transaction(run))
   const lockAccount = (tx: Transaction, accountId: AccountId) =>
     tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for('update')
   const identity = (lease: PlayLease) =>
@@ -24,7 +26,7 @@ export function createPostgresPlayLeaseRepository(db: Database) {
     )
   return {
     async acquire(lease: PlayLease) {
-      return db.transaction(async (tx) => {
+      return transaction(async (tx) => {
         const [owner] = await lockAccount(tx, lease.accountId)
         if (!owner) return 'CHARACTER_NOT_FOUND'
         const [character] = await tx
@@ -40,8 +42,16 @@ export function createPostgresPlayLeaseRepository(db: Database) {
         return inserted.length ? 'ACQUIRED' : 'SESSION_IN_USE'
       })
     },
-    async isLive(lease: PlayLease) {
-      const [row] = await db.select({ epoch: playSessions.sessionEpoch }).from(playSessions).where(identity(lease))
+    async isLive(lease: PlayLease, graceEpoch?: string) {
+      const [row] = await db
+        .select({ epoch: playSessions.sessionEpoch })
+        .from(playSessions)
+        .where(
+          and(
+            identity(lease),
+            graceEpoch === undefined ? undefined : and(eq(playSessions.status, 'GRACE'), eq(playSessions.connectionEpoch, graceEpoch))
+          )
+        )
       return Boolean(row)
     },
     async update(lease: PlayLease, status: 'ACTIVE' | 'GRACE', connectionEpoch: string) {
@@ -49,7 +59,7 @@ export function createPostgresPlayLeaseRepository(db: Database) {
       return result.length === 1
     },
     async close(lease: PlayLease, connectionEpoch: string) {
-      await db.transaction(async (tx) => {
+      await transaction(async (tx) => {
         // Serialize with lease acquisition even if its COMMIT acknowledgment was lost.
         await lockAccount(tx, lease.accountId)
         await tx.update(playSessions).set({ status: 'CLOSED', connectionEpoch }).where(identity(lease))

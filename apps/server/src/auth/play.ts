@@ -28,6 +28,7 @@ type Entry = {
   readonly releaseRuntime: () => void
   phase: Phase
   connectionEpoch: string
+  graceWritePending?: boolean
   write: Promise<void>
   closeTask?: Promise<void> | undefined
 }
@@ -56,9 +57,13 @@ export function createCharacterPlay({
 
   function stop(entry: Entry): Promise<void> {
     if (entry.phase !== 'closing') {
+      const playing = entry.phase === 'active'
       entry.phase = 'closing'
       tickets.delete(entry.joinTicket)
-      if (!world.closePlay(entry.lease.characterId, entry.lease.sessionEpoch)) entry.releaseRuntime()
+      // A removed route can still own a retained reward or command. Only the
+      // coordinator's release callback can complete an admitted runtime.
+      if (playing) world.closePlay(entry.lease.characterId, entry.lease.sessionEpoch)
+      else entry.releaseRuntime()
     }
     entry.closeTask ??= entry.runtimeDone
       .then(async () => {
@@ -155,12 +160,16 @@ export function createCharacterPlay({
             authorized: () => authorized(entry),
             update(status, connectionEpoch) {
               entry.connectionEpoch = connectionEpoch
+              entry.graceWritePending = false
               entry.write = entry.write
                 .then(async () => {
                   if (entry.phase !== 'active') return
                   if (!(await leases.update(lease, status, connectionEpoch))) retire(entry)
                 })
-                .catch(() => retire(entry))
+                .catch(() => {
+                  if (status === 'GRACE' && entry.connectionEpoch === connectionEpoch) entry.graceWritePending = true
+                  else retire(entry)
+                })
             },
             released() {
               entry.releaseRuntime()
@@ -211,11 +220,20 @@ export function createCharacterPlay({
       const entry =
         admission.kind === 'selected' ? tickets.get(admission.joinTicket) : continuing ? entries.get(continuing.sessionEpoch) : undefined
       if (!entry || entry.authHash !== authHash) return undefined
+      if (admission.kind === 'reconnect') {
+        await entry.write
+        if (entry.graceWritePending && authorized(entry)) {
+          entry.play.update('GRACE', entry.connectionEpoch)
+          await entry.write
+          if (entry.graceWritePending) throw new Error('Unable to persist reconnect grace')
+        }
+      }
       const session = await sessions.findAuthSessionDetails(authHash)
       if (session?.accountId !== entry.lease.accountId || !(await leases.isLive(entry.lease))) {
         retire(entry)
         return undefined
       }
+      if (admission.kind === 'reconnect' && !(await leases.isLive(entry.lease, entry.connectionEpoch))) return undefined
       if (admission.kind !== 'selected') return authorized(entry) ? { play: entry.play } : undefined
       if (entry.phase !== 'selected' || pendingExpired(entry)) return undefined
       // Claim before awaiting the aggregate. Other sockets cannot claim this ticket again.
@@ -241,6 +259,7 @@ export function createCharacterPlay({
       } catch {
         console.error('Viesma selected character could not join')
       }
+      entry.releaseRuntime()
       retire(entry)
       return false
     },

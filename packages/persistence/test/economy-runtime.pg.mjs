@@ -190,7 +190,7 @@ async function harness({ proxy, runtimeData = sharedCombatData() } = {}) {
       const proof = await play.authorize({ kind: 'selected', joinTicket: choice.joinTicket }, auth)
       const peer = createPeer()
       expect(play.join(village, peer, proof.play, proof.aggregate)).toBe(true)
-      advance()
+      await until(() => world.ownerGroundLoot(village, peer.connection)?.update.kind, 'snapshot')
       return { choice, peer, room: village, lease: proof.play, row, auth, play, select, id }
     }
     return select()
@@ -321,7 +321,10 @@ async function harness({ proxy, runtimeData = sharedCombatData() } = {}) {
 }
 
 function interceptQueries(db, intercept) {
-  db.$client.on('connect', (client) => {
+  const seen = new WeakSet()
+  db.$client.on('acquire', (client) => {
+    if (seen.has(client)) return
+    seen.add(client)
     const query = client.query.bind(client)
     client.query = (statement, ...args) =>
       intercept(typeof statement === 'string' ? statement : statement.text, () => query(statement, ...args), client)
@@ -393,7 +396,8 @@ test('orders accepted commands per character while another character advances, t
   }
 })
 
-test.each(['transfer', 'death', 'new life', 'close'])('fences a delayed committed consumable across %s', async (fence) => {
+const consumableFences = ['transfer', 'death', 'new life', 'close', 'grace', 'reconnect']
+test.each(consumableFences)('fences a delayed committed consumable across %s', async (fence) => {
   const h = await harness()
   let owner = await h.create('alpha')
   h.setBody(owner, (body) => ({ ...body, vitals: { ...body.vitals, hp: 7 } }))
@@ -413,6 +417,16 @@ test.each(['transfer', 'death', 'new life', 'close'])('fences a delayed committe
         vitals: { ...body.vitals, hp: 0 },
       }))
     if (fence === 'new life') h.setBody(owner, (body) => ({ ...body, lifeStartedTick: body.lifeStartedTick + 1 }))
+    if (fence === 'reconnect') owner = await h.reconnect(owner)
+    if (fence === 'grace') {
+      h.world.leave(owner.room, owner.peer.connection, true)
+      await expect.poll(() => h.leaseStatus(owner)).toBe('GRACE')
+      h.advance(901)
+      expect(owner.room.player(owner.id)).toBeUndefined()
+      closed = owner.play.end(owner.auth, owner.choice.sessionEpoch)
+      expect(await owner.play.select(owner.row.identity.accountId, owner.auth, owner.id)).toBe('SESSION_IN_USE')
+      expect(await h.leaseStatus(owner)).toBe('GRACE')
+    }
     if (fence === 'close') {
       closed = owner.play.end(owner.auth, owner.choice.sessionEpoch)
       h.advance()
@@ -429,14 +443,14 @@ test.each(['transfer', 'death', 'new life', 'close'])('fences a delayed committe
       await h.until(() => h.result(owner, 1)?.code, 'STALE_REQUEST')
       expect(owner.room.player(owner.id).vitals.hp).toBe(7)
     } else {
-      const expected = { transfer: 'CONFIRMED', death: 'CONSUMED_DEAD', 'new life': 'CONSUMED_NO_EFFECT' }[fence]
+      const expected = { reconnect: 'CONFIRMED', transfer: 'CONFIRMED', death: 'CONSUMED_DEAD', 'new life': 'CONSUMED_NO_EFFECT' }[fence]
       await h.until(() => h.result(owner, 1)?.code, expected)
       const hp = owner.room.player(owner.id).vitals.hp
-      expect(hp).toBe({ transfer: 50, death: 0, 'new life': 7 }[fence])
-      if (fence === 'transfer') h.setBody(owner, (body) => ({ ...body, vitals: { ...body.vitals, hp: 3 } }))
+      expect(hp).toBe({ reconnect: 50, transfer: 50, death: 0, 'new life': 7 }[fence])
+      if (fence === 'transfer' || fence === 'reconnect') h.setBody(owner, (body) => ({ ...body, vitals: { ...body.vitals, hp: 3 } }))
       h.replay(owner, request)
       await h.until(() => h.result(owner, 1)?.code, expected)
-      expect(owner.room.player(owner.id).vitals.hp).toBe(fence === 'transfer' ? 3 : hp)
+      expect(owner.room.player(owner.id).vitals.hp).toBe(fence === 'transfer' || fence === 'reconnect' ? 3 : hp)
     }
     expect((await h.read(owner)).inventory.bag[0].quantity).toBe(4)
     const receipt = await h.db.$client.query('select result_code, effect from command_receipts where type = $1', ['consume'])
@@ -591,6 +605,13 @@ test('makes pickup and expiry mutually exclusive while a purchase waits on the s
     await barrier.entered()
     h.utc(drop.expiresAtUtcMilliseconds)
     const expiry = rewards.expireGroundLoot(drop.expiresAtUtcMilliseconds)
+    const recovery = rewards.recoverGroundLoot(
+      owner.lease,
+      owner.room.map.id,
+      'new-instance',
+      () => false,
+      () => true
+    )
     try {
       await expect
         .poll(
@@ -606,6 +627,7 @@ test('makes pickup and expiry mutually exclusive while a purchase waits on the s
     } finally {
       barrier.release()
       await expiry
+      expect(await recovery).toEqual([])
     }
     await h.until(() => h.result(owner, 1)?.code, 'CONFIRMED')
     await h.until(() => h.result(owner, 2)?.code, 'STALE_VERSION')
@@ -619,5 +641,64 @@ test('makes pickup and expiry mutually exclusive while a purchase waits on the s
     expect((await h.db.$client.query('select state from personal_loot where id = $1', [expired.lootId])).rows[0].state).toBe('EXPIRED')
   } finally {
     barrier.release()
+  }
+})
+
+test('withholds the private loot snapshot until recovery succeeds after an outage', async () => {
+  const proxy = await startCommitResponseProxy(Number(process.env.VIESMA_TEST_DB_PORT))
+  try {
+    const h = await harness({ proxy })
+    const owner = await h.create('alpha')
+    const grant = fixtureGroundGrant(owner.room, owner.id, { kind: 'currency', amount: 9 }, { label: 'lost-room' })
+    const rewards = createPostgresRewardRepository(h.db, {
+      grantExperience: (current) => current,
+      placeLoot: (_, position) => position,
+      nowUtcMilliseconds: () => 1000,
+    })
+    await rewards.commitReward({
+      deathId: grant.deathId,
+      mapId: grant.mapId,
+      mapInstanceId: 'old-boot',
+      balanceVersion: grant.balanceVersion,
+      recipients: [
+        {
+          characterId: owner.id,
+          exp: 0,
+          groundLoot: [{ ...grant, state: 'pending', placement: { ...grant.placement, sourceMapInstanceId: 'old-boot' } }],
+        },
+      ],
+    })
+    const failed = Promise.withResolvers()
+    h.economyDatabase.$client.once('error', failed.resolve)
+    proxy.setAvailable(false)
+    await failed.promise
+    const resumed = await h.reconnect(owner)
+    const pool = h.economyDatabase.$client
+    const connect = pool.connect.bind(pool)
+    const attempt = Promise.withResolvers()
+    const monitor = vi.spyOn(pool, 'connect').mockImplementationOnce(async () => {
+      try {
+        return await connect()
+      } catch (error) {
+        attempt.resolve()
+        throw error
+      }
+    })
+    h.advance(2)
+    await attempt.promise
+    monitor.mockRestore()
+    expect(h.world.ownerGroundLoot(h.village, resumed.peer.connection)).toBeUndefined()
+    expect(await rewards.listGroundLoot(owner.id, 1000)).toMatchObject([{ mapInstanceId: 'old-boot' }])
+    proxy.setAvailable(true)
+    await h.until(() => h.loot(resumed).length, 1)
+    const [drop] = h.loot(resumed)
+    expect(drop).toMatchObject({ lootId: grant.lootId, expiresAtUtcMilliseconds: 121000, content: grant.content })
+    expect(await rewards.listGroundLoot(owner.id, 1000)).toMatchObject([{ mapInstanceId: h.village.mapInstanceId }])
+    h.send(resumed, 1, { kind: 'pickup', lootId: grant.lootId })
+    await h.until(() => h.result(resumed, 1)?.code, 'CONFIRMED')
+    expect((await h.read(owner)).inventory.currency).toBe(109)
+    expect(await rewards.listGroundLoot(owner.id, 1000)).toEqual([])
+  } finally {
+    await proxy.close()
   }
 })

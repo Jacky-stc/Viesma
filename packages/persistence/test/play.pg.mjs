@@ -1,10 +1,12 @@
 import { normalizeCharacterName, PROTOCOL_VERSION } from '@viesma/protocol'
 import { placePlayerAtSpawn } from '@viesma/simulation'
 import { randomUUID } from 'node:crypto'
+import process from 'node:process'
 import { expect, test, vi } from 'vitest'
 import { createMapRoomClass } from '../../../apps/server/src/adapters/map-room.ts'
 import { createCharacterPlay } from '../../../apps/server/src/auth/play.ts'
 import { createWorldCoordinator } from '../../../apps/server/src/runtime/world-coordinator.ts'
+import { startCommitResponseProxy } from '../../../tools/pg-contract-spike/commit-proxy.mjs'
 import { createPostgresCharacterRepository, createPostgresPlayLeaseRepository, createPostgresSessionRepository } from '../src/index.ts'
 import { account, data, database, starter, validateInventory } from './fixture.mjs'
 
@@ -51,13 +53,14 @@ test('normalizes Unicode names and atomically creates a starter only in a remain
   expect((await db.$client.query('select 1 from inventory_items where character_id = $1', [rejected.characterId])).rowCount).toBe(0)
 })
 
-async function fixture() {
+async function fixture(port) {
   const { db, connect } = await database()
   const owner = await account(db)
   const other = await account(db)
   const characters = createPostgresCharacterRepository(db, validateInventory)
-  const sessions = createPostgresSessionRepository(db)
-  const leases = createPostgresPlayLeaseRepository(db)
+  const lifecycle = port ? connect('recovery', port) : db
+  const sessions = createPostgresSessionRepository(lifecycle)
+  const leases = createPostgresPlayLeaseRepository(lifecycle)
   const peerLeases = createPostgresPlayLeaseRepository(connect())
   for (const [id, token] of [
     [owner, 'first'],
@@ -289,4 +292,64 @@ test('keeps one durable identity through grace, handoff and accepted runtime wor
   h.step(1)
   await expect.poll(async () => (await h.row(next)).status).toBe('CLOSED')
   expect(village.player(id)).toBeUndefined()
+  expect(await play.authorize(reconnect(fresh), 'second')).toBeUndefined()
+})
+
+test('fails closed during a database outage, repairs grace and retries release without another admission', async () => {
+  const proxy = await startCommitResponseProxy(Number(process.env.VIESMA_TEST_DB_PORT))
+  try {
+    const h = await fixture(proxy.port)
+    const { world, play } = h
+    const village = world.createRoom('village')
+    const choice = await play.select(h.owner, 'first', h.a.characterId)
+    const proof = await play.authorize(selected(choice), 'first')
+    const original = peer()
+    expect(play.join(village, original, proof.play, proof.aggregate)).toBe(true)
+    h.step()
+    proxy.setAvailable(false)
+    world.leave(village, original.connection, true)
+    await expect(play.authorize(reconnect(original), 'first')).rejects.toThrow()
+    expect(village.snapshot().players).toHaveLength(1)
+    proxy.setAvailable(true)
+    const next = peer()
+    const resume = await play.authorize(reconnect(original), 'first')
+    expect(await h.row(choice)).toMatchObject({ status: 'GRACE' })
+    expect(world.reconnect(village, next, reconnect(original).reconnectToken, resume.play)).toBe(true)
+    await expect.poll(() => h.row(choice)).toMatchObject({ status: 'ACTIVE', connection_epoch: binding(next).connectionEpoch })
+    proxy.setAvailable(false)
+    const closing = play.end('first', choice.sessionEpoch)
+    h.step()
+    await expect(closing).rejects.toThrow()
+    expect(village.snapshot().players).toHaveLength(0)
+    expect(await h.row(choice)).toMatchObject({ status: 'ACTIVE' })
+    proxy.setAvailable(true)
+    expect(await play.select(h.owner, 'first', h.a.characterId)).toBe('SESSION_IN_USE')
+    await play.end('first', choice.sessionEpoch)
+    expect(await h.row(choice)).toMatchObject({ status: 'CLOSED' })
+  } finally {
+    await proxy.close()
+  }
+})
+
+test('invalidates pending tickets and grace credentials across boots without revoking HTTP sessions', async () => {
+  const h = await fixture()
+  const choice = await h.play.select(h.owner, 'first', h.a.characterId)
+  const unused = await h.play.select(h.other, 'other', h.foreign.characterId)
+  const proof = await h.play.authorize(selected(choice), 'first')
+  const original = peer()
+  const village = h.world.createRoom('village')
+  expect(h.play.join(village, original, proof.play, proof.aggregate)).toBe(true)
+  h.step()
+  h.world.leave(village, original.connection, true)
+  await expect.poll(() => h.row(choice)).toMatchObject({ status: 'GRACE' })
+  const world = createWorldCoordinator(data, 'new', { clock: { nowMilliseconds: () => 0 }, nextId: randomUUID, schedule: () => () => {} })
+  await h.leases.closePreviousBoots(world.bootId)
+  const play = createCharacterPlay({ world, data, characters: h.characters, sessions: h.sessions, leases: h.leases })
+  expect(await play.authorize(selected(unused), 'other')).toBeUndefined()
+  expect(await play.authorize(reconnect(original), 'first')).toBeUndefined()
+  expect(await h.row(choice)).toMatchObject({ status: 'CLOSED' })
+  expect(await h.row(unused)).toMatchObject({ status: 'CLOSED' })
+  const fresh = await play.select(h.owner, 'first', h.a.characterId)
+  expect(fresh.sessionEpoch).not.toBe(choice.sessionEpoch)
+  expect(await play.authorize(selected(fresh), 'first')).toMatchObject({ aggregate: proof.aggregate })
 })

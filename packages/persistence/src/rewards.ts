@@ -9,19 +9,20 @@ import type {
   MapId,
   MapInstanceId,
   NonNegativeSafeInteger,
+  PlaySession,
   RewardIntent,
   RewardReceipt,
   RewardRepository,
   WorldPoint,
 } from '@viesma/domain'
 import { initialEncounterRewardBalance } from '@viesma/game-data'
-import { and, eq, gt, lte } from 'drizzle-orm'
+import { and, eq, gt, inArray, lte, ne } from 'drizzle-orm'
 import { isDeepStrictEqual } from 'node:util'
 import { characterProgression, lockCharacter, progressionColumns } from './characters.ts'
 import type { Database, Transaction } from './database.ts'
 import { economyTransaction, recoverEconomyReceipt } from './economy-commit.ts'
 import { fromBigint, requireIdentifier, toBigint } from './representation.ts'
-import { characters, maxIdentifierBytes } from './schema.ts'
+import { characters, maxIdentifierBytes, playSessions } from './schema.ts'
 import { monsterDeaths, personalLoot, rewardGrants, type FrozenDeath } from './settlement-schema.ts'
 
 type PendingLoot = Extract<GroundLootGrant, { state: 'pending' }>
@@ -123,6 +124,66 @@ export function createPostgresRewardRepository(
       .from(monsterDeaths)
       .where(eq(monsterDeaths.id, requireIdentifier(id, maxIdentifierBytes)))
     return row
+  }
+
+  async function recoverGroundLoot(
+    session: PlaySession,
+    mapId: MapId,
+    destination: MapInstanceId,
+    exists: (id: MapInstanceId) => boolean,
+    current: () => boolean
+  ) {
+    const owner = session.characterId
+    return economyTransaction(db, async (tx) => {
+      const [lease] = await tx
+        .select()
+        .from(playSessions)
+        .where(
+          and(
+            eq(playSessions.sessionEpoch, session.sessionEpoch),
+            eq(playSessions.accountId, session.accountId),
+            eq(playSessions.characterId, owner),
+            ne(playSessions.status, 'CLOSED')
+          )
+        )
+        .for('share')
+      if (!lease || !current()) return undefined
+      const rows = await tx
+        .select({ drop: personalLoot, frozen: monsterDeaths.frozen })
+        .from(personalLoot)
+        .innerJoin(monsterDeaths, eq(monsterDeaths.id, personalLoot.deathId))
+        .where(and(eq(personalLoot.characterId, owner), eq(personalLoot.mapId, mapId), eq(personalLoot.state, 'GROUND')))
+        .orderBy(personalLoot.id)
+        .for('update', { of: personalLoot })
+      // Linearize the map decision once, after all contested rows are locked.
+      if (!current()) return undefined
+      const now = nowUtcMilliseconds()
+      const move: string[] = []
+      const expired: string[] = []
+      const deliveries = []
+      for (const { drop, frozen } of rows) {
+        const record = groundRecord(drop)
+        if (record.expiresAtUtcMilliseconds <= now) {
+          expired.push(drop.id)
+          continue
+        }
+        if (record.mapInstanceId !== destination) {
+          if (exists(record.mapInstanceId)) continue
+          move.push(drop.id)
+        }
+        const roll = frozen.intent.recipients.find((r) => r.characterId === owner)?.groundLoot.find((g) => g.lootId === record.lootId)
+        if (!roll || roll.ownerCharacterId !== owner || roll.mapId !== mapId) throw new Error('Invalid frozen personal grant')
+        deliveries.push({
+          grant: { ...roll, state: 'committed' as const, expiresAtUtcMilliseconds: record.expiresAtUtcMilliseconds },
+          position: record.position,
+          mapInstanceId: destination,
+          status: 'GROUND' as const,
+        })
+      }
+      if (move.length) await tx.update(personalLoot).set({ deliveryInstanceId: destination }).where(inArray(personalLoot.id, move))
+      if (expired.length) await tx.update(personalLoot).set({ state: 'EXPIRED' }).where(inArray(personalLoot.id, expired))
+      return deliveries
+    })
   }
 
   async function receipt(reader: Database | Transaction, death: typeof monsterDeaths.$inferSelect): Promise<CommittedReward> {
@@ -275,6 +336,7 @@ export function createPostgresRewardRepository(
         return receipt(tx, death)
       })
     },
+    recoverGroundLoot,
     async listGroundLoot(owner: CharacterId, now: number) {
       const rows = await db
         .select()
@@ -297,6 +359,7 @@ export function createPostgresRewardRepository(
   } satisfies RewardRepository & {
     findSettlement(input: RewardIntent, snapshot?: FrozenDeath['contributionSnapshot']): ReturnType<typeof settlement>
     recoverSettlement(input: RewardIntent, snapshot?: FrozenDeath['contributionSnapshot']): ReturnType<typeof settlement>
+    recoverGroundLoot: typeof recoverGroundLoot
     listGroundLoot(owner: CharacterId, now: number): Promise<readonly ReturnType<typeof groundRecord>[]>
     expireGroundLoot(now: number): Promise<void>
   }

@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
 import { writeFile } from 'node:fs/promises'
+import { createConnection, createServer } from 'node:net'
 import process from 'node:process'
 import { createPostgresDatabase, readPostgresConfig } from '../../packages/persistence/dist/index.js'
 
@@ -9,8 +12,12 @@ async function post(page, origin, operation, data) {
   return page.request.post('/api/auth/' + operation, { headers: { Origin: origin, 'X-CSRF-Token': csrfToken }, data })
 }
 
-test('commits authenticated combat, pickup, AP, a Village purchase and equipment across play sessions', async ({ page, baseURL }, info) => {
-  test.skip(info.project.name !== 'desktop', 'The M7.4 economy walkthrough is a focused desktop scenario.')
+const recovery = process.env.VIESMA_RECOVERY_BROWSER === '1'
+const scenario = recovery
+  ? 'recovers authenticated combat and equipment across disconnect and server restart'
+  : 'commits authenticated combat, pickup, AP, a Village purchase and equipment across play sessions'
+test(scenario, async ({ page, baseURL }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The economy walkthrough is a focused desktop scenario.')
   test.setTimeout(60_000)
   await page.setViewportSize({ width: 800, height: 450 })
   const connection = createPostgresDatabase(readPostgresConfig(process.env))
@@ -59,7 +66,63 @@ test('commits authenticated combat, pickup, AP, a Village purchase and equipment
     await expect(page.getByLabel('同房角色數')).toHaveText('同房 1 人')
   }
   let epoch
+  let server
+  const sockets = new Set()
+  let proxy
+  let paused = false
+  let backendPort
+  function interrupt() {
+    for (const socket of sockets) socket.destroy()
+  }
+  async function setupProxy() {
+    const reservation = createServer().listen(0, '127.0.0.1')
+    await once(reservation, 'listening')
+    backendPort = String(reservation.address().port)
+    reservation.close()
+    await once(reservation, 'close')
+    proxy = createServer((client) => {
+      if (paused) return client.destroy()
+      const upstream = createConnection({ host: '127.0.0.1', port: Number(backendPort) })
+      const close = () => {
+        client.destroy()
+        upstream.destroy()
+        sockets.delete(client)
+      }
+      sockets.add(client)
+      client.on('error', close).on('close', close)
+      upstream.on('error', close).on('close', close)
+      client.pipe(upstream).pipe(client)
+    }).listen(Number(process.env.VIESMA_SERVER_PORT), '127.0.0.1')
+    await once(proxy, 'listening')
+  }
+  async function start() {
+    server = spawn(process.execPath, ['apps/server/dist/index.js'], {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      windowsHide: true,
+      env: { ...process.env, VIESMA_SERVER_PORT: backendPort },
+    })
+    await new Promise((resolve, reject) => {
+      server.once('error', reject)
+      server.once('exit', (code) => reject(new Error('Server exited during startup ' + code)))
+      let output = ''
+      server.stdout.setEncoding('utf8').on('data', (chunk) => {
+        output = (output + chunk).slice(-2048)
+        if (output.includes('Viesma server listening at')) resolve()
+      })
+    })
+    expect((await globalThis.fetch('http://127.0.0.1:' + process.env.VIESMA_SERVER_PORT + '/__healthcheck')).ok).toBe(true)
+  }
+  async function stop() {
+    if (!server || server.exitCode !== null || server.signalCode) return
+    const exited = once(server, 'exit')
+    server.kill('SIGKILL')
+    await exited
+  }
   try {
+    if (recovery) {
+      await setupProxy()
+      await start()
+    }
     await page.goto('/account?multiplayerDiagnostics=1')
     expect((await post(page, baseURL, 'register', credentials)).status()).toBe(201)
     await page.getByLabel('帳號', { exact: true }).fill(credentials.username)
@@ -116,10 +179,66 @@ test('commits authenticated combat, pickup, AP, a Village purchase and equipment
     const {
       rows: [drop],
     } = await sql(
-      "select id, x, currency_amount, expires_at from personal_loot where character_id = $1 and kind = 'currency' order by expires_at limit 1",
+      "select id, death_id, delivery_instance_id, x, y, currency_amount, expires_at from personal_loot where character_id = $1 and kind = 'currency' order by expires_at limit 1",
       [characterId]
     )
     expect(drop.currency_amount).toBeGreaterThan(0)
+    if (recovery) {
+      await surface.focus()
+      await page.keyboard.press('KeyI')
+      const bag = page.getByRole('dialog', { name: '物品欄' })
+      await bag.getByRole('button', { name: /^背包槽 3 · Training Sword/ }).click()
+      await bag.getByRole('button', { name: '裝備物品' }).click()
+      await expect(bag.getByRole('status')).toHaveText('裝備已更新')
+      await page.keyboard.press('KeyI')
+      const before = await aggregate()
+      const inventory = async () =>
+        (await sql('select * from inventory_items where character_id=$1 order by item_instance_id,bag_slot', [characterId])).rows
+      const saved = await inventory()
+      const lease = async () =>
+        (await sql('select status,connection_epoch,boot_id from play_sessions where session_epoch=$1', [epoch])).rows[0]
+      const original = await lease()
+      paused = true
+      interrupt()
+      await expect.poll(lease, { intervals: [10, 20, 30] }).toMatchObject({ status: 'GRACE', connection_epoch: original.connection_epoch })
+      paused = false
+      await expect.poll(lease).toMatchObject({
+        status: 'ACTIVE',
+        connection_epoch: expect.not.stringMatching(original.connection_epoch),
+        boot_id: original.boot_id,
+      })
+      async function verify() {
+        expect(await aggregate()).toEqual(before)
+        expect(await inventory()).toEqual(saved)
+        await expect(hud.getByText('Lv. 2', { exact: true })).toBeVisible()
+        await surface.focus()
+        await page.keyboard.press('KeyI')
+        await expect(bag.getByRole('button', { name: '武器 · Training Sword' })).toBeVisible()
+        await page.keyboard.press('KeyI')
+      }
+      await verify()
+      const old = epoch
+      await stop()
+      await page.goto('about:blank')
+      await start()
+      expect((await lease()).status).toBe('CLOSED')
+      await page.goto('/account?multiplayerDiagnostics=1')
+      await enter()
+      expect(epoch).not.toBe(old)
+      expect((await lease()).boot_id).not.toBe(original.boot_id)
+      await verify()
+      await portal(1080, 'Forest Entrance')
+      await expect
+        .poll(
+          async () =>
+            (
+              await sql('select id,death_id,delivery_instance_id,x,y,currency_amount,expires_at,state from personal_loot where id=$1', [
+                drop.id,
+              ])
+            ).rows[0]
+        )
+        .toEqual({ ...drop, state: 'GROUND', delivery_instance_id: expect.not.stringMatching(new RegExp('^' + original.boot_id)) })
+    }
     await walkTo(drop.x - 24, 42)
     await expect
       .poll(
@@ -135,6 +254,17 @@ test('commits authenticated combat, pickup, AP, a Village purchase and equipment
     await expect(hud.getByText('金幣 ' + (100 + drop.currency_amount), { exact: true })).toBeVisible()
 
     await surface.focus()
+    if (recovery) {
+      expect(
+        (
+          await sql("select count(*)::int n from command_receipts where session_epoch=$1 and type='pickup' and result_code='CONFIRMED'", [
+            epoch,
+          ])
+        ).rows[0].n
+      ).toBe(1)
+      await exit()
+      return
+    }
     await page.keyboard.press('KeyK')
     const attributes = page.getByRole('dialog', { name: '能力點數' })
     await attributes.getByRole('spinbutton', { name: 'STR 配置' }).fill('1')
@@ -208,7 +338,11 @@ test('commits authenticated combat, pickup, AP, a Village purchase and equipment
     )
     await info.attach('committed-economy', { path, contentType: 'application/json' })
   } finally {
-    if (epoch) await post(page, baseURL, 'play/end', { sessionEpoch: epoch })
+    if (recovery) {
+      await stop()
+      interrupt()
+      proxy?.close()
+    } else if (epoch) await post(page, baseURL, 'play/end', { sessionEpoch: epoch })
     await connection.close()
   }
 })

@@ -138,6 +138,25 @@ test('settles a non-party death atomically for all recipients and replays origin
     code: 'REWARD_IDENTITY_CONFLICT',
   })
 
+  const recover = (repo, session = rows[0].session, map = 'm1', exists = () => false, current = () => true) =>
+    repo.recoverGroundLoot(session, map, 'new-room', exists, current)
+  expect(await recover(peer, undefined, 'village')).toEqual([])
+  expect(await recover(peer, { ...rows[0].session, characterId: 'beta' })).toBeUndefined()
+  expect(await recover(peer, undefined, 'm1', () => true)).toEqual([])
+  expect(await recover(peer, undefined, 'm1', undefined, () => false)).toBeUndefined()
+  expect(await peer.listGroundLoot('alpha', now)).toEqual(alpha)
+  const [first, second] = await Promise.all([recover(peer), recover(rewards)])
+  expect(first).toEqual(second)
+  expect(first).toHaveLength(alpha.length)
+  for (const record of alpha) {
+    expect(first).toContainEqual({
+      grant: expected.grants.find((g) => g.lootId === record.lootId),
+      position: record.position,
+      mapInstanceId: 'new-room',
+      status: 'GROUND',
+    })
+  }
+  expect(await peer.listGroundLoot('beta', now)).toEqual(beta)
   const drop = beta.find(({ content }) => content.kind === 'currency')
   const pickup = makeCharacterRequest('original-connection', 1, 0, { kind: 'pickup', lootId: drop.lootId })
   const admission = fixture.ground.inspectPickup(drop.lootId, 'beta', intent.mapInstanceId, drop.position, now)
@@ -150,7 +169,9 @@ test('settles a non-party death atomically for all recipients and replays origin
   expect(await rows[1].characters.read('beta')).toEqual(candidate)
   expect((await rewards.listGroundLoot('beta', now)).some(({ lootId }) => lootId === drop.lootId)).toBe(false)
   now = initialTime + initialEncounterRewardBalance.groundLootLifetimeMilliseconds
-  await rewards.expireGroundLoot(now)
+  const [expired] = await Promise.all([recover(peer, rows[1].session), rewards.expireGroundLoot(now)])
+  expect(expired).toEqual([])
+  expect(await recover(peer)).toEqual([])
   expect(await rewards.listGroundLoot('alpha', now)).toEqual([])
   expect((await db.$client.query(`select state from personal_loot where id = $1`, [drop.lootId])).rows[0].state).toBe('PICKED')
   expect(await rewards.commitReward(intent, snapshot)).toEqual(committed[0])
