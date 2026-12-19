@@ -519,6 +519,11 @@ test('settles simultaneous lethal swings once and recovers private rewards after
     for (const id of ['alpha', 'beta', 'delta', 'gamma']) owners.push(await h.travel(await h.create(id)))
     const observer = await h.travel(await h.create('observer'))
     h.position(observer, { x: 180, y: 896 })
+    // Drain destination recovery on fixed ticks before freezing the clock at the reward COMMIT.
+    await h.until(
+      () => [...owners, observer].every(({ room, peer }) => h.world.ownerGroundLoot(room, peer.connection)?.update.kind === 'snapshot'),
+      true
+    )
     h.advance()
     expect(sendCombatInput(h.world, h.forest, owners.at(-1).peer, { attackPressed: true })).toBe(true)
     h.advance(5)
