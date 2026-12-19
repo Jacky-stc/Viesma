@@ -625,7 +625,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：session lifecycle、startup recovery、reconnect UI 與 fault scenarios。
 - **Acceptance criteria**：grace body 可受傷且不取得新 rewards；重連只有一 body；restart 保留經濟狀態並重設 monsters，舊 lease／token 無效；loot expiry 不延長。
 - **Required tests**：before／after grace、stale token／epoch、transfer 中掉線、斷線後死亡與respawn-ready重連、commit 後 kill process／notification前kill、old room missing rebind／still live不搬移、DB outage／recovery、privateRevision gap。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.5.md)
+- **Status**：DONE · [Evidence](evidence/M7.5.md) · [實作與測試修正 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/50518543246)
 
 ### M7.6 — Persistent multiplayer integration gate
 
