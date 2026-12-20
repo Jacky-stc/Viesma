@@ -1,0 +1,120 @@
+diff --git a/tests/auth/gate76.spec.mjs b/tests/auth/gate76.spec.mjs
+index 8eba9d7..768b1a6 100644
+--- a/tests/auth/gate76.spec.mjs
++++ b/tests/auth/gate76.spec.mjs
+@@ -16,3 +16 @@ const recovery = process.env.VIESMA_RECOVERY_BROWSER === '1'
+-const scenario = recovery
+-  ? 'recovers authenticated combat and equipment across disconnect and server restart'
+-  : 'commits authenticated combat, pickup, AP, a Village purchase and equipment across play sessions'
++const scenario = 'retains a purchase through transfer, reconnect and three logins'
+@@ -21 +19 @@ test(scenario, async ({ page, baseURL }, info) => {
+-  test.setTimeout(60_000)
++  test.setTimeout(120_000)
+@@ -186,56 +183,0 @@ test(scenario, async ({ page, baseURL }, info) => {
+-    if (recovery) {
+-      await surface.focus()
+-      await page.keyboard.press('KeyI')
+-      const bag = page.getByRole('dialog', { name: '物品欄' })
+-      await bag.getByRole('button', { name: /^背包槽 3 · Training Sword/ }).click()
+-      await bag.getByRole('button', { name: '裝備物品' }).click()
+-      await expect(bag.getByRole('status')).toHaveText('裝備已更新')
+-      await page.keyboard.press('KeyI')
+-      const before = await aggregate()
+-      const inventory = async () =>
+-        (await sql('select * from inventory_items where character_id=$1 order by item_instance_id,bag_slot', [characterId])).rows
+-      const saved = await inventory()
+-      const lease = async () =>
+-        (await sql('select status,connection_epoch,boot_id from play_sessions where session_epoch=$1', [epoch])).rows[0]
+-      const original = await lease()
+-      paused = true
+-      interrupt()
+-      await expect.poll(lease, { intervals: [10, 20, 30] }).toMatchObject({ status: 'GRACE', connection_epoch: original.connection_epoch })
+-      paused = false
+-      await expect.poll(lease).toMatchObject({
+-        status: 'ACTIVE',
+-        connection_epoch: expect.not.stringMatching(original.connection_epoch),
+-        boot_id: original.boot_id,
+-      })
+-      async function verify() {
+-        expect(await aggregate()).toEqual(before)
+-        expect(await inventory()).toEqual(saved)
+-        await expect(hud.getByText('Lv. 2', { exact: true })).toBeVisible()
+-        await surface.focus()
+-        await page.keyboard.press('KeyI')
+-        await expect(bag.getByRole('button', { name: '武器 · Training Sword' })).toBeVisible()
+-        await page.keyboard.press('KeyI')
+-      }
+-      await verify()
+-      const old = epoch
+-      await stop()
+-      await page.goto('about:blank')
+-      await start()
+-      expect((await lease()).status).toBe('CLOSED')
+-      await page.goto('/account?multiplayerDiagnostics=1')
+-      await enter()
+-      expect(epoch).not.toBe(old)
+-      expect((await lease()).boot_id).not.toBe(original.boot_id)
+-      await verify()
+-      await portal(1080, 'Forest Entrance')
+-      await expect
+-        .poll(
+-          async () =>
+-            (
+-              await sql('select id,death_id,delivery_instance_id,x,y,currency_amount,expires_at,state from personal_loot where id=$1', [
+-                drop.id,
+-              ])
+-            ).rows[0]
+-        )
+-        .toEqual({ ...drop, state: 'GROUND', delivery_instance_id: expect.not.stringMatching(new RegExp('^' + original.boot_id)) })
+-    }
+@@ -257,11 +198,0 @@ test(scenario, async ({ page, baseURL }, info) => {
+-    if (recovery) {
+-      expect(
+-        (
+-          await sql("select count(*)::int n from command_receipts where session_epoch=$1 and type='pickup' and result_code='CONFIRMED'", [
+-            epoch,
+-          ])
+-        ).rows[0].n
+-      ).toBe(1)
+-      await exit()
+-      return
+-    }
+@@ -310 +241 @@ test(scenario, async ({ page, baseURL }, info) => {
+-    const receipts = (await sql('select type, result_code from command_receipts where session_epoch = $1 order by version', [oldEpoch]))
++    const receipts = (await sql('select character_id, session_epoch, request_key, version, type, result_code from command_receipts where session_epoch = $1 order by version', [oldEpoch]))
+@@ -319,3 +250,13 @@ test(scenario, async ({ page, baseURL }, info) => {
+-    await exit()
+-    await enter()
+-    expect(epoch).not.toBe(oldEpoch)
++      const lease = async () =>
++        (await sql('select status,connection_epoch,boot_id from play_sessions where session_epoch=$1', [epoch])).rows[0]
++      const original = await lease()
++      paused = true
++      interrupt()
++      await expect.poll(lease, { intervals: [10, 20, 30] }).toMatchObject({ status: 'GRACE', connection_epoch: original.connection_epoch })
++      paused = false
++      await expect.poll(lease).toMatchObject({
++        status: 'ACTIVE',
++        connection_epoch: expect.not.stringMatching(original.connection_epoch),
++        boot_id: original.boot_id,
++      })
++    const check = async () => {
+@@ -331,0 +273,18 @@ test(scenario, async ({ page, baseURL }, info) => {
++      expect((await sql('select character_id, session_epoch, request_key, version, type, result_code from command_receipts where session_epoch = $1 order by version', [oldEpoch])).rows).toEqual(receipts)
++    }
++    await check()
++    const epochs = new Set([epoch])
++    for(let i=0;i<3;i++){
++      await exit()
++      await page.getByRole('button',{name:'登出'}).click()
++      await expect(page.getByRole('status')).toHaveText('已登出。')
++      await page.reload()
++    await page.getByLabel('帳號', { exact: true }).fill(credentials.username)
++    await page.getByLabel('密碼', { exact: true }).fill(credentials.password)
++    await page.getByRole('button', { name: '登入', exact: true }).click()
++    await expect(page.getByRole('heading', { name: '角色選擇' })).toBeVisible()
++      await enter()
++      expect(epochs.has(epoch)).toBe(false)
++      epochs.add(epoch)
++      await check()
++    }

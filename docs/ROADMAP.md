@@ -4,12 +4,12 @@
 
 | 工作線 | 分母 | `DONE` | 完成率 |
 | --- | --- | --- | --- |
-| 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 31 | 73.81% |
+| 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 37 | 88.10% |
 | Gameplay Polish | GP.1–GP.9，共 9 | 0 | 0% |
-| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 31 | 60.78% |
+| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 37 | 72.55% |
 | 延後的選配組隊擴充 | M6.1–M6.4 與 M6.6，共 5 | 0 | 0% |
 
-M6.5 完成本機個人遊玩與多人非組隊驗收，核心完成數由 30／42 增至 31／42。Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
+M7 帳號與持久化整合驗收完成，核心累計 37／42。 [M7.6 驗收](evidence/M7.6.md) Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
 
 Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 Forest Entrance 專用的開發預覽、實驗圖層及原始素材稽核。VF.2 `LOCAL_VERIFIED`，保留為矩形地形與 L5 的比較基線。VF.2.1b `LOCAL_VERIFIED`，已取得使用者視覺驗收，地形修整延後。VF.3.1 `LOCAL_VERIFIED`，保留 Character Master 比較模式。VF.3.2a `LOCAL_VERIFIED`，使用者已確認 Base Body 比例，預設高度定為 80 world units。VF.3.2b `LOCAL_VERIFIED`，使用者已確認動畫契約。VF.3.3a `LOCAL_VERIFIED`，使用者已完成 Idle 呼吸動畫視覺驗收，預設播放速率為 0.5x。VF.3.3b `LOCAL_VERIFIED`，Paper Doll 診斷圖層視覺驗收通過。VF.3.4a.1 `LOCAL_VERIFIED`，Face 01 暫定校正與外觀連續性視覺驗收通過。VF.3.4a.2a `LOCAL_VERIFIED`，Back Hair 01 視覺驗收通過。VF.3.4a.2b `LOCAL_VERIFIED`，Front Hair 01 與整組外觀視覺驗收通過。VF.3.3c 為 `LOCAL_VERIFIED`，等待使用者視覺驗收。 [VF.3.3c 驗證](evidence/VF3.md#vf33c-appearance-switching) · [VF.3.4a.2b 驗證](evidence/VF3.md#vf34a2b-front-hair-01-integration--hair-set-calibration) · [VF.3.4a.2a 驗證](evidence/VF3.md#vf34a2a-back-hair-01-integration) · [VF.3.3b 驗證](evidence/VF3.md#vf33b-paper-doll-layer-renderer) · [VF.3.4a.1 驗證](evidence/VF3.md#vf34a1-face-01-校正與外觀連續性) · [VF.3.3a 驗證](evidence/VF3.md#vf33a-deterministic-idle-recovery) · [Visual Foundation](VISUAL_FOUNDATION.md) · [VF.1 驗證](evidence/VF1.md) · [VF.2 驗證](evidence/VF2.md) · [VF.2.1b 驗證](evidence/VF2.1.md) · [VF.3.1 驗證](evidence/VF3.md) · [VF.3.2a／b 驗證](evidence/VF3.md#vf32a-驗收及-vf32b-契約)
 
@@ -122,7 +122,7 @@ flowchart TD
 6. M8.2–M8.5 使用含全部 GP 的同一候選版完成畫面、實機、容量、部署及發布驗收。M8.4 的部署準備可在 M7.6 與 M0.3 完成後先行，正式演練使用 M8.3 量得的設定。
 7. 獲授權後啟動選配組隊擴充 M6.1–M6.4，最後執行 M6.6。
 
-M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五項早期風險檢查仍保留原執行時點與證據，正式任務前置條件以各任務及上圖為準。 [M7.1 驗收](evidence/M7.1.md) · [M7.1 CI](https://github.com/Jacky-stc/Viesma/actions/runs/49085080859) · [證據索引](evidence/README.md)
+M7.1–M7.6 已結案，整合驗收與交接見 [M7.6](evidence/M7.6.md)。五項早期風險檢查仍保留原執行時點與證據，正式任務前置條件以各任務及上圖為準。 [M7.1 驗收](evidence/M7.1.md) · [M7.1 CI](https://github.com/Jacky-stc/Viesma/actions/runs/49085080859) · [證據索引](evidence/README.md)
 
 ### 第一輪行動實機 smoke（M5.1 後）
 
@@ -581,7 +581,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：Drizzle schema／migration files、PG repositories 基礎、constraint／restore fixtures。
 - **Acceptance criteria**：新 DB 與升級 DB 均可建 schema；quantity／slot／owner／death／grant uniqueness 有 DB 保護；不存 derived stats 為真值。
 - **Required tests**：真 PG migration up／repeat safety、CHECK／FK／UNIQUE、bag／equipment partial index、非組隊多受領者與購買收據的 repository parity、rollback／backup restore smoke。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.1.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49085080859)
+- **Status**：DONE · [Evidence](evidence/M7.1.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49085080859)
 
 ### M7.2 — Account authentication
 
@@ -592,7 +592,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：auth endpoints／UI、session repository、security config／tests。
 - **Acceptance criteria**：無原密碼／token log；session revoke／expiry 生效；cross-origin mutation／invalid CSRF／credential flood 被拒。
 - **Required tests**：normal login、wrong password／unknown handle 同型錯誤、normalization／password bounds、cookie flags、session replay／revoke、CSRF／Origin／rate limits。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.2.md) · [含 CI 修正的實作已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49089632334)
+- **Status**：DONE · [Evidence](evidence/M7.2.md) · [含 CI 修正的實作已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49089632334)
 
 ### M7.3 — Character creation／selection 與 play lease
 
@@ -603,7 +603,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：character endpoints／screens、atomic starter creation、authenticated room join／session registry。
 - **Acceptance criteria**：跨 account character access 拒絕；並行建立不超3；另一 tab 顯示 SESSION_IN_USE，舊角色不被踢；new session 從 Village 滿血開始。
 - **Required tests**：creation rollback／parallel limits／duplicate names、ticket expiry／one-use／wrong owner、duplicate login／select races、舊 epoch command 拒絕。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.3.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49108556752)
+- **Status**：DONE · [Evidence](evidence/M7.3.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49108556752)
 
 ### M7.4 — Atomic economy transactions 與 idempotency
 
@@ -614,7 +614,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：PG transaction implementations、idempotency ledger、failure injection／recovery tests。
 - **Acceptance criteria**：commit 前不回收益成功；同 death／request／loot 一次有效 mutation；rollback 無半套 EXP／loot／bag／purse，購買扣款、入包與 receipt 原子提交；room tick 不 await DB。
 - **Required tests**：真 PG simultaneous lethal intents、非組隊多受領者整批 rollback 與原收據重試、重複 reward／pickup／purchase、full bag／currency cap、餘額不足／購買 rollback、expire vs pickup、equip／AP concurrent、購買與其他 economy mutation 並行、consume commit 前死亡不復活、deadlock／timeout／lost COMMIT acknowledgement（含 purchase receipt lookup）、same key different payload。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M7.4.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49114697564)
+- **Status**：DONE · [Evidence](evidence/M7.4.md) · [實作 CI 已通過](https://github.com/Jacky-stc/Viesma/actions/runs/49114697564)
 
 ### M7.5 — Reconnect、restart 與 ground-loot recovery
 
@@ -636,7 +636,7 @@ M7.1 的本機 PostgreSQL 驗收與對應實作的遠端 CI 均已通過。五�
 - **Deliverables**：staging build、persistence／network regression report、資料一致性核對。
 - **Acceptance criteria**：PRD B1／B4 的核心情境通過，已確認 AP／EXP／currency／bag／equipment 無回退或增加；已提交購買可在換圖、重連及重啟後讀回；無 anonymous prod bypass。
 - **Required tests**：真 PG E2E loop、三次重登入／一次重啟、correlation receipt 核對、雙帳號 shared combat／wrong owner／duplicate session、reward retry＋map transition regression、購買後重連／重啟。
-- **Status**：NOT_STARTED
+- **Status**：DONE · [Evidence](evidence/M7.6.md) · [整合實作 CI](https://github.com/Jacky-stc/Viesma/actions/runs/50518543246)
 
 ## Gameplay Polish（9 tasks）
 

@@ -1,0 +1,91 @@
+{
+  "fixture": "seeded STR, EXP, purse and spare sword",
+  "before": {
+    "level": 2,
+    "exp_within_level": 30,
+    "unspent_ap": 4,
+    "str": "121",
+    "currency": 87,
+    "version": "5"
+  },
+  "savedItems": [
+    {
+      "item_instance_id": "browser-spare:bfc99351-83d0-4faa-87da-1ec22986fd94",
+      "definition_id": "training_sword",
+      "quantity": 1,
+      "bag_slot": null,
+      "equipment_slot": "weapon"
+    },
+    {
+      "item_instance_id": null,
+      "definition_id": "hp_potion",
+      "quantity": 6,
+      "bag_slot": 0,
+      "equipment_slot": null
+    },
+    {
+      "item_instance_id": null,
+      "definition_id": "mp_potion",
+      "quantity": 3,
+      "bag_slot": 1,
+      "equipment_slot": null
+    },
+    {
+      "item_instance_id": "starter:bfc99351-83d0-4faa-87da-1ec22986fd94",
+      "definition_id": "training_sword",
+      "quantity": 1,
+      "bag_slot": 2,
+      "equipment_slot": null
+    }
+  ],
+  "receipts": [
+    {
+      "character_id": "bfc99351-83d0-4faa-87da-1ec22986fd94",
+      "session_epoch": "d1e28e48-c43f-428b-a478-da03efdf4aab",
+      "request_key": "[\"request\",\"099ade72-b0cc-4460-92ad-c0bebd571e35\",1]",
+      "version": "2",
+      "type": "pickup",
+      "result_code": "CONFIRMED"
+    },
+    {
+      "character_id": "bfc99351-83d0-4faa-87da-1ec22986fd94",
+      "session_epoch": "d1e28e48-c43f-428b-a478-da03efdf4aab",
+      "request_key": "[\"request\",\"099ade72-b0cc-4460-92ad-c0bebd571e35\",2]",
+      "version": "3",
+      "type": "ap",
+      "result_code": "CONFIRMED"
+    },
+    {
+      "character_id": "bfc99351-83d0-4faa-87da-1ec22986fd94",
+      "session_epoch": "d1e28e48-c43f-428b-a478-da03efdf4aab",
+      "request_key": "[\"request\",\"ebe6215e-0152-4b1e-a33d-39be17e747e0\",3]",
+      "version": "4",
+      "type": "purchase",
+      "result_code": "CONFIRMED"
+    },
+    {
+      "character_id": "bfc99351-83d0-4faa-87da-1ec22986fd94",
+      "session_epoch": "d1e28e48-c43f-428b-a478-da03efdf4aab",
+      "request_key": "[\"request\",\"ebe6215e-0152-4b1e-a33d-39be17e747e0\",4]",
+      "version": "5",
+      "type": "equip",
+      "result_code": "CONFIRMED"
+    }
+  ],
+  "grants": [
+    {
+      "death_id": "[\"b743de95-d0da-4dc5-9a9c-7bf811ceaec1:m1:2\",\"spawn_slime_1\",\"a69b1ac3-b4a6-4392-9f6d-dabc073c2b0d\",\"b3df452a-3a97-4e0d-9cf8-aa7515eb6b2d\"]",
+      "exp": "40",
+      "resulting_version": "1"
+    }
+  ],
+  "loot": {
+    "id": "loot:[\"[\\\"b743de95-d0da-4dc5-9a9c-7bf811ceaec1:m1:2\\\",\\\"spawn_slime_1\\\",\\\"a69b1ac3-b4a6-4392-9f6d-dabc073c2b0d\\\",\\\"b3df452a-3a97-4e0d-9cf8-aa7515eb6b2d\\\"]\",\"bfc99351-83d0-4faa-87da-1ec22986fd94\",\"currency\"]",
+    "death_id": "[\"b743de95-d0da-4dc5-9a9c-7bf811ceaec1:m1:2\",\"spawn_slime_1\",\"a69b1ac3-b4a6-4392-9f6d-dabc073c2b0d\",\"b3df452a-3a97-4e0d-9cf8-aa7515eb6b2d\"]",
+    "delivery_instance_id": "b743de95-d0da-4dc5-9a9c-7bf811ceaec1:m1:2",
+    "x": 493,
+    "y": 896,
+    "currency_amount": 7,
+    "expires_at": "1797703097937"
+  }
+}
