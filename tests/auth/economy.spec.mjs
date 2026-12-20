@@ -4,7 +4,9 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { writeFile } from 'node:fs/promises'
 import { createConnection, createServer } from 'node:net'
+import { performance } from 'node:perf_hooks'
 import process from 'node:process'
+import { clearTimeout, setTimeout } from 'node:timers'
 import { createPostgresDatabase, readPostgresConfig } from '../../packages/persistence/dist/index.js'
 
 async function post(page, origin, operation, data) {
@@ -13,12 +15,52 @@ async function post(page, origin, operation, data) {
 }
 
 const recovery = process.env.VIESMA_RECOVERY_BROWSER === '1'
-const scenario = recovery
-  ? 'recovers authenticated combat and equipment across disconnect and server restart'
-  : 'commits authenticated combat, pickup, AP, a Village purchase and equipment across play sessions'
+const impaired = process.env.VIESMA_NETWORK_BROWSER === '1'
+
+function simulateNetwork(client, server, streams) {
+  function pipe(from, to, stats) {
+    const queue = []
+    let timer
+    function drain() {
+      while (queue.length && queue[0].deadline <= performance.now()) {
+        const { data, received } = queue.shift()
+        stats.maxDelay = Math.max(stats.maxDelay, performance.now() - received)
+        to.write(data)
+      }
+      if (!queue.length && from.readableEnded) return to.end()
+      if (!queue.length) return
+      timer = setTimeout(drain, Math.ceil(queue[0].deadline - performance.now()))
+    }
+    from.on('data', (data) => {
+      const now = performance.now()
+      const seq = ++stats.sent
+      const retry = seq % 100 === 0
+      if (retry) stats.delayed++
+      // Reliable ordered delivery. One simulated retransmission per 100 TCP chunks.
+      queue.push({ data, received: now, deadline: now + 75 + ((seq * 13) % 31) - 15 + (retry ? 150 : 0) })
+      stats.peak = Math.max(stats.peak, queue.length)
+      if (queue.length === 1) drain()
+    })
+    from.on('end', () => {
+      if (!queue.length) to.end()
+    })
+    to.on('close', () => clearTimeout(timer))
+  }
+  pipe(client, server, streams[0])
+  pipe(server, client, streams[1])
+}
+const scenario = impaired
+  ? 'completes the authenticated economy loop with delayed ordered gameplay traffic'
+  : recovery
+    ? 'recovers authenticated combat and equipment across disconnect and server restart'
+    : 'commits authenticated combat, pickup, AP, a Village purchase and equipment across play sessions'
 test(scenario, async ({ page, baseURL }, info) => {
   test.skip(info.project.name !== 'desktop', 'The economy walkthrough is a focused desktop scenario.')
-  test.setTimeout(60_000)
+  test.setTimeout(impaired ? 100_000 : 60_000)
+  const streams = impaired && [
+    { sent: 0, delayed: 0, peak: 0, maxDelay: 0 },
+    { sent: 0, delayed: 0, peak: 0, maxDelay: 0 },
+  ]
   await page.setViewportSize({ width: 800, height: 450 })
   const connection = createPostgresDatabase(readPostgresConfig(process.env))
   const sql = (statement, args) => connection.db.$client.query(statement, args)
@@ -52,7 +94,19 @@ test(scenario, async ({ page, baseURL }, info) => {
     }
   }
   async function portal(x, destination) {
-    await walkTo(x, 28)
+    if (impaired) {
+      // Wait for the delayed stop input and authoritative patch. Correct overshoot
+      // with short normal key presses before triggering the portal.
+      const center = destination === 'Village' ? 196 : 1092
+      await walkTo(center, 60)
+      for (let attempt = 0; attempt < 6; attempt++) {
+        await page.waitForTimeout(550)
+        const dx = center - (await position())
+        if (Math.abs(dx) <= 50) break
+        await page.keyboard.press(dx > 0 ? 'ArrowRight' : 'ArrowLeft', { delay: 140 })
+      }
+      expect(Math.abs(center - (await position()))).toBeLessThanOrEqual(60)
+    } else await walkTo(x, 28)
     await expect
       .poll(
         async () => {
@@ -80,18 +134,32 @@ test(scenario, async ({ page, baseURL }, info) => {
     backendPort = String(reservation.address().port)
     reservation.close()
     await once(reservation, 'close')
-    proxy = createServer((client) => {
+    proxy = createServer({ allowHalfOpen: impaired }, (client) => {
       if (paused) return client.destroy()
-      const upstream = createConnection({ host: '127.0.0.1', port: Number(backendPort) })
+      const upstream = createConnection({ host: '127.0.0.1', port: Number(backendPort), allowHalfOpen: impaired })
       const close = () => {
         client.destroy()
         upstream.destroy()
         sockets.delete(client)
       }
       sockets.add(client)
-      client.on('error', close).on('close', close)
-      upstream.on('error', close).on('close', close)
-      client.pipe(upstream).pipe(client)
+      client.on('error', close).on('close', impaired ? () => sockets.delete(client) : close)
+      upstream.on('error', close)
+      if (!impaired) upstream.on('close', close)
+      if (streams) {
+        client.once('data', (first) => {
+          client.pause()
+          client.unshift(first)
+          if (/upgrade: websocket/i.test(first.toString('latin1'))) {
+            upstream.write(client.read(first.length))
+            upstream.once('data', (handshake) => {
+              client.write(handshake)
+              simulateNetwork(client, upstream, streams)
+              client.resume()
+            })
+          } else client.pipe(upstream).pipe(client)
+        })
+      } else client.pipe(upstream).pipe(client)
     }).listen(Number(process.env.VIESMA_SERVER_PORT), '127.0.0.1')
     await once(proxy, 'listening')
   }
@@ -119,7 +187,7 @@ test(scenario, async ({ page, baseURL }, info) => {
     await exited
   }
   try {
-    if (recovery) {
+    if (recovery || impaired) {
       await setupProxy()
       await start()
     }
@@ -337,8 +405,12 @@ test(scenario, async ({ page, baseURL }, info) => {
       JSON.stringify({ fixture: 'seeded STR, EXP, purse and spare sword', before, savedItems, receipts, grants, loot: drop }, null, 2)
     )
     await info.attach('committed-economy', { path, contentType: 'application/json' })
+    if (streams) {
+      await writeFile(info.outputPath('network.json'), JSON.stringify(streams))
+      for (const stream of streams) expect(stream.delayed).toBeGreaterThan(0)
+    }
   } finally {
-    if (recovery) {
+    if (recovery || impaired) {
       await stop()
       interrupt()
       proxy?.close()

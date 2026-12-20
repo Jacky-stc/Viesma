@@ -18,6 +18,7 @@
 | [M7.4](M7.4.md) | 遊玩經濟持久化、角色交易序列化、COMMIT 恢復與回合投影 |
 | [M7.5](M7.5.md) | 重連、跨圖租約、程序重啟與個人掉落恢復 |
 | [M7.6](M7.6.md) | 帳號與持久化整合驗收、B1／B4 證據對照及 M8.1 交接 |
+| [M8.1](M8.1.md) | GP 前多人與安全基線、真 PG 滿房／戰鬥競態、程序故障與網路條件 |
 | [PostgreSQL 契約 spike](PG-CONTRACT-SPIKE.md) | 背包換位、角色鎖、原子收據、COMMIT 恢復與非同步 tick              |
 | [Early Capacity Spike](EARLY-CAPACITY-SPIKE.md) | M5.5 單程序 Colyseus 容量、席位、戰鬥／交易與保留量               |
 | [CI 穩定化](CI-STABILIZATION.md) | Smoke 失敗調查、回歸修正與已查證的 GitHub Actions 結果            |

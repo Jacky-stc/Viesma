@@ -1,0 +1,89 @@
+{
+  "upstream": {
+    "sent": 555,
+    "delayed": 5,
+    "peak": 8,
+    "maxDelay": 240.7506000000012
+  },
+  "downstream": {
+    "sent": 374,
+    "delayed": 3,
+    "peak": 8,
+    "maxDelay": 244.54370000000017
+  },
+  "economy": {
+    "fixture": "seeded STR, EXP, purse and spare sword",
+    "before": {
+      "level": 2,
+      "exp_within_level": 30,
+      "unspent_ap": 4,
+      "str": "121",
+      "currency": 86,
+      "version": "5"
+    },
+    "savedItems": [
+      {
+        "item_instance_id": "browser-spare:ad695914-8e19-4d91-ad1c-7ad1cb9023a7",
+        "definition_id": "training_sword",
+        "quantity": 1,
+        "bag_slot": null,
+        "equipment_slot": "weapon"
+      },
+      {
+        "item_instance_id": null,
+        "definition_id": "hp_potion",
+        "quantity": 6,
+        "bag_slot": 0,
+        "equipment_slot": null
+      },
+      {
+        "item_instance_id": null,
+        "definition_id": "mp_potion",
+        "quantity": 3,
+        "bag_slot": 1,
+        "equipment_slot": null
+      },
+      {
+        "item_instance_id": "starter:ad695914-8e19-4d91-ad1c-7ad1cb9023a7",
+        "definition_id": "training_sword",
+        "quantity": 1,
+        "bag_slot": 2,
+        "equipment_slot": null
+      }
+    ],
+    "receipts": [
+      {
+        "type": "pickup",
+        "result_code": "CONFIRMED"
+      },
+      {
+        "type": "ap",
+        "result_code": "CONFIRMED"
+      },
+      {
+        "type": "purchase",
+        "result_code": "CONFIRMED"
+      },
+      {
+        "type": "equip",
+        "result_code": "CONFIRMED"
+      }
+    ],
+    "grants": [
+      {
+        "death_id": "[\"e84da2d3-74e5-4f77-9f6d-68f47b787028:m1:2\",\"spawn_slime_1\",\"579fb8f0-e8a4-4930-a37e-eed4431900d2\",\"cbd0a837-f709-4581-89ca-13ec493a977d\"]",
+        "exp": "40",
+        "resulting_version": "1"
+      }
+    ],
+    "loot": {
+      "id": "loot:[\"[\\\"e84da2d3-74e5-4f77-9f6d-68f47b787028:m1:2\\\",\\\"spawn_slime_1\\\",\\\"579fb8f0-e8a4-4930-a37e-eed4431900d2\\\",\\\"cbd0a837-f709-4581-89ca-13ec493a977d\\\"]\",\"ad695914-8e19-4d91-ad1c-7ad1cb9023a7\",\"currency\"]",
+      "death_id": "[\"e84da2d3-74e5-4f77-9f6d-68f47b787028:m1:2\",\"spawn_slime_1\",\"579fb8f0-e8a4-4930-a37e-eed4431900d2\",\"cbd0a837-f709-4581-89ca-13ec493a977d\"]",
+      "delivery_instance_id": "e84da2d3-74e5-4f77-9f6d-68f47b787028:m1:2",
+      "x": 493,
+      "y": 896,
+      "currency_amount": 6,
+      "expires_at": "1797788630874"
+    }
+  }
+}

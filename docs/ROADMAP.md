@@ -9,7 +9,7 @@
 | 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 37 | 72.55% |
 | 延後的選配組隊擴充 | M6.1–M6.4 與 M6.6，共 5 | 0 | 0% |
 
-M7 帳號與持久化整合驗收完成，核心累計 37／42。 [M7.6 驗收](evidence/M7.6.md) Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
+M7 帳號與持久化整合驗收完成，核心累計 37／42。[M8.1 多人與安全基線](evidence/M8.1.md) 已通過本機驗收，待遠端 CI。 [M7.6 驗收](evidence/M7.6.md) Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
 
 Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 Forest Entrance 專用的開發預覽、實驗圖層及原始素材稽核。VF.2 `LOCAL_VERIFIED`，保留為矩形地形與 L5 的比較基線。VF.2.1b `LOCAL_VERIFIED`，已取得使用者視覺驗收，地形修整延後。VF.3.1 `LOCAL_VERIFIED`，保留 Character Master 比較模式。VF.3.2a `LOCAL_VERIFIED`，使用者已確認 Base Body 比例，預設高度定為 80 world units。VF.3.2b `LOCAL_VERIFIED`，使用者已確認動畫契約。VF.3.3a `LOCAL_VERIFIED`，使用者已完成 Idle 呼吸動畫視覺驗收，預設播放速率為 0.5x。VF.3.3b `LOCAL_VERIFIED`，Paper Doll 診斷圖層視覺驗收通過。VF.3.4a.1 `LOCAL_VERIFIED`，Face 01 暫定校正與外觀連續性視覺驗收通過。VF.3.4a.2a `LOCAL_VERIFIED`，Back Hair 01 視覺驗收通過。VF.3.4a.2b `LOCAL_VERIFIED`，Front Hair 01 與整組外觀視覺驗收通過。VF.3.3c 為 `LOCAL_VERIFIED`，等待使用者視覺驗收。 [VF.3.3c 驗證](evidence/VF3.md#vf33c-appearance-switching) · [VF.3.4a.2b 驗證](evidence/VF3.md#vf34a2b-front-hair-01-integration--hair-set-calibration) · [VF.3.4a.2a 驗證](evidence/VF3.md#vf34a2a-back-hair-01-integration) · [VF.3.3b 驗證](evidence/VF3.md#vf33b-paper-doll-layer-renderer) · [VF.3.4a.1 驗證](evidence/VF3.md#vf34a1-face-01-校正與外觀連續性) · [VF.3.3a 驗證](evidence/VF3.md#vf33a-deterministic-idle-recovery) · [Visual Foundation](VISUAL_FOUNDATION.md) · [VF.1 驗證](evidence/VF1.md) · [VF.2 驗證](evidence/VF2.md) · [VF.2.1b 驗證](evidence/VF2.1.md) · [VF.3.1 驗證](evidence/VF3.md) · [VF.3.2a／b 驗證](evidence/VF3.md#vf32a-驗收及-vf32b-契約)
 
@@ -667,7 +667,7 @@ GP 為核心發布的必備交付。從 M8.1 基線接續，將可重用的 V1�
 - **Deliverables**：整合／安全／fault test report、blocker 修正與 regression cases。
 - **Acceptance criteria**：共享 HP／death／rewards 一致，無非 owner payload／mutation；input flood 不加速；150ms RTT 可完成 loop。
 - **Required tests**：20-player 非組隊 combat／idle／disconnect、1% loss／jitter、malformed／oversized／replayed payload、CSRF／ticket／epoch abuse、simultaneous grant／pickup＋process fault。
-- **Status**：NOT_STARTED
+- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M8.1.md) · 對應測試提交的遠端 CI 待確認。
 
 ### M8.2 — Mobile、browser 與內容品質
 

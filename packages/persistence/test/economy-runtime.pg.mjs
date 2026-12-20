@@ -257,9 +257,10 @@ async function harness({ proxy, runtimeData = sharedCombatData() } = {}) {
     advance()
     return { ...owner, peer, room: destination }
   }
-  async function reconnect(owner) {
+  async function reconnect(owner, onGrace) {
     const { reconnectToken } = owner.peer.session
     world.leave(owner.room, owner.peer.connection, true)
+    if (onGrace) await onGrace()
     const proof = await owner.play.authorize({ kind: 'reconnect', reconnectToken }, owner.auth)
     const peer = createPeer()
     expect(world.reconnect(owner.room, peer, reconnectToken, proof.play)).toBe(true)
@@ -706,4 +707,120 @@ test('withholds the private loot snapshot until recovery succeeds after an outag
   } finally {
     await proxy.close()
   }
+})
+
+test('M8.1 holds twenty PG seats through combat, grace and overlapping economy commits', async () => {
+  const h = await harness()
+  const players = []
+  for (let i = 0; i < 20; i++) {
+    const o = await h.travel(await h.create('player' + i))
+    if (i < 16) h.position(o, { x: 180, y: 896 })
+    players.push(o)
+  }
+  const buyer = await h.create('buyer')
+  h.shop(buyer)
+  expect(h.forest.snapshot().players).toHaveLength(20)
+  expect(h.forest.reserve(buyer.id)).toBe(false)
+  const before = players[0]
+  players[0] = await h.reconnect(before, async () => {
+    await expect.poll(() => h.leaseStatus(before)).toBe('GRACE')
+    expect(h.forest.reserve(buyer.id)).toBe(false)
+  })
+  await expect.poll(() => h.leaseStatus(before)).toBe('ACTIVE')
+  expect(players[0].peer.session.connectionEpoch).not.toBe(before.peer.session.connectionEpoch)
+  await h.until(() => players.every((o) => h.world.ownerGroundLoot(h.forest, o.peer.connection)?.update.kind === 'snapshot'), true)
+  const fighters = players.slice(16)
+  const { drop } = await h.deliver(fighters[0], 9, 'race')
+  const rows = async (q, ...args) => (await h.db.$client.query(q, args)).rows
+  expect(entrySlime(h.forest).hp).toBe(71)
+  h.advance(2)
+  const attack = (o) => expect(sendCombatInput(h.world, h.forest, o.peer, { attackPressed: true })).toBe(true)
+  attack(fighters[3])
+  h.advance(5)
+  expect(entrySlime(h.forest).hp).toBe(51)
+  h.advance(18)
+  const barrier = holdCommit(h.economyDatabase)
+  try {
+    fighters.forEach(attack)
+    h.advance(6)
+    expect(entrySlime(h.forest).state).toBe('rewardPending')
+    await barrier.entered()
+    h.advance(2)
+    expect(entrySlime(h.forest).state).toBe('rewardPending')
+    h.position(fighters[0], drop.position)
+    h.advance(2)
+    const pickup = h.send(fighters[0], 1, { kind: 'pickup', lootId: drop.lootId })
+    const purchase = h.send(buyer, 1, order)
+    await h.until(() => h.result(buyer, 1)?.code, 'CONFIRMED')
+    expect(await rows('select id from monster_deaths')).toHaveLength(1)
+    barrier.release()
+    await h.until(() => entrySlime(h.forest)?.state, 'dead')
+    // The grant advances the aggregate before the queued pickup validates its version.
+    await h.until(() => h.result(fighters[0], 1)?.code, 'STALE_VERSION')
+    expect((await h.read(fighters[0])).inventory.currency).toBe(100)
+    expect(h.loot(fighters[0]).some((d) => d.lootId === drop.lootId)).toBe(true)
+    h.replay(buyer, purchase)
+    h.replay(fighters[0], pickup)
+    h.advance(12)
+    const retry = h.send(fighters[0], 2, { kind: 'pickup', lootId: drop.lootId })
+    await h.until(() => h.result(fighters[0], 2)?.code, 'CONFIRMED')
+    h.replay(fighters[0], retry)
+    h.advance(3)
+    expect(await rows('select id from monster_deaths')).toHaveLength(2)
+    const grants = await rows("select character_id,exp from reward_grants where death_id<>'fixture-death:race' order by character_id")
+    expect(grants.map((g) => g.character_id)).toEqual(fighters.map((o) => o.id))
+    expect(grants.reduce((n, g) => n + Number(g.exp), 0)).toBe(40)
+    for (const o of players) {
+      const ids = (await rows("select id from personal_loot where character_id=$1 and state='GROUND'", o.id)).map((r) => r.id)
+      expect(
+        h
+          .loot(o)
+          .map((d) => d.lootId)
+          .sort()
+      ).toEqual(ids.sort())
+      expect(ids.length > 0).toBe(fighters.includes(o))
+      const grant = grants.find((g) => g.character_id === o.id)
+      const [row] = await rows('select exp_within_level,currency from characters where id=$1', o.id)
+      expect(Number(row.exp_within_level)).toBe(Number(grant?.exp ?? 0))
+      expect(Number(row.currency)).toBe(o === fighters[0] ? 109 : 100)
+    }
+    expect((await h.read(buyer)).inventory.currency).toBe(80)
+    expect(await rows('select type,result_code from command_receipts order by type,version')).toEqual([
+      { type: 'pickup', result_code: 'STALE_VERSION' },
+      { type: 'pickup', result_code: 'CONFIRMED' },
+      { type: 'purchase', result_code: 'CONFIRMED' },
+    ])
+    expect(await rows('select * from inventory_items where quantity<=0')).toEqual([])
+  } finally {
+    barrier.release()
+  }
+})
+
+test('M8.1 admits twenty authenticated Village sockets and routes the next to another room', async () => {
+  const { verifyVillageSeats } = await import('../../../apps/server/test/pg-admission.mjs')
+  const { hashSessionToken, randomToken } = await import('../../../apps/server/src/auth/security.ts')
+  const data = sharedCombatData()
+  const { db, world, advance } = await harness({ runtimeData: data })
+  const sessions = createPostgresSessionRepository(db)
+  const leases = createPostgresPlayLeaseRepository(db)
+  const accounts = []
+  let play
+  for (let i = 0; i < 21; i++) {
+    const id = 'seat' + String(i).padStart(2, '0')
+    const row = await character(db, id, { lease: false })
+    play ??= createCharacterPlay({ world, data, characters: row.characters, leases, sessions })
+    const token = randomToken()
+    const auth = hashSessionToken(token)
+    await sessions.createAuthSession(row.identity.accountId, auth, 600000)
+    const { joinTicket } = await play.select(row.identity.accountId, auth, id)
+    expect(joinTicket).toBeTruthy()
+    accounts.push({ token, joinTicket, id })
+  }
+  await verifyVillageSeats(
+    world,
+    { protocolVersion: PROTOCOL_VERSION, balanceVersion: data.balanceVersion, mapContentHash: 'runtime-economy' },
+    play,
+    accounts,
+    advance
+  )
 })
