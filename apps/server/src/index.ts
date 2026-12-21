@@ -26,7 +26,8 @@ const port = Number(process.env.VIESMA_SERVER_PORT ?? 2567)
 const auth = readAuthConfig(process.env)
 const production = process.env.NODE_ENV === 'production'
 const playEnabled = Boolean(auth)
-const guestEnabled = !production && process.env.VIESMA_DEV_GUEST === '1'
+const devGuestDefault = process.argv.includes('--dev-guest') ? '1' : '0'
+const guestEnabled = !production && (process.env.VIESMA_DEV_GUEST ?? devGuestDefault) === '1'
 const postgres = auth && createPostgresDatabase({ ...readPostgresConfig(process.env), statement_timeout: 5000 })
 
 const gameData = loadGrayboxGameData()

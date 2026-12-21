@@ -66,6 +66,7 @@ import {
   type PlayerControllerState,
 } from '@viesma/simulation'
 import { attachBrowserInput } from '../input/browser-input'
+import type { attachMinimap } from '../playground/minimap'
 import type { CharacterPreviewRef } from '../rendering/character-preview'
 import { createWorldRenderer } from '../rendering/world-renderer'
 import { createCombatPresentation } from './combat-presentation'
@@ -216,6 +217,7 @@ export async function runMultiplayer(
   toggleApPanel: () => void,
   toggleInventory: () => void,
   signal: AbortSignal,
+  minimap: ReturnType<typeof attachMinimap>,
   characterPreview?: CharacterPreviewRef,
   selected?: { readonly characterId: string; readonly joinTicket: string }
 ): Promise<void> {
@@ -232,6 +234,7 @@ export async function runMultiplayer(
     : undefined
   const data = loadGrayboxGameData()
   const maps = new Map<string, NormalizedMap>(data.tiledMaps.map((map) => [map.id, map]))
+  const mapNames = new Map<string, string>(data.world.maps.map(({ id, name }) => [id, name]))
   const bytes = new TextEncoder().encode(serializeMapManifest(data))
   const hash = await crypto.subtle.digest('SHA-256', bytes)
   const mapContentHash = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -241,7 +244,7 @@ export async function runMultiplayer(
     host,
     { width: initialPhysicsBalance.bodyWidthWorldUnits, height: initialPhysicsBalance.bodyHeightWorldUnits },
     signal,
-    { diagnostics, characterPreview }
+    { diagnostics, characterPreview, defaultForestMode: import.meta.env.DEV && !selected ? 'organic' : 'graybox' }
   )
   if (!renderer || signal.aborted) return
 
@@ -432,6 +435,7 @@ export async function runMultiplayer(
     previous = undefined
     input.clearForRoomChange()
     renderer?.resetRoom()
+    minimap.clear()
     clearDiagnostics()
     sceneRevision++
     const binding = scene.binding
@@ -457,6 +461,7 @@ export async function runMultiplayer(
   }
 
   function startRecovery(binding: MapRoomSession, targets: readonly RoomLocation[]) {
+    minimap.clear()
     if (active) {
       stopInput(active)
       active.remote.clear()
@@ -954,6 +959,8 @@ export async function runMultiplayer(
     const { controller, tick } = self
     const { hp, maxHp, state: authoritativeState, spawnProtected } = scene.latest.self
     const position = scene.correction.positionAt(controller.position, now)
+    const mapName = mapNames.get(scene.map.id) ?? scene.map.id
+    if (!recovery) minimap.draw(scene.map, mapName, position)
     const { peers, monsters, tick: remoteTick } = scene.remote.sample(now)
     const attack = authoritativeState === 'death' ? undefined : scene.prediction?.sampleAttack(remoteTick)
     const facing = attack?.facing ?? controller.facing
@@ -1038,7 +1045,6 @@ export async function runMultiplayer(
       guide !== previous.guide ||
       canInteractWithGuide !== previous.canInteractWithGuide
     ) {
-      const mapName = data.world.maps.find(({ id }) => id === scene.map.id)?.name ?? scene.map.id
       previous = {
         hp,
         maxHp,

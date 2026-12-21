@@ -36,7 +36,7 @@ L4 使用九個 32 × 32 像素圖塊、每格對應 32 world units。左／右�
 
 ## VF.2.1b 自然地形
 
-VF.2.1b 已於 2026-11-27 取得使用者視覺驗收，本機技術驗證狀態為 `LOCAL_VERIFIED`。`/parallax.html` 預設顯示自然地形，同一個鏡頭可以切換灰盒、VF.2 矩形和 VF.2.1 自然地形。開發遊戲以 `/?parallax=1` 進入 Forest Entrance 時使用同一個渲染模式，正式建置與一般進入流程沿用灰盒。
+VF.2.1b 已於 2026-11-27 取得使用者視覺驗收，本機技術驗證狀態為 `LOCAL_VERIFIED`。`/parallax.html` 預設顯示自然地形，同一個鏡頭可以切換灰盒、VF.2 矩形和 VF.2.1 自然地形。開發版匿名「多人測試」進入 Forest Entrance 時預設使用自然地形，也可用 `/?parallax=graybox` 比較。開發版其他遊玩入口可用 `/?parallax=1` 預覽，正式建置使用灰盒。
 
 九個不等寬部件分別對應主地板、實體踏台和單向平台。渲染器對齊既有碰撞上緣，以完整端蓋加上重複中段涵蓋各段寬度。草葉、土層和根系共用地形的世界相機，L0–L3 沿用 VF.2 設定。自然地形模式的前景由 L4 內嵌植被提供，獨立 L5 及區帶留在 VF.2 比較模式。 [素材與接點](../apps/client/src/rendering/forest-organic-terrain-slices.json) · [VF.2.1b 驗證](evidence/VF2.1.md)
 

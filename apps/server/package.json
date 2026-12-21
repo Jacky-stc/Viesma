@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm -w run build:shared && pnpm run dev:serve",
-    "dev:serve": "node --env-file-if-exists=../../.env --watch src/index.ts",
+    "dev:serve": "node --env-file-if-exists=../../.env --watch src/index.ts --dev-guest",
     "start": "node --env-file-if-exists=../../.env dist/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test-tools.json",
     "build": "tsc"

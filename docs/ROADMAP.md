@@ -4,12 +4,12 @@
 
 | 工作線 | 分母 | `DONE` | 完成率 |
 | --- | --- | --- | --- |
-| 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 37 | 88.10% |
+| 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 38 | 90.48% |
 | Gameplay Polish | GP.1–GP.9，共 9 | 0 | 0% |
-| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 37 | 72.55% |
+| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 38 | 74.51% |
 | 延後的選配組隊擴充 | M6.1–M6.4 與 M6.6，共 5 | 0 | 0% |
 
-M7 帳號與持久化整合驗收完成，核心累計 37／42。[M8.1 多人與安全基線](evidence/M8.1.md) 已通過本機驗收，待遠端 CI。 [M7.6 驗收](evidence/M7.6.md) Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
+M7 帳號與持久化整合及 M8.1 多人與安全基線驗收完成，核心累計 38／42。 [M7.6 驗收](evidence/M7.6.md) · [M8.1 驗收](evidence/M8.1.md) Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
 
 Visual Foundation 另列於正式進度之外。VF.1 `LOCAL_VERIFIED`，涵蓋 Forest Entrance 專用的開發預覽、實驗圖層及原始素材稽核。VF.2 `LOCAL_VERIFIED`，保留為矩形地形與 L5 的比較基線。VF.2.1b `LOCAL_VERIFIED`，已取得使用者視覺驗收，地形修整延後。VF.3.1 `LOCAL_VERIFIED`，保留 Character Master 比較模式。VF.3.2a `LOCAL_VERIFIED`，使用者已確認 Base Body 比例，預設高度定為 80 world units。VF.3.2b `LOCAL_VERIFIED`，使用者已確認動畫契約。VF.3.3a `LOCAL_VERIFIED`，使用者已完成 Idle 呼吸動畫視覺驗收，預設播放速率為 0.5x。VF.3.3b `LOCAL_VERIFIED`，Paper Doll 診斷圖層視覺驗收通過。VF.3.4a.1 `LOCAL_VERIFIED`，Face 01 暫定校正與外觀連續性視覺驗收通過。VF.3.4a.2a `LOCAL_VERIFIED`，Back Hair 01 視覺驗收通過。VF.3.4a.2b `LOCAL_VERIFIED`，Front Hair 01 與整組外觀視覺驗收通過。VF.3.3c 為 `LOCAL_VERIFIED`，等待使用者視覺驗收。 [VF.3.3c 驗證](evidence/VF3.md#vf33c-appearance-switching) · [VF.3.4a.2b 驗證](evidence/VF3.md#vf34a2b-front-hair-01-integration--hair-set-calibration) · [VF.3.4a.2a 驗證](evidence/VF3.md#vf34a2a-back-hair-01-integration) · [VF.3.3b 驗證](evidence/VF3.md#vf33b-paper-doll-layer-renderer) · [VF.3.4a.1 驗證](evidence/VF3.md#vf34a1-face-01-校正與外觀連續性) · [VF.3.3a 驗證](evidence/VF3.md#vf33a-deterministic-idle-recovery) · [Visual Foundation](VISUAL_FOUNDATION.md) · [VF.1 驗證](evidence/VF1.md) · [VF.2 驗證](evidence/VF2.md) · [VF.2.1b 驗證](evidence/VF2.1.md) · [VF.3.1 驗證](evidence/VF3.md) · [VF.3.2a／b 驗證](evidence/VF3.md#vf32a-驗收及-vf32b-契約)
 
@@ -644,7 +644,7 @@ GP 為核心發布的必備交付。從 M8.1 基線接續，將可重用的 V1�
 
 | ID／初始狀態 | 目標與範圍 | Dependencies | Deliverables | Acceptance criteria | Required tests |
 | --- | --- | --- | --- | --- | --- |
-| GP.1 Minimap · `NOT_STARTED` | 提供當前地圖定位。沿用既有 map data 顯示圖名、靜態平台、本人位置、portal／NPC。可選擇標示目前已可見的怪物／玩家 | M8.1 | 當前地圖小地圖 | 七圖皆正確定位，換圖後更新，沿用既有畫面資源；範圍限當前地圖 | 七圖座標、portal／NPC 對照、換圖／resize、桌面及橫向觸控遮擋檢查、資源釋放 |
+| GP.1 Minimap · `LOCAL_VERIFIED` · [證據](evidence/GP.1.md) | 提供當前地圖定位。沿用既有 map data 顯示圖名、靜態平台、本人位置、portal／NPC | M8.1 | 當前地圖小地圖 | 七圖皆正確定位，換圖後更新，沿用既有畫面資源；範圍限當前地圖 | 七圖座標、portal／NPC 對照、換圖／resize、桌面及橫向觸控遮擋檢查、資源釋放 |
 | GP.2 Production HUD · `NOT_STARTED` | 讓玩家掌握 HP／MP／EXP、等級、貨幣、既有攻擊與藥水快捷操作 | M8.1 | 正式響應式 HUD、獨立開發診斷入口 | 僅依授權的狀態更新。桌面、橫向手機可讀且可操作，常態遊戲畫面不含診斷資訊 | 權威扣量、EXP／等級／餘額、快捷操作、重連、667 × 375／safe-area／focus |
 | GP.3 World-space Status Bars · `NOT_STARTED` | 提升場內辨識。顯示玩家名稱與怪物 HP／等級，玩家 HP 依既有可公開欄位選配 | M8.1 | 世界空間標籤與顯示規則 | 可辨識當前世代，適度隱藏非重點標籤，只讀必要的可見狀態 | 怪物重生、世代錯位與晚到快照、20 人可讀性、換圖清理及 owner 隔離 |
 | GP.4 Combat Feedback · `NOT_STARTED` | 提高打擊可讀性。像素傷害數字、暴擊樣式、浮字移動、受擊閃光與節制的衝擊效果。可選 reduced motion／camera shake 設定 | M8.1 | 正式命中呈現、數字素材及權利紀錄 | 每筆確認命中依既有事件 ID 與去重只呈現一次，重疊時仍易辨識，維持權威時間軸 | 近戰／Fire Burst、空揮、暴擊、多目標、延遲／重送、世代更替與換圖；如有動態設定，測開關效果 |
@@ -667,7 +667,7 @@ GP 為核心發布的必備交付。從 M8.1 基線接續，將可重用的 V1�
 - **Deliverables**：整合／安全／fault test report、blocker 修正與 regression cases。
 - **Acceptance criteria**：共享 HP／death／rewards 一致，無非 owner payload／mutation；input flood 不加速；150ms RTT 可完成 loop。
 - **Required tests**：20-player 非組隊 combat／idle／disconnect、1% loss／jitter、malformed／oversized／replayed payload、CSRF／ticket／epoch abuse、simultaneous grant／pickup＋process fault。
-- **Status**：LOCAL_VERIFIED · [Evidence](evidence/M8.1.md) · 對應測試提交的遠端 CI 待確認。
+- **Status**：DONE · [Evidence](evidence/M8.1.md) · [f9d36a4](https://github.com/Jacky-stc/Viesma/commit/f9d36a40223bc8cd97a0ad42d728397821ac6cc7) · [CI](https://github.com/Jacky-stc/Viesma/actions/runs/50659290506)。
 
 ### M8.2 — Mobile、browser 與內容品質
 

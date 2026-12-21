@@ -2,8 +2,10 @@ import { expect, test } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 import { followCamera, viewportScale } from '../../apps/client/src/rendering/camera.ts'
 import { forestOrganicTerrainCells, forestTerrainCells } from '../../apps/client/src/rendering/forest-terrain.ts'
+import { startBrowserFixtureServer } from '../../apps/server/test/browser-fixture-server.mjs'
 import { bodySize, mapById, planGrayboxTour } from '../../packages/simulation/test/graybox-walkthrough.mjs'
 import { installAtlasAudit, paperDollAtlasDimensions, readAtlasAudit } from '../smoke/atlas-audit.mjs'
+import { routeFixtureRoom } from '../smoke/fixture-room-routes.mjs'
 import { installFrameClock } from '../smoke/frame-clock.mjs'
 
 const forestPng = /\/game-assets\/forest-[a-z-]+\.[a-f0-9]{16}\.png$/
@@ -25,6 +27,30 @@ const rectangularStats = `L4 0.04 MiB / ${rectangularCellCount} 段`
 const organicStats = `L4 3.71 MiB / ${organicCellCount} 段`
 const modeButton = (page, name) => page.getByRole('group', { name: '渲染模式' }).getByRole('button', { name })
 
+for (const { name, path, scenery } of [
+  { name: 'loads scenery by default', path: '/', scenery: true },
+  { name: 'allows an explicit graybox', path: '/?parallax=graybox', scenery: false },
+]) {
+  test(`anonymous multiplayer ${name} in Forest Entrance`, async ({ page }) => {
+    const errors = pageErrors(page)
+    await installAtlasAudit(page, gameplayTextures)
+    await page.goto(path)
+    await expect(worldCanvas(page)).toBeVisible()
+    const fixture = await startBrowserFixtureServer()
+    try {
+      await routeFixtureRoom(page, fixture)
+      await page.getByLabel('場景模式').selectOption('multiplayer')
+      await expect(currentMap(page)).toHaveText('Forest Entrance', { timeout: 15_000 })
+      if (scenery) await checkForestTextures(page, undefined, 4)
+      else await expect(page.locator('.playground-canvas')).not.toHaveAttribute('data-parallax-layers', /.+/)
+      expect(errors).toEqual([])
+    } finally {
+      await page.close()
+      await fixture.close()
+    }
+  })
+}
+
 function pageErrors(page) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -37,7 +63,7 @@ async function checkForestTextures(page, draw, count) {
   await expect
     .poll(
       async () => {
-        await draw(0)
+        await draw?.(0)
         const { bitmaps, textures } = await readAtlasAudit(page)
         const experimental = (id) => Object.values(forestTextures).includes(id)
         return { bitmaps: bitmaps.filter(experimental), textures: textures.filter(experimental) }

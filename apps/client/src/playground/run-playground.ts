@@ -5,6 +5,7 @@ import type { AuxiliaryAction } from '../input/input-state'
 import type { CharacterPreviewRef } from '../rendering/character-preview'
 import type { PlayerPresentation } from '../rendering/player-view'
 import { createWorldRenderer } from '../rendering/world-renderer'
+import type { DrawMinimap } from './minimap'
 import { createPlayground, mapNames, type DebugDamage } from './scene'
 
 export type PlaygroundMode = 'interactive' | 'scripted'
@@ -25,6 +26,7 @@ export async function runPlayground(
   publishActions: (actions: readonly AuxiliaryAction[]) => void,
   signal: AbortSignal,
   takeGuideClose: () => GuideInteraction | undefined,
+  drawMinimap: DrawMinimap,
   takeDebugDamage?: () => DebugDamage | undefined,
   characterPreview?: CharacterPreviewRef
 ) {
@@ -77,6 +79,7 @@ export async function runPlayground(
     renderer.render(frame)
     const { state, facing, vitals, position, map, atSafeHubSpawn, guide, guideInteraction, canInteractWithGuide } = frame
     const mapName = mapNames.get(map.id) ?? map.id
+    drawMinimap(map, mapName, position)
     const nearPortal = (state === 'idle' || state === 'run') && findOverlappingPortal(map, position) !== undefined
     if (
       state !== lastPresentation?.state ||

@@ -120,9 +120,11 @@ pnpm run test:visual --reporter=line
 
 使用 `pnpm dev` 啟動 client 與本機 server。以兩個分頁開啟 Vite 網址，將場景模式切到「多人測試」。點選場景取得焦點後，以 ←／→ 或 A／D 移動、Space 跳躍。兩端的「同房角色數」會更新。切換模式或卸載場景就會離開房間。
 
-Vite dev 與 preview 以 `/multiplayer` 代理本機的 matchmaking 與 WebSocket。自訂連接埠時，讓兩個程序使用相同的 `VIESMA_SERVER_PORT`。未配置帳號驗證的開發環境可設定 `VIESMA_DEV_GUEST=1`，於測試場使用單次連線的匿名角色。入房會比對 protocol／balance／地圖內容版本。本人的移動由瀏覽器以 30 Hz 即時預測，再依伺服器確認重播。瀏覽器以 10 Hz 公開 patch 和 100 ms 的緩衝畫出同伴的移動與房內共用的巡邏 Slime。 [房間與同步契約](docs/ARCHITECTURE.md#5-input-protocol-與同步)
+Vite dev 與 preview 以 `/multiplayer` 代理本機的 matchmaking 與 WebSocket。自訂連接埠時，讓兩個程序使用相同的 `VIESMA_SERVER_PORT`。`pnpm dev` 在未配置帳號驗證時預設提供開發用匿名角色，可用 `VIESMA_DEV_GUEST=0` 關閉。若直接啟動非 production 的建置版 server，使用 `VIESMA_DEV_GUEST=1` 明確啟用匿名角色。配置帳號驗證後一律使用帳號入房。入房會比對 protocol／balance／地圖內容版本。本人的移動由瀏覽器以 30 Hz 即時預測，再依伺服器確認重播。瀏覽器以 10 Hz 公開 patch 和 100 ms 的緩衝畫出同伴的移動與房內共用的巡邏 Slime。 [房間與同步契約](docs/ARCHITECTURE.md#5-input-protocol-與同步)
 
 多人畫面診斷預設關閉。需要檢查瀏覽器取樣或 sprite 清理時，可用 `/?multiplayerDiagnostics=1` 開啟頁面，再切到「多人測試」。
+
+開發版「多人測試」在 Forest Entrance 預設顯示自然地形與視差背景。用 `/?parallax=graybox` 可切回灰盒比較。
 
 CI 接著以一次性密碼執行上述 PostgreSQL health smoke，並清理由該 job 建立的容器與 volume。
 

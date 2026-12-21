@@ -8,6 +8,7 @@ import { defaultCharacterPreview, type CharacterPreviewOptions } from '../render
 import { ApPanel } from './ap-panel'
 import { CharacterPreviewControls } from './character-preview-controls'
 import { InventoryPanel } from './inventory-panel'
+import { attachMinimap, Minimap } from './minimap'
 import { PotionShop } from './potion-shop'
 import { runPlayground, type PlaygroundMode, type PlaygroundPresentation } from './run-playground'
 import type { DebugDamage } from './scene'
@@ -71,6 +72,7 @@ export function Playground({
 }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLElement>(null)
+  const minimapRef = useRef<HTMLDetailsElement>(null)
   const helpRef = useRef<HTMLDialogElement>(null)
   const apRef = useRef<HTMLDialogElement>(null)
   const inventoryRef = useRef<HTMLDialogElement>(null)
@@ -103,9 +105,11 @@ export function Playground({
   useEffect(() => {
     const host = hostRef.current
     const surface = surfaceRef.current
-    if (!active || !host || !surface) return
+    const minimapPanel = minimapRef.current
+    if (!active || !host || !surface || !minimapPanel) return
 
     const controller = new AbortController()
+    const minimap = attachMinimap(minimapPanel, controller.signal)
     const preview = showCharacterPreview
       ? {
           get current() {
@@ -147,11 +151,23 @@ export function Playground({
             toggleApPanel,
             toggleInventory,
             controller.signal,
+            minimap,
             preview,
             selected && { characterId: selected.character.characterId, joinTicket: selected.selection.joinTicket }
           )
         }
-        return runPlayground(host, surface, mode, setPresentation, setActions, controller.signal, takeGuideClose, takeDebugDamage, preview)
+        return runPlayground(
+          host,
+          surface,
+          mode,
+          setPresentation,
+          setActions,
+          controller.signal,
+          takeGuideClose,
+          minimap.draw,
+          takeDebugDamage,
+          preview
+        )
       })
       .catch(() => {
         if (!controller.signal.aborted) onJoinFailed.current?.()
@@ -276,6 +292,7 @@ export function Playground({
           ref={hostRef}
           onPointerDown={controlsReady ? () => surfaceRef.current?.focus({ preventScroll: true }) : undefined}
         />
+        <Minimap panelRef={minimapRef} />
         {import.meta.env.DEV && showCharacterPreview && (
           <CharacterPreviewControls
             staffCastPlaying={staffCastPlaying}

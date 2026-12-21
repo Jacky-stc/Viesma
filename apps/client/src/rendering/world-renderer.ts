@@ -75,10 +75,12 @@ export async function createWorldRenderer(
   {
     diagnostics = false,
     previewParallax = false,
+    defaultForestMode = 'graybox',
     characterPreview,
   }: {
     readonly diagnostics?: boolean
     readonly previewParallax?: boolean
+    readonly defaultForestMode?: ForestRenderMode
     readonly characterPreview?: CharacterPreviewRef | undefined
   } = {}
 ): Promise<WorldRenderer | undefined> {
@@ -123,7 +125,8 @@ export async function createWorldRenderer(
     const geometry = new Container()
     const actors = new Container()
     const experiment = import.meta.env.DEV ? new URLSearchParams(host.ownerDocument.location.search).get('parallax') : null
-    const gameplayForestMode = experiment === '1' ? 'organic' : experiment === 'rectangular' ? 'rectangular' : 'graybox'
+    const gameplayForestMode =
+      experiment === null ? defaultForestMode : experiment === '1' ? 'organic' : experiment === 'rectangular' ? 'rectangular' : 'graybox'
     const parallax = (() => {
       if (!import.meta.env.DEV || (!previewParallax && gameplayForestMode === 'graybox')) {
         return undefined
