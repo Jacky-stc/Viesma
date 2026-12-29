@@ -233,7 +233,7 @@ function resolveMonsterHits(
     } else {
       players[index] = {
         ...damaged,
-        action: playerHurtAction(),
+        action: damaged.action.kind === 'attack' ? damaged.action : playerHurtAction(),
         movement: { ...damaged.movement, jumpBufferTicksRemaining: 0 },
       }
     }

@@ -121,12 +121,12 @@ test('reconciles a predicted windup by input sequence and samples the confirmed 
   expect(prediction.sampleAttack(28)).toBeUndefined()
 })
 
-test('sends Fire Burst with movement sequencing and reads MP only from accepted checkpoints', () => {
+test('sends Fire Burst with movement sequencing and shows the cost immediately without charging twice', () => {
   const prediction = createLocalPrediction(map, roomId, binding)
   prediction.receive(checkpoint(10))
   const cast = prediction.step({ ...runRight, fireBurstPressed: true }, 1)
   expect(cast).toMatchObject({ seq: 1, moveX: 1, fireBurstPressed: true, attackPressed: false })
-  expect(prediction.mana).toEqual({ mp: 30, maxMp: 30 })
+  expect(prediction.mana).toEqual({ mp: 29, maxMp: 30 })
   prediction.step({ ...neutral, attackPressed: true }, 2)
   expect(prediction.sampleAttack(12)).toEqual({ attackKind: 'fire-burst', facing: 'right', elapsedTicks: 0 })
   const action = { kind: 'attack', attackKind: 'fire-burst', facing: 'right', inputSeq: cast.seq, acceptedTick: 12 }
@@ -139,7 +139,7 @@ test('sends Fire Burst with movement sequencing and reads MP only from accepted 
   expect(prediction.sampleAttack(26)).toBeUndefined()
 })
 
-test('drops rejected or hurt-interrupted cast poses and preserves authority over MP', () => {
+test('rolls back rejected casts and keeps accepted casts through damage', () => {
   const prediction = createLocalPrediction(map, roomId, binding)
   const cast = { ...neutral, fireBurstPressed: true }
   prediction.receive(checkpoint(10))
@@ -153,11 +153,11 @@ test('drops rejected or hurt-interrupted cast poses and preserves authority over
   const action = { kind: 'attack', attackKind: 'fire-burst', facing: 'left', inputSeq: 2, acceptedTick: 12 }
   prediction.receive(checkpoint(12, 2, { ...initial, action }, { mp: 29 }))
   expect(prediction.sampleAttack(12)).toMatchObject({ attackKind: 'fire-burst', elapsedTicks: 0 })
-  const hurt = { ...initial, action: { kind: 'hurt', ticksRemaining: 3 }, lastHurtTick: 14 }
+  const hurt = { ...initial, action, lastHurtTick: 14 }
   prediction.receive(checkpoint(14, 2, hurt, { mp: 29 }))
-  expect(prediction.sampleAttack(13)).toBeUndefined()
-  prediction.receive(checkpoint(18, 2, { ...initial, lastHurtTick: 14 }, { mp: 29 }))
-  expect(prediction.sampleAttack(18)).toBeUndefined()
+  expect(prediction.sampleAttack(13)).toMatchObject({ acceptedTick: 12 })
+  prediction.receive(checkpoint(18, 2, { ...initial, action, lastHurtTick: 14 }, { mp: 29 }))
+  expect(prediction.sampleAttack(18)).toMatchObject({ acceptedTick: 12 })
   expect(prediction.mana.mp).toBe(29)
 })
 

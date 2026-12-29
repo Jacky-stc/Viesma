@@ -72,7 +72,8 @@ export function createLocalPrediction(map: NormalizedMap, mapInstanceId: string,
     get mana() {
       if (!authority) return undefined
       const { mp, maxMp } = authority
-      return { mp, maxMp }
+      const cost = pendingAttack?.attackKind === 'fire-burst' ? initialFireBurstBalance.mpCost : 0
+      return { mp: Math.max(0, mp - cost), maxMp }
     },
     get ready() {
       return !waitingForCheckpoint && predicted?.controller.action.kind !== 'death'
@@ -93,7 +94,6 @@ export function createLocalPrediction(map: NormalizedMap, mapInstanceId: string,
       if (pendingAttack) return { attackKind: pendingAttack.attackKind, facing: pendingAttack.facing, elapsedTicks: 0 }
       if (!lastAcceptedAttack || (lastAcceptedAttack.inputSeq ?? -1) < lastPredictedAttackSeq) return
       const { acceptedTick, attackKind, facing, inputSeq } = lastAcceptedAttack
-      if (controller.lastHurtTick !== null && controller.lastHurtTick >= acceptedTick) return
       const elapsed = presentationTick - acceptedTick
       const duration = attackKind === 'fire-burst' ? fireBurstDurationTicks : basicAttackDurationTicks
       if (elapsed < duration && (elapsed >= 0 || inputSeq === lastPredictedAttackSeq))
@@ -131,12 +131,7 @@ export function createLocalPrediction(map: NormalizedMap, mapInstanceId: string,
         const firstOutstanding = pending.findIndex(({ frame }) => frame.seq > ackInputSeq)
         pending.splice(0, firstOutstanding === -1 ? pending.length : firstOutstanding)
       }
-      if (
-        pendingAttack &&
-        ((ackInputSeq !== null && pendingAttack.inputSeq <= ackInputSeq) ||
-          (controller.lastHurtTick !== null && controller.lastHurtTick !== authority?.controller.lastHurtTick))
-      )
-        pendingAttack = undefined
+      if (pendingAttack && ackInputSeq !== null && pendingAttack.inputSeq <= ackInputSeq) pendingAttack = undefined
       if (controller.action.kind === 'attack') lastAcceptedAttack = controller.action
       const corrected = pending.reduce((state, { frame }) => advance(state, frame), restore(checkpoint))
       const before = predicted?.controller.position

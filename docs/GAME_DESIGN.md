@@ -69,12 +69,12 @@ Physics 固定順序為水平速度更新 → gravity → swept horizontal colli
 
 ### 2.1 狀態機
 
-`Death > Hurt > Attack > Jump/Fall > Run/Idle` 是 presentation state 優先序；locomotion 與 action 在 model 中分開，避免空中 attack 失去 velocity。
+`Death > Attack > Hurt > Jump/Fall > Run/Idle` 是 presentation state 優先序；locomotion 與 action 在 model 中分開，避免空中 attack 失去 velocity。
 
 - **Idle／Run**：grounded 且沒有高優先 action，依水平 velocity 選擇。
 - **Jump／Fall**：airborne，依 vertical velocity 負／非負選擇。
 - **Attack**：可在地面或空中觸發，保留移動；鎖定當次 facing；禁止重疊 attack。
-- **Hurt**：受有效傷害後 6 ticks，取消尚未出手的攻擊；MVP 不做 knockback，Hurt 期間不能新 attack／jump。
+- **Hurt**：非致死傷害不打斷進行中的普攻或施法，未攻擊時受傷進入 6 ticks Hurt；MVP 不做 knockback，Hurt 期間不能新 attack／jump。
 - **Death**：HP ≤0，清除 input／attack／aggro target，不能移動、拾取、分 AP 或換裝；3 秒後自動 Village respawn。
 
 ### 2.2 移動輸入與跳躍時序
@@ -122,7 +122,7 @@ AP invariant：`Σ(baseAttribute - 4) + unspentAP = 5 × (level - 1)`。所有 b
 
 沒有武器時 base AttackPower 為 18；starter weapon 後為 21。INT 影響 MP 與對 Bat 的 magic defense；LUK 影響 critical，不另外影響 loot roll。MVP 不做 accuracy／miss、元素、buff、skills 或裝備隨機 affix。Basic attack 不耗 MP；MP 可由藥水恢復，保留未來技能空間，不提前加入技能系統。
 
-Level-up／AP／換裝使 MaxHP／MaxMP 改變時，只 clamp 現有 HP／MP 到新上限，不自動補滿或復活。MVP 沒有自然 regen；respawn／新 play session 回 Village 時補滿。
+升級結算後，存活角色的 HP／MP 補滿至升級後的新上限，死亡角色不復活。AP／換裝只將現值限制在新上限內。MVP 沒有自然 regen；respawn／新 play session 回 Village 時補滿。
 
 ## 4. Combat
 
@@ -148,7 +148,7 @@ Level-up／AP／換裝使 MaxHP／MaxMP 改變時，只 clamp 現有 HP／MP 到
 ### 4.3 Fire Burst
 
 - `mvp-3` 平衡允許所有可戰鬥角色暫用 `fire-burst`，沿用普攻允許地面及空中出手的規則。多人模式的 Village、死亡、受傷及進行中的攻擊或施法會拒絕施法。鍵盤為 L，橫向觸控為 Fire Burst。L 和普攻同一輸入幀送出時優先普攻。
-- 伺服器在接受 tick T 扣除 1 MP 並鎖定朝向。MP 不足、無效或重複輸入不扣除。揮空仍消耗 1 MP，接受後被傷害或死亡中斷時不退還。MP 藥水沿用既有回復。
+- 伺服器在接受 tick T 扣除 1 MP 並鎖定朝向。MP 不足、無效或重複輸入不扣除。揮空仍消耗 1 MP，本機預測起手時立即顯示扣魔，拒絕時校正。死亡中斷不退還。MP 藥水沿用既有回復。
 - 單機互動操作可在 Village 與野外練習施法姿勢和杖端火焰，每次扣除 1 點單機 MP。
 - 動作使用同一 attack clock。F0 為 `[T,T+4)`，F1 為 `[T+4,T+7)`，F2 為 `[T+7,T+14)`。只在 T+4 命中，T+14 收招。普攻與 Fire Burst 共用從接受起算的 18 ticks cooldown，T+18 可接受新招。
 - Fire Burst 暫時以 Thorn Staff 呈現，正式裝備整合前維持所有符合施法條件的角色可用。F0 與 F1 顯示杖端火焰，命中才會出現 Fire Impact 與權威傷害浮字。

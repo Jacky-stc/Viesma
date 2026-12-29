@@ -186,7 +186,7 @@ test('settles solo EXP once after lost acknowledgements, source disposal, transf
     expWithinLevel: 0,
     nextLevelExp: 300,
   })
-  expect(h.body(recovered, village).vitals).toEqual({ hp: 37, mp: 12, maxHp: 60, maxMp: 35 })
+  expect(h.body(recovered, village).vitals).toEqual({ hp: 60, mp: 35, maxHp: 60, maxMp: 35 })
   expect(port.releaseReceipt).toHaveBeenCalledExactlyOnceWith(port.commitReward.mock.calls[0][0].claim.deathId)
   await h.advance(3)
   expect(h.snapshot(recovered, village).characterVersion).toBe(1)
@@ -247,7 +247,7 @@ test('orders AP with EXP, reuses same-request confirmation, and rejects conflict
     baseAttributes: { ...zero, str: 5, dex: 4, int: 4, luk: 4 },
     stats: { attackPower: 23, maxHp: 65 },
   })
-  expect(h.body(owner).vitals).toEqual({ hp: 50, mp: 30, maxHp: 65, maxMp: 35 })
+  expect(h.body(owner).vitals).toEqual({ hp: 60, mp: 35, maxHp: 65, maxMp: 35 })
 
   await h.advance(331)
   h.attack(owner)
@@ -645,7 +645,7 @@ test('rebinds a delayed reward after Village resurrection and disposal of its so
   gate.resolve()
   await setImmediate()
   await h.advance()
-  expect(h.body(returned, destination).vitals).toMatchObject({ hp: 50, maxHp: 60 })
+  expect(h.body(returned, destination).vitals).toMatchObject({ hp: 60, maxHp: 60 })
   expect(h.body(returned, destination).lifeStartedTick).toBe(before.lifeStartedTick)
   expect(receipt.grants.every(({ placement }) => placement.sourceMapInstanceId === h.m1.mapInstanceId)).toBe(true)
   const loot = h.world.ownerGroundLoot(destination, returned.connection).update.loot

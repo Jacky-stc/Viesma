@@ -109,7 +109,7 @@ Client 以同樣30Hz跑 local physics，render 以 `requestAnimationFrame` 自�
 - `createPlayerController(world, balance)` 以 map 靜態碰撞幾何與版控平衡資料建立控制器。`createPlayer(characterId, position, grounded, facing?)` 接受 authority 提供的 spawn 位置與支撐狀態，預設朝右。`SimulationPlayer` 保存左上角 `position`、物理速度與接觸旗標、movement intent、facing、locomotion 與 action。`getPlayerPresentationState` 依 [GAME_DESIGN §2.1](GAME_DESIGN.md#21-狀態機) 投影七種狀態，Attack 的朝向取自 `action.facing`。
 - `step` 接受 `{ kind: 'input', characterId, lifeStartedTick, seq, moveX, jumpPressed }`。`lifeStartedTick` 標記角色的當前生命，初始為 0，每次重生換成重生 tick。`seq` 是生命內的非負安全整數，`moveX` 為 -1／0／1，`jumpPressed` 只代表該幀新按下。`normalizeMovementInput` 將邏輯按鍵轉成後兩個欄位，左右同按為中立，跳躍只在由放開轉為按下時產生 edge。
 - Simulation 檢查指令的欄位、目標與序列。指令若包含額外欄位、格式錯誤、角色未知或 `seq` 小於或等於該角色已處理的序列，整筆忽略。每角色每 tick 最多採用一幀。同批送達多幀時採用最高有效新序列，該序列的相同重複幀視為一幀，內容衝突時該角色整個 tick 沿用無新輸入規則。輸入缺席時僅保留水平意圖，連續第 6 tick 起回到中立。Edge 每幀只檢查一次。角色以 `characterId` 字串順序更新。
-- `context.playerActionEvents` 為 authority 提供的 `attackStarted`、`attackEnded` 表現 fixture。事件按角色與種類合併，並須屬於當前生命。Attack 結束訊號先處理，無有效 action 時才可接受開始訊號。觸發 Attack 時鎖定當 tick 的 facing，空中仍持續物理。有效受傷會取消 Attack 並進入 6 ticks Hurt，期間丟棄待跳與新 jump edge。
+- `context.playerActionEvents` 為 authority 提供的 `attackStarted`、`attackEnded` 表現 fixture。事件按角色與種類合併，並須屬於當前生命。Attack 結束訊號先處理，無有效 action 時才可接受開始訊號。觸發 Attack 時鎖定當 tick 的 facing，空中仍持續物理。非致死傷害保留進行中的 Attack 與原命中時間，其他情況進入 6 ticks Hurt，期間丟棄待跳與新 jump edge。
 - 每個進行移動的角色每 tick 只呼叫一次 physics。Coyote jump 以控制器已驗證的一次性 `allowCoyoteJump` 授權，physics 負責 impulse、gravity 與碰撞。房間／連線 epoch、身份綁定、佇列和傳輸驗證由 server adapter 處理，transport DTO 沿用 §5.1。
 
 ### 4.3 M1.5 HP／MP 與重生契約
@@ -231,9 +231,9 @@ Return 到出生點後重置 HP、攻擊與 aggro 狀態，記錄重置 tick 並
 
 M4.2 在角色控制器與怪物 FSM 步進後，以同一份 map state 先結算玩家命中，再依 monster ID 結算怪物命中。Swing ID、接受 tick、輸入序號及鎖定朝向留在角色動作。凡在 Return 重置 tick 或之前接受的 swing 都不能命中新 encounter。HP 歸零的怪物保留原 ID 及 encounter，進入停止戰鬥的狀態。這一階段的傷害結果留在 `step` events，兩端仍使用公開 HP 和既有本人動作 checkpoint。按住、衝突或已過期輸入不會在 cooldown 結束時補發攻擊。
 
-VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。VF.Staff.3 發布配對為 v9／`mvp-3`。M5.6 使用同一 wire 版本及 `mvp-4`，入房時比對 balanceVersion。
+VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。VF.Staff.3 發布配對為 v9／`mvp-3`。M5.6 使用同一 wire 版本及 `mvp-4`，入房時比對 balanceVersion。上述戰鬥與升級修正使用 `mvp-5`，wire 版本不變。
 
-Fire Burst 在既有固定 tick 中檢查並扣 MP，使用相同攻擊 ID、接受 tick、鎖定朝向與 encounter reward pipeline。怪物的 `hitstunUntilTick` 只由 simulation 更新。玩家命中先於怪物命中結算，因此同 tick 的未結算打擊可被打斷。客戶端用輸入序號對齊本機預測 F0 和權威接受 tick，遠端用公開快照的 `attackKind` 和開始 tick 取樣同一套呈現時鐘。
+Fire Burst 在既有固定 tick 中檢查並扣 MP，使用相同攻擊 ID、接受 tick、鎖定朝向與 encounter reward pipeline。怪物的 `hitstunUntilTick` 只由 simulation 更新。玩家命中先於怪物命中結算，因此同 tick 的未結算打擊可被打斷。客戶端用輸入序號對齊本機預測 F0 和權威接受 tick，預測施法時 HUD 暫扣一次 MP，收到對應 ack 後採用 owner checkpoint 的 MP，遠端用公開快照的 `attackKind` 和開始 tick 取樣同一套呈現時鐘。
 
 怪物傷害事件的 `attackKind` 同時決定是否播放 Fire Impact。事件去重與回饋釋放後，爆炸和既有傷害浮字同時起播。爆炸追蹤畫面上相同 ID 與世代的怪物中心，目標離場後沿用最後座標。若有效事件晚到且原目標已離場，從事件座標播放。換房或重連時清除效果。MP、有效傷害與暴擊資訊由伺服器提供。
 
@@ -256,7 +256,7 @@ M7 依既有 M5.5、M5.6 repository ports 與交易語意交付。M5.5 對每次
 3. 現行非組隊 policy 依 GAME_DESIGN 的比例、餘數與資格規則分一份 B。各合格受領者依 server-secret deterministic RNG 獨立抽個人掉落，重試重用凍結結果。選配擴充從同一 death snapshot 接入 party bonus 與組隊資格。
 4. Reward worker 透過 CharacterCoordinator 按 characterId 取得所有 recipient 的 mutation locks；用 **同一 DB transaction** 插入 death record、各 recipient grant、level／EXP／AP 更新、所有 personal ground-loot rolls。
 5. 重複 deathId：讀取原 receipt／rolled data，不重新分配、不再加 EXP。Unique `(deathId, characterId)` 提供第二道保護；只插入新 grant 的 recipients 才能加進度。
-6. Commit 成功後，在下一個 tick boundary apply versioned progression results，再送 owner `RewardConfirmed`／loot snapshot，monster 才進 Dead／respawn timer。Level-up 只 clamp HP／MP，不復活。
+6. Commit 成功後，在下一個 tick boundary apply versioned progression results，再送 owner `RewardConfirmed`／loot snapshot，monster 才進 Dead／respawn timer。Level-up 時存活角色依新上限補滿 HP／MP，不復活。
 
 Room tick **不 await DB**；worker 並行執行獨立角色的操作，涉及相同角色的 AP／pickup／equip／reward 必須序列化；multi-character locks 一律排序，且整批取得後才進 transaction。RewardPending monster 不再命中或重複 emit；global pending intent cap 初值256，超出時停止新 combat admission，不丟棄已接受 intent。
 
@@ -280,7 +280,7 @@ M5.4 在 world tick 的路由交接與角色命令階段處理消耗品。Admiss
 
 M5.5 保留接受死亡當下的角色 identity 與資格，為全部合格非組隊受領者預備 EXP、個人 roll 與安全地板落點。CharacterCoordinator 按角色 ID 從最新 aggregate 準備進度，與 AP、裝備、拾取及藥水扣量共用同步的記憶體 mutation 邊界。全部驗證後，EXP／level／AP、角色版本、備妥的地面索引與 death receipt 在同一回合發布。所有 grants 使用同一次成功提交的 UTC 時間加 120 秒。相同意圖重用原 receipt，衝突的 deathId 拒絕。
 
-固定 tick 接受與 deathId／monsterId／generation／encounterId 相符的 receipt，從最新角色版本重算數值且只 clamp HP／MP，對來源 instance 已消失的同圖 owner 執行 rebind，再透過目前綁定的 `OwnerProgression` 發送一次性的 EXP、升級及掉落筆數。既有私人掉落 snapshot／delta 依 `privateRevision` 提供內容，重連依當前 aggregate 與地面快照恢復。通知失敗仍可確認怪物死亡。角色 session 關閉後，已接受的工作持有原角色到結算完成，之後依原記憶體角色釋放契約處理。
+固定 tick 接受與 deathId／monsterId／generation／encounterId 相符的 receipt，從最新角色版本重算數值，僅在 levelsGained > 0 且存活時補滿 HP／MP，其餘只 clamp，對來源 instance 已消失的同圖 owner 執行 rebind，再透過目前綁定的 `OwnerProgression` 發送一次性的 EXP、升級及掉落筆數。既有私人掉落 snapshot／delta 依 `privateRevision` 提供內容，重連依當前 aggregate 與地面快照恢復。通知失敗仍可確認怪物死亡。角色 session 關閉後，已接受的工作持有原角色到結算完成，之後依原記憶體角色釋放契約處理。
 
 ### 8.1 初始 logical schema
 
@@ -308,7 +308,7 @@ Request 處理先驗證 session／connection 與 payload hash，再查相同 ide
 
 | Command | Transaction 內容 | 對 runtime 的套用 |
 | --- | --- | --- |
-| Reward | death／grants＋所有 eligible 的 EXP／level／AP＋rolled ground grants 原子提交 | commit 後更新 persistent version，套用現 actor 的 MaxHP／MP clamp |
+| Reward | death／grants＋所有 eligible 的 EXP／level／AP＋rolled ground grants 原子提交 | commit 後更新 persistent version，存活角色升級時依新上限補滿 HP／MP，其餘只 clamp |
 | Pickup | lock owner／loot／bag；validate expiry、GROUND、packing／currency cap；改 item 或 purse＋標 PICKED＋receipt | commit 後移除 owner ground view／更新 bag；重送讀原結果 |
 | Equip／unequip | lock character／items；validate current version、type／level、target capacity；變更 locations＋receipt | commit 後 derived stats 重算與 clamp |
 | AP | lock character；驗證整數、remaining AP、invariant；更新四屬性＋AP＋receipt | commit 後 derived stats 重算與 clamp |

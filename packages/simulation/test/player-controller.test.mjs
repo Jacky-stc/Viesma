@@ -188,9 +188,9 @@ test('airborne Attack keeps the same trajectory and locks facing without allowin
   }
 })
 
-test('Hurt interrupts Attack and blocks jump edges and new Attack for six ticks', () => {
+test('Hurt blocks jump edges and new Attack for six ticks', () => {
   const runTick = scenario()
-  expect(getPlayerPresentationState(runTick([], [action('attackStarted')]))).toBe('attack')
+  runTick([])
   for (let offset = 0; offset < initialPhysicsBalance.hurtTicks; offset++) {
     const effects = offset === 0 ? [damage(2, 1)] : []
     expect(runTick([input(offset, 1, true)], [action('attackStarted')], effects)).toMatchObject({
@@ -297,7 +297,7 @@ test('replays the same movement, state transitions and commands across 24, 60 an
     const trace = []
     const driver = createFixedTickDriver(clock, ({ tick, dtSeconds }) => {
       const commands = [input(tick, tick < 10 ? 1 : tick < 20 ? -1 : 0, tick === 4)]
-      const playerActionEvents = tick === 5 ? [action('attackStarted')] : []
+      const playerActionEvents = tick === 5 ? [action('attackStarted')] : tick === 10 ? [action('attackEnded')] : []
       const playerVitalEffects = tick === 10 ? [damage(tick, 1)] : []
       const result = step(state, commands, dtSeconds, { ...context, tick, playerActionEvents, playerVitalEffects })
       state = result.state

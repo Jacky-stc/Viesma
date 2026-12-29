@@ -281,9 +281,13 @@ export function createMapRuntime(
         return { characterId, connectionEpoch, mapEpoch }
       }
     },
-    updatePlayerMaxima(characterId: CharacterId, stats: DerivedCombatStats): void {
+    updatePlayerMaxima(characterId: CharacterId, stats: DerivedCombatStats, leveledUp = false): void {
       const body = player(characterId)
-      if (body) putPlayer(clampPlayerVitals(body, stats))
+      if (!body) return
+      if (leveledUp && body.vitals.hp > 0 && body.action.kind !== 'death') {
+        const { maxHp, maxMp } = stats
+        putPlayer({ ...body, vitals: { hp: maxHp, maxHp, mp: maxMp, maxMp } })
+      } else putPlayer(clampPlayerVitals(body, stats))
     },
     applyConsumable(characterId: CharacterId, effect: ConsumableEffect, tick: SimulationTick): ConsumableOutcome {
       // 權威席位包含凍結的來源與 grace 保留的 body。預留席位尚未安裝。

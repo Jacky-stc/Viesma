@@ -23,9 +23,9 @@ function resolveAction(
   tookDamage: boolean,
   hurtTicks: number
 ): PlayerAction {
+  if (action.kind === 'attack' && !events?.has('attackEnded')) return action
   if (tookDamage) return playerHurtAction(hurtTicks)
   if (action.kind === 'hurt' && action.ticksRemaining > 1) return { kind: 'hurt', ticksRemaining: action.ticksRemaining - 1 }
-  if (action.kind === 'attack' && !events?.has('attackEnded')) return action
   return events?.has('attackStarted') ? { kind: 'attack', facing } : { kind: 'none' }
 }
 

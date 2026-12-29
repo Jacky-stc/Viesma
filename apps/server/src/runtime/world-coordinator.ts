@@ -327,7 +327,7 @@ export function createWorldCoordinator(
       const route = routes.get(characterId)
       const aggregate = characters.read(characterId)
       if (!route || !aggregate) continue
-      route.room.updatePlayerMaxima(characterId, characters.stats(aggregate))
+      route.room.updatePlayerMaxima(characterId, characters.stats(aggregate), levelsGained > 0)
       const lootCount = grantCounts.get(characterId) ?? 0
       if (lootCount && route.room.map.id === claim.mapId && !rooms.has(claim.mapInstanceId)) {
         recoverLoot(route)

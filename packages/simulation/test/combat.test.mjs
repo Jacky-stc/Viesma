@@ -214,7 +214,7 @@ test('rejects an unaffordable, conflicting, dead or safe-map cast and keeps mele
   expect(dead.body).toMatchObject({ vitals: { mp: 30 }, action: { kind: 'death' } })
 })
 
-test('allows airborne casting, but interruption preserves the MP cost and suppresses the hit', () => {
+test('keeps airborne casting through damage even when the target leaves reach', () => {
   const h = harness()
   h.advance([cast(1, { jumpPressed: true })])
   expect(h.body).toMatchObject({ vitals: { mp: 29 }, physics: { grounded: false }, action: { swing: { attackKind: 'fire-burst' } } })
@@ -223,9 +223,9 @@ test('allows airborne casting, but interruption preserves the MP cost and suppre
     playerVitalEffects: [{ kind: 'damage', amount: 3, characterId: 'player-a', lifeStartedTick: 0, tick: 2, order: 1 }],
   })
   h.advance([cast(2)])
-  expect(h.body).toMatchObject({ vitals: { mp: 29, hp: 47 }, action: { kind: 'hurt' } })
+  expect(h.body).toMatchObject({ vitals: { mp: 29, hp: 47 }, action: { kind: 'attack' } })
   expect(h.until(7)).toEqual([])
-  expect(h.monsters[0].hp).toBe(60)
+  expect(h.body.action.swing.acceptedTick).toBe(1)
 })
 
 test.each([
@@ -592,17 +592,15 @@ test('revalidates each monster hit and enforces one 30-tick i-frame per player',
   expect(h.body.vitals.hp).toBe(40)
 })
 
-test('cancels windup on damage, rejects attack and jump during Hurt, and keeps the original cooldown', () => {
+test.each(['melee', 'fire-burst'])('preserves %s windup, hit tick and cooldown through monster damage', (attackKind) => {
   const h = harness({ monsters: [monster('a', 1034, { target: targetA })] })
   h.until(7)
-  h.advance([input(1)])
+  h.advance([attackKind === 'melee' ? input(1) : cast(1)])
   expect(h.advance()).toMatchObject([{ kind: 'playerDamaged' }])
-  h.advance([input(2, { jumpPressed: true })])
-  expect(h.body).toMatchObject({ physics: { grounded: true }, action: { kind: 'hurt', ticksRemaining: 5 } })
-  expect(h.until(14)).toEqual([])
-  expect(h.body.action).toEqual({ kind: 'hurt', ticksRemaining: 1 })
-  h.advance([input(3, { jumpPressed: true })])
-  expect(h.body).toMatchObject({ locomotion: 'jump', action: { kind: 'none' } })
+  expect(h.body.action).toMatchObject({ kind: 'attack', swing: { attackKind, acceptedTick: 8 } })
+  expect(h.until(12)).toMatchObject([{ kind: 'monsterDamaged', tick: 12 }])
+  h.advance([input(2)])
+  expect(h.body.action.swing.acceptedTick).toBe(8)
   h.until(25)
   h.advance([input(4)])
   expect(h.body.action).toMatchObject({ kind: 'attack', swing: { acceptedTick: 26 } })
