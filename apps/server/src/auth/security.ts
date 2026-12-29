@@ -57,11 +57,12 @@ export function createAuthSecurity({ origin, secureCookies }: AuthConfig) {
       if (!existing) res.cookie(csrfCookie, nonce, { ...cookie, maxAge: sessionLifetimeMs })
       res.json({ csrfToken: signature(nonce, req) })
     },
-    verifyMutation(req: Request) {
-      if (req.get('Origin') !== origin) return false
+    mutationFailure(req: Request): 'origin' | 'csrf-cookie' | 'csrf-token' | undefined {
+      if (req.get('Origin') !== origin) return 'origin'
       const nonce = readCookie(req.get('Cookie'), csrfCookie)
+      if (!nonce) return 'csrf-cookie'
       const submitted = req.get(csrfHeader)
-      return Boolean(nonce && isToken(submitted) && timingSafeEqual(Buffer.from(submitted), Buffer.from(signature(nonce, req))))
+      if (!isToken(submitted) || !timingSafeEqual(Buffer.from(submitted), Buffer.from(signature(nonce, req)))) return 'csrf-token'
     },
   }
 }

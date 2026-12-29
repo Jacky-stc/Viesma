@@ -40,9 +40,23 @@ const messages: Record<AuthError['error'] | CharacterError, string> = {
 }
 
 type Operation = 'register' | 'login' | 'logout' | 'characters' | 'characters/select' | 'play/end'
+const developmentAuthFailures: Readonly<Record<string, string>> = {
+  origin: '註冊或登入的網頁來源不符合本機帳號設定。請用開發終端顯示的網址開啟帳號頁。（origin）',
+  'csrf-cookie': '瀏覽器沒有送出有效的 Viesma 驗證 Cookie。請允許此網站使用 Cookie。（csrf-cookie）',
+  'csrf-token': '帳號伺服器拒絕了剛取得的驗證碼。請確認只執行一個本機開發服務。（csrf-token）',
+}
+
 class AuthRequestError extends Error {
-  constructor(readonly code: keyof typeof messages) {
-    super(messages[code])
+  constructor(
+    readonly code: keyof typeof messages,
+    readonly developmentFailure?: string,
+    developmentSource?: string
+  ) {
+    super(
+      developmentFailure && Object.hasOwn(developmentAuthFailures, developmentFailure)
+        ? [developmentAuthFailures[developmentFailure], developmentSource].filter(Boolean).join(' ')
+        : messages[code]
+    )
   }
 }
 
@@ -51,7 +65,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error: keyof typeof messages } | null
     const code = body?.error
-    throw new AuthRequestError(code && Object.hasOwn(messages, code) ? code : 'auth_unavailable')
+    const failure = code === 'forbidden' ? response.headers.get('X-Viesma-Dev-Auth-Failure') : null
+    const diagnostic = failure === 'origin' ? response.headers.get('X-Viesma-Dev-Auth-Source') : null
+    const source = diagnostic ? `${diagnostic}; page=${window.location.origin}` : undefined
+    throw new AuthRequestError(code && Object.hasOwn(messages, code) ? code : 'auth_unavailable', failure ?? undefined, source)
   }
   return (response.status === 204 ? undefined : await response.json()) as T
 }
@@ -60,12 +77,27 @@ async function mutate<T>(
   operation: Operation,
   input?: AccountInput | { name: string } | { characterId: string } | { sessionEpoch: string }
 ) {
-  const { csrfToken } = await request<CsrfView>('csrf')
-  return request<T>(operation, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken },
-    body: JSON.stringify(input ?? {}),
-  })
+  async function submit() {
+    const { csrfToken } = await request<CsrfView>('csrf')
+    return request<T>(operation, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken },
+      body: JSON.stringify(input ?? {}),
+    })
+  }
+
+  try {
+    return await submit()
+  } catch (failure) {
+    // A forbidden request is rejected before it reaches the mutation handler.
+    if (
+      failure instanceof AuthRequestError &&
+      failure.code === 'forbidden' &&
+      (!failure.developmentFailure || failure.developmentFailure === 'csrf-token')
+    )
+      return submit()
+    throw failure
+  }
 }
 
 export function Account() {

@@ -61,9 +61,28 @@ export function mountAccountAuth(app: Application, config: AuthConfig, { account
     res.set('Cache-Control', 'no-store')
     next()
   })
+  function sendForbidden(req: Request, res: Response<AuthError>, reason: 'origin' | 'csrf-cookie' | 'csrf-token') {
+    if (!config.secureCookies) {
+      res.set('X-Viesma-Dev-Auth-Failure', reason)
+      if (reason === 'origin') {
+        const header = req.get('Origin')
+        const source = URL.parse(header ?? '')
+        const origin = source?.origin ?? (header ? (header === 'null' ? 'null' : 'invalid') : 'missing')
+        const site = req.get('Sec-Fetch-Site')
+        res.set(
+          'X-Viesma-Dev-Auth-Source',
+          `${req.method} origin=${origin}; expected=${config.origin}; site=${
+            site && ['same-origin', 'same-site', 'cross-site', 'none'].includes(site) ? site : 'missing'
+          }`
+        )
+      }
+    }
+    res.status(403).json({ error: 'forbidden' })
+  }
+
   const requireRead: RequestHandler = (req, res: Response<AuthError>, next) => {
     if (!security.verifyRead(req)) {
-      res.status(403).json({ error: 'forbidden' })
+      sendForbidden(req, res, 'origin')
       return
     }
     next()
@@ -84,8 +103,9 @@ export function mountAccountAuth(app: Application, config: AuthConfig, { account
   })
 
   const requireMutation: RequestHandler = (req, res: Response<AuthError>, next) => {
-    if (!security.verifyMutation(req)) {
-      res.status(403).json({ error: 'forbidden' })
+    const failure = security.mutationFailure(req)
+    if (failure) {
+      sendForbidden(req, res, failure)
       return
     }
     next()

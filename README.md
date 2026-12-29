@@ -13,7 +13,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-`pnpm dev` 先建置一次共用套件，再平行啟動兩個服務。開啟 Vite 在終端機顯示的本機網址，確認 React 入口顯示 Viesma。Vite 預設使用 `http://127.0.0.1:5173`，若連接埠已被占用，會使用下一個可用的連接埠。Colyseus server 監聽 `127.0.0.1:2567`，啟動後會在終端機顯示網址。開發 shell 只需要 Node.js 和 pnpm。
+`pnpm dev` 啟用本機帳號驗證時會先準備 PostgreSQL，再建置共用套件、套用 migrations，最後平行啟動兩個遊戲服務。Vite 會使用 `VIESMA_AUTH_ORIGIN` 指定的本機主機名稱與連接埠，該埠被占用時會在終端機報錯。匿名測試場預設使用 `http://127.0.0.1:5173`，若連接埠被占用會使用下一個可用的連接埠。Colyseus server 預設監聽 `127.0.0.1:2567`。匿名測試場只需 Node.js 和 pnpm。
 
 Beginner 平台測試場需要支援 WebGL 的瀏覽器。角色自動循環示範移動、跳躍和動作，場景下方顯示碰撞圖例與目前狀態。使用「卸載場景」釋放畫面資源，再按「載入場景」從腳本起點播放。可用 `pnpm --filter @viesma/client run dev` 或 `pnpm --filter @viesma/server run dev` 單獨啟動一個服務，兩個入口都會先建置共用套件。渲染契約見 [ARCHITECTURE §10.1](docs/ARCHITECTURE.md#101-m13-平台測試場)。
 
@@ -43,7 +43,7 @@ pnpm run test:postgres
 
 ### 本機帳號驗證
 
-啟動 PostgreSQL 並執行 `pnpm run db:migrate` 後，在根目錄的 `.env` 設定 `VIESMA_AUTH_ORIGIN=http://127.0.0.1:5173` 與 `VIESMA_AUTH_LOOPBACK_HTTP=1`。用 `pnpm dev` 啟動，從測試場的「帳號」連結開啟 `/account`。若 Vite 改用其他連接埠，請將 `VIESMA_AUTH_ORIGIN` 調整成瀏覽器使用的 origin 並重啟伺服器。生產環境的 origin 必須使用 HTTPS。
+在根目錄的 `.env` 設定 `POSTGRES_PASSWORD`、`VIESMA_AUTH_ORIGIN=http://127.0.0.1:5173` 與 `VIESMA_AUTH_LOOPBACK_HTTP=1`。使用 `pnpm run dev` 會啟動或沿用 Compose 的 PostgreSQL，等資料庫通過健康檢查並套用待執行的 migrations，才啟動遊戲服務。Windows 上若 Docker Desktop 尚未啟動，指令會嘗試開啟預設位置的安裝並等待 Linux 容器引擎。帳號驗證未啟用時可直接啟動匿名測試場。
 
 啟用帳號驗證後，可在 /account 建立 Beginner、選角進入 Village，並用「返回選角」釋放遊玩租約。已確認的進度、貨幣、背包、裝備與個人掉落保存在 PostgreSQL。下一次選角會在 Village 由已儲存的角色狀態開始。 [角色 API 與租約](docs/evidence/M7.3.md) · [遊玩經濟驗收](docs/evidence/M7.4.md)
 

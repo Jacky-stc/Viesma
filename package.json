@@ -7,7 +7,7 @@
     "node": ">=24.22.3 <25"
   },
   "scripts": {
-    "dev": "pnpm run build:shared && pnpm -r --parallel --filter \"./apps/*\" run dev:serve",
+    "dev": "node --env-file-if-exists=.env tools/prepare-dev-postgres.mjs start && pnpm run build:shared && node --env-file-if-exists=.env tools/prepare-dev-postgres.mjs migrate && pnpm -r --parallel --filter \"./apps/*\" run dev:serve",
     "build:shared": "pnpm --filter @viesma/simulation... --filter @viesma/network-colyseus... --filter @viesma/persistence... run build",
     "typecheck": "pnpm -r run typecheck",
     "lint": "eslint . && pnpm run check:boundaries",
