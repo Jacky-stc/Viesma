@@ -1,9 +1,14 @@
 import { expect, test } from '@playwright/test'
+import { URL } from 'node:url'
 
-test('registers, signs in, restores a cookie session and signs out', async ({ page }, testInfo) => {
+test('registers after redirecting the local alias, signs in and signs out', async ({ page, baseURL }, testInfo) => {
   const name = testInfo.project.name === 'desktop' ? 'Desktop_Player' : 'Mobile_Player'
   const password = ' a 🎮 test password '
-  await page.goto('/account')
+  const account = new URL('/account', baseURL)
+  const alias = new URL(account)
+  alias.hostname = 'localhost'
+  await page.goto(alias.href)
+  await expect(page).toHaveURL(account.href)
   await expect(page.getByRole('heading', { name: '登入', exact: true })).toBeVisible()
   await expect(page.getByRole('main')).toHaveCSS('max-width', '496px')
   await page.getByRole('button', { name: '建立帳號' }).click()
@@ -14,6 +19,12 @@ test('registers, signs in, restores a cookie session and signs out', async ({ pa
   await page.getByRole('button', { name: '註冊' }).click()
   await expect(page.getByRole('alert')).toHaveText('兩次輸入的密碼不一致。')
   await page.getByLabel('確認密碼').fill(password)
+  // The first submission can lose its CSRF token if a dev server restarts.
+  await page.route(
+    '**/api/auth/register',
+    (route) => route.fulfill({ status: 403, headers: { 'X-Viesma-Dev-Auth-Failure': 'csrf-token' }, json: { error: 'forbidden' } }),
+    { times: 1 }
+  )
   await page.getByRole('button', { name: '註冊' }).click()
   await expect(page.getByRole('status')).toHaveText('帳號已建立，請登入。')
   await expect(page.getByLabel('密碼', { exact: true })).toHaveAttribute('autocomplete', 'current-password')
@@ -42,4 +53,21 @@ test('registers, signs in, restores a cookie session and signs out', async ({ pa
   await page.reload()
   await expect(page.getByRole('heading', { name: '登入', exact: true })).toBeVisible()
   expect(await page.locator('main').evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true)
+})
+
+test('identifies a missing verification cookie in local development', async ({ page, context }) => {
+  await page.goto('/account')
+  await page.getByRole('button', { name: '建立帳號' }).click()
+  await page.getByLabel('帳號', { exact: true }).fill('blocked_cookie_fixture')
+  await page.getByLabel('密碼', { exact: true }).fill('test verification cookie')
+  await page.getByLabel('確認密碼').fill('test verification cookie')
+  await page.route('**/api/auth/csrf', async (route) => {
+    const response = await route.fetch()
+    const headers = response.headers()
+    delete headers['set-cookie']
+    await context.clearCookies({ name: 'viesma-csrf' })
+    await route.fulfill({ status: response.status(), headers, body: await response.body() })
+  })
+  await page.getByRole('button', { name: '註冊', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('（csrf-cookie）')
 })

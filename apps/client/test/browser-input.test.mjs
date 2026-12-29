@@ -19,7 +19,7 @@ function attachInput() {
     touchControls.map(({ control }) => {
       const captured = new Set()
       const button = Object.assign(new EventTarget(), {
-        dataset: { inputControl: control },
+        dataset: { inputControl: control, ...(control === 'hpPotion' && { inputShortcut: '' }) },
         setPointerCapture: (id) => captured.add(id),
         hasPointerCapture: (id) => captured.has(id),
         releasePointerCapture: (id) => captured.delete(id),
@@ -216,6 +216,22 @@ describe('playground browser input', () => {
     keyDown('KeyP')
     keyDown('KeyK')
     expect(sample().actions).toEqual(['interact', 'pickup', 'hpPotion', 'mpPotion', 'inventory', 'party', 'ap'])
+    expect(sample().actions).toEqual([])
+  })
+
+  it('uses one input edge for a focused shortcut or pointer activation', () => {
+    const { pointerDown, pointerEnd, sample } = attachInput()
+    const button = pointerDown('hpPotion', 1)
+    pointerEnd('pointerup', 1, button)
+    expect(sample().actions).toEqual(['hpPotion'])
+    emit(button, 'click', { detail: 1 })
+    expect(sample().actions).toEqual([])
+    emit(button, 'click', { detail: 0 })
+    expect(sample().actions).toEqual(['hpPotion'])
+    expect(sample().actions).toEqual([])
+    button.ariaDisabled = 'true'
+    pointerDown('hpPotion', 2)
+    emit(button, 'click', { detail: 0 })
     expect(sample().actions).toEqual([])
   })
 

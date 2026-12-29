@@ -30,6 +30,8 @@ graph LR
 
 ### 1.1 Portal 與 spawn 契約
 
+首次選角與重新登入後選角都從 Forest Entrance（M1）的 `spawn_from_village` 開始。斷線重連沿用原房間，倒地重生仍回 Village。
+
 以下每列代表一對 portal，共 6 條雙向連線、12 個 directed portals。`spawn_*` 為對應 map 內唯一的 destination spawn object ID；另有 Village `spawn_respawn`。
 
 | A map／portal → B map／spawn | B map／portal → A map／spawn |

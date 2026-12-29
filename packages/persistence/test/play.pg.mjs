@@ -163,7 +163,7 @@ test('validates admission, consumes a ticket once and retires abandoned, expired
   const h = await fixture()
   const origin = 'http://127.0.0.1:5173'
   const mode = { play: h.play, origin, sessionHash: (value) => value }
-  const Room = createMapRoomClass(h.world, h.version, 15, 'village', mode)
+  const Room = createMapRoomClass(h.world, h.version, 15, 'm1', mode)
   const room = new Room()
   const choice = await h.play.select(h.owner, 'first', h.a.characterId)
   const options = { ...h.version, joinTicket: choice.joinTicket }

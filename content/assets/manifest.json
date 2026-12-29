@@ -1,5 +1,98 @@
 {
   "schemaVersion": 1,
+  "hudImages": [
+    {
+      "id": "hud-hp-frame",
+      "source": "images/hud-hp-frame.png",
+      "sha256": "2fbbb9e31f0060b11ceaaec09f94aa29df791b1ce1fe6e9a46f80d1a7f7ceed5",
+      "width": 1277,
+      "height": 291,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied)",
+        "license": "project-owned",
+        "evidence": "provenance/hud-hp-frame.md"
+      }
+    },
+    {
+      "id": "hud-mp-frame",
+      "source": "images/hud-mp-frame.png",
+      "sha256": "885fad7477f6bced484c218093ac2fa5f8e1bfae9023568a705c650263610fdb",
+      "width": 1277,
+      "height": 277,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied)",
+        "license": "project-owned",
+        "evidence": "provenance/hud-mp-frame.md"
+      }
+    },
+    {
+      "id": "hud-identity-divider",
+      "source": "images/hud-identity-divider.png",
+      "sha256": "4877a21df021c1ab2690156de3ea8ad8996f86c6b00f039e39b4d06c2bdc2425",
+      "width": 2048,
+      "height": 512,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied)",
+        "license": "project-owned",
+        "evidence": "provenance/hud-identity-divider.md"
+      }
+    },
+    {
+      "id": "hud-level-badge",
+      "source": "images/hud-level-badge.png",
+      "sha256": "485f280961205d14d7bd55b33531f59637e0e1babbb8c3854f70fb30213a68ea",
+      "width": 1728,
+      "height": 576,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied)",
+        "license": "project-owned",
+        "evidence": "provenance/hud-level-badge.md"
+      }
+    },
+    {
+      "id": "hud-exp-glow",
+      "source": "images/hud-exp-glow.png",
+      "sha256": "2ffccefa215eb8e4f019ee007d82931cd4691af9ede6b7e7fa884a775d3b3f96",
+      "width": 1024,
+      "height": 1024,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied)",
+        "license": "project-owned",
+        "evidence": "provenance/hud-exp-glow.md"
+      }
+    },
+    {
+      "id": "hud-avatar-frame",
+      "source": "images/hud-avatar-frame.png",
+      "sha256": "f808db579e61ce55eb0e6f74139f17e30a64ca9b188a1b5b5b2ed221061e9de6",
+      "width": 201,
+      "height": 200,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied)",
+        "license": "project-owned",
+        "evidence": "provenance/hud-avatar-frame.md"
+      }
+    },
+    {
+      "id": "hud-exp-frame",
+      "source": "images/hud-exp-frame.png",
+      "sha256": "695c0eb9e483b1d78982def6269efd46dec358389ce3deae8bfc3d36df24200a",
+      "width": 998,
+      "height": 56,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied)",
+        "license": "project-owned",
+        "evidence": "provenance/hud-exp-frame.md"
+      }
+    }
+  ],
   "atlases": [
     {
       "id": "village-atlas",

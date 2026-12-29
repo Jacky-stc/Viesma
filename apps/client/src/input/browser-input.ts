@@ -78,10 +78,22 @@ export function attachBrowserInput(surface: HTMLElement, signal: AbortSignal) {
   for (const { control } of touchControls) {
     const button = surface.querySelector<HTMLButtonElement>(`button[data-input-control="${control}"]`)
     if (!button) continue
+    if (button.dataset.inputShortcut !== undefined) {
+      button.addEventListener(
+        'click',
+        (event) => {
+          if (!enabled() || event.detail !== 0 || button.ariaDisabled === 'true') return
+          surface.focus({ preventScroll: true })
+          input.press(control, control)
+          input.release(control)
+        },
+        options
+      )
+    }
     button.addEventListener(
       'pointerdown',
       (event) => {
-        if (!enabled() || event.button !== 0 || captures.has(event.pointerId)) return
+        if (!enabled() || button.ariaDisabled === 'true' || event.button !== 0 || captures.has(event.pointerId)) return
         event.preventDefault()
         surface.focus({ preventScroll: true })
         button.setPointerCapture(event.pointerId)

@@ -363,6 +363,8 @@ HTTP session revoke／expiry 會結束其 play lease；pending accepted economy 
 
 React 管 account／inventory／AP／dialogue／shop／HUD 與選配擴充的 party UI；Pixi 管 world、camera、sprite animation、damage numbers 與 ground loot。React 不每 tick setState 全世界；透過 selective subscriptions 更新 HUD，render adapter 從 snapshot／view model 讀取。
 
+正式 HUD 沿用多人場景的呈現投影。HP 讀取公開角色狀態，MP 讀取本人權威 checkpoint；等級、級內 EXP、需求 EXP、金幣與藥水數量讀取通過角色 ID、連線 epoch、房間 epoch 及版本檢查的 owner 投影。HUD 與場景容器各自更新，封閉的背包與 AP 面板在下次開啟時取得當前快照。相同遊玩租約換圖或重連期間保留最近一次數值，等新房間的完整 owner 投影到齊再更新。離開租約或重連逾時會清理本人的顯示資料。
+
 Camera follow local visual transform，clamp 至 map bounds；tile chunks／sprite viewport culling、atlas batching、effect pool 降低 GC。Logical view 參考1280×720，依可見區採 scale／letterbox；低寬度時 UI panels reflow。DPR cap2、WebGL baseline，WebGPU 可選但不要求。Simulation world 不跟著 canvas resize 改變。
 
 Pointer input 轉為與 keyboard 相同的 InputFrame；多指方向／jump／attack 可同時按。使用 pointer capture，處理 cancel／blur／visibility；遊戲控制區停用 browser pan，DOM panels 保留正常捲動。Portrait／background 停止新 input、neutralize，server 不暫停，回前景先 resync 而非快轉幾千個 local ticks。Touch targets ≥2.75rem，safe-area 避開瀏海與 gesture edge。

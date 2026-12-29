@@ -44,4 +44,6 @@ git diff --check
 
 GP.2 可依上方配置安排底部狀態與快捷鍵，沿用現有 owner HUD 投影，並於 667 × 375 複驗場景位置、safe-area 與焦點。
 
-**LOCAL_VERIFIED**。本機實作與驗證完成，待對應提交的遠端 CI。
+## 遠端 CI 結案
+
+**DONE**。實作提交 [05df80c](https://github.com/Jacky-stc/Viesma/commit/05df80cf93d11818baa627b084ae39582a28b880) 對應的 [CI run 50751068381](https://github.com/Jacky-stc/Viesma/actions/runs/50751068381) 已完成，`verify` job 成功。

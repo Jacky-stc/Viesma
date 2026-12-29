@@ -196,7 +196,7 @@ export function Account() {
     try {
       await mutate<void>('play/end', { sessionEpoch: selected.selection.sessionEpoch })
       setSelected(undefined)
-      if (joinFailed) setError('無法進入 Village，請重新選擇角色。')
+      if (joinFailed) setError('無法進入 Forest Entrance，請重新選擇角色。')
     } catch (failure) {
       showFailure(failure)
     } finally {
@@ -256,6 +256,7 @@ export function Account() {
   if (account && selected) {
     return (
       <Playground
+        key={selected.selection.sessionEpoch}
         selected={selected}
         accountActions={
           <>

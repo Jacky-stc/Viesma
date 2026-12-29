@@ -973,8 +973,7 @@ export function createWorldCoordinator(
     join(room: MapRuntime, peer: RoomPeer, selected?: { readonly play: WorldPlayLease; readonly aggregate: CharacterEconomy }): boolean {
       if (!canAdmit() || !registered(room) || connections.has(peer.connection) || candidates.has(peer.connection)) return false
       if (durable && (!selected || selected.play.characterId !== selected.aggregate.characterId)) return false
-      if (selected && (room.map.id !== 'village' || !selected.play.authorized() || characters.read(selected.aggregate.characterId)))
-        return false
+      if (selected && (!selected.play.authorized() || characters.read(selected.aggregate.characterId))) return false
       const binding = room.join(
         peer.connection,
         clock.nowMilliseconds(),

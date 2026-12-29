@@ -7,7 +7,7 @@ import { createAtlasScope } from './assets/atlas-scope'
 import { indexSprites, visualIds } from './assets/catalog'
 import { createAppearanceCatalog, defaultAppearance, resolveAppearanceLayers, resolveWeaponLayers } from './assets/character-appearance'
 import { createBeginnerView, createMapSpriteView, createSharedMonsterView, type MonsterVisualFrame } from './assets/sprite-views'
-import { followCamera, viewportScale, type ViewportSize } from './camera'
+import { followCamera, viewportScale, worldViewport, type ViewportSize } from './camera'
 import { characterPreviewModes, defaultGameplayCharacter, diagnosticSpriteId, type CharacterPreviewRef } from './character-preview'
 import { createDamageNumber, drawDamageNumber } from './damage-number-view'
 import { experimentalMapParallax, forestForegroundBands, organicForestParallax } from './forest-parallax'
@@ -128,7 +128,7 @@ export async function createWorldRenderer(
     const gameplayForestMode =
       experiment === null ? defaultForestMode : experiment === '1' ? 'organic' : experiment === 'rectangular' ? 'rectangular' : 'graybox'
     const parallax = (() => {
-      if (!import.meta.env.DEV || (!previewParallax && gameplayForestMode === 'graybox')) {
+      if (!previewParallax && gameplayForestMode === 'graybox') {
         return undefined
       }
       const { gl } = app.renderer
@@ -248,10 +248,16 @@ export async function createWorldRenderer(
     app.canvas.setAttribute('role', 'img')
     app.canvas.setAttribute('aria-label', 'Beginner 平台場景')
     host.appendChild(app.canvas)
-    observer = new ResizeObserver(([entry]) => {
-      if (entry) size = { width: Math.round(entry.contentRect.width), height: Math.round(entry.contentRect.height) }
+    const readout = host.parentElement?.querySelector<HTMLElement>('.gameplay-readout')
+    let hudHeight = readout?.offsetHeight ?? 0
+    observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === host) size = { width: Math.round(entry.contentRect.width), height: Math.round(entry.contentRect.height) }
+        else hudHeight = readout?.offsetHeight ?? 0
+      }
     })
     observer.observe(host)
+    if (readout) observer.observe(readout)
     signal.addEventListener('abort', dispose, { once: true })
 
     let renderedSize: ViewportSize = initialSize
@@ -329,7 +335,7 @@ export async function createWorldRenderer(
         }
         const { map } = frame
         const mapChanged = map !== activeMap
-        const forestMode = import.meta.env.DEV && map.id === 'm1' && parallax ? (preview?.mode ?? gameplayForestMode) : 'graybox'
+        const forestMode = map.id === 'm1' && parallax ? (preview?.mode ?? gameplayForestMode) : 'graybox'
         const modeChanged = forestMode !== activeForestMode
         if (mapChanged) {
           if (activeMap) clearRoomSprites()
@@ -347,7 +353,7 @@ export async function createWorldRenderer(
           }
           activeMap = map
         }
-        if (import.meta.env.DEV && (mapChanged || modeChanged)) {
+        if (mapChanged || modeChanged) {
           mapTerrain?.destroy()
           mapTerrain = undefined
           activeForestMode = forestMode
@@ -366,10 +372,11 @@ export async function createWorldRenderer(
         }
 
         const target = { x: frame.position.x + body.width / 2, y: frame.position.y + body.height / 2 }
+        const viewport = worldViewport(size, hudHeight)
         const camera =
           preview && parallax
-            ? { origin: preview.origin, scale: viewportScale(size) * preview.zoom }
-            : followCamera(target, map.bounds, size)
+            ? { origin: preview.origin, scale: viewportScale(viewport) * preview.zoom }
+            : followCamera(target, map.bounds, viewport)
         let backdrop = false
         const terrainArt = mapTerrain?.prepare() === true
         if (mapTerrain) mapTerrain.root.visible = terrainArt
@@ -379,7 +386,7 @@ export async function createWorldRenderer(
               ? undefined
               : (preview?.layers ?? (forestMode === 'organic' ? organicForestParallax : experimentalMapParallax.get(map.id)))
           parallax.setLayers(layers, foregroundBands)
-          backdrop = parallax.render(map.bounds, camera, size)
+          backdrop = parallax.render(map.bounds, camera, viewport)
           if (!preview) {
             const { displayObjects, loaded } = parallax.stats()
             if (host.dataset.parallaxLayers !== String(displayObjects)) host.dataset.parallaxLayers = String(displayObjects)

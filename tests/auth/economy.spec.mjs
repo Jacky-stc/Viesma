@@ -219,7 +219,7 @@ test(scenario, async ({ page, baseURL }, info) => {
       const selection = await response
       expect(selection.ok()).toBe(true)
       epoch = (await selection.json()).sessionEpoch
-      await expect(map).toHaveText('Village')
+      await expect(map).toHaveText('Forest Entrance')
     }
     async function exit() {
       await page.getByRole('button', { name: '返回選角' }).click()
@@ -231,7 +231,6 @@ test(scenario, async ({ page, baseURL }, info) => {
     const aggregate = async () =>
       (await sql('select level, exp_within_level, unspent_ap, str, currency, version from characters where id = $1', [characterId])).rows[0]
     await enter()
-    await portal(1080, 'Forest Entrance')
     await expect
       .poll(
         async () => {
@@ -295,7 +294,6 @@ test(scenario, async ({ page, baseURL }, info) => {
       expect(epoch).not.toBe(old)
       expect((await lease()).boot_id).not.toBe(original.boot_id)
       await verify()
-      await portal(1080, 'Forest Entrance')
       await expect
         .poll(
           async () =>

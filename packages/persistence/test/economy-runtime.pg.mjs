@@ -796,8 +796,8 @@ test('M8.1 holds twenty PG seats through combat, grace and overlapping economy c
   }
 })
 
-test('M8.1 admits twenty authenticated Village sockets and routes the next to another room', async () => {
-  const { verifyVillageSeats } = await import('../../../apps/server/test/pg-admission.mjs')
+test('M8.1 admits twenty authenticated Forest Entrance sockets and routes the next to another room', async () => {
+  const { verifyForestSeats } = await import('../../../apps/server/test/pg-admission.mjs')
   const { hashSessionToken, randomToken } = await import('../../../apps/server/src/auth/security.ts')
   const data = sharedCombatData()
   const { db, world, advance } = await harness({ runtimeData: data })
@@ -816,7 +816,7 @@ test('M8.1 admits twenty authenticated Village sockets and routes the next to an
     expect(joinTicket).toBeTruthy()
     accounts.push({ token, joinTicket, id })
   }
-  await verifyVillageSeats(
+  await verifyForestSeats(
     world,
     { protocolVersion: PROTOCOL_VERSION, balanceVersion: data.balanceVersion, mapContentHash: 'runtime-economy' },
     play,

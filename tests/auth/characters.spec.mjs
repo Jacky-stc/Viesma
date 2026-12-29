@@ -29,7 +29,7 @@ async function select(tab, name, activate, playLeases) {
   return response.status()
 }
 
-test('creates a Beginner and enters Village with the chosen character', async ({ page, baseURL, playLeases }, info) => {
+test('creates a Beginner and enters Forest Entrance with the chosen character', async ({ page, baseURL, playLeases }, info) => {
   const mobile = info.project.name !== 'desktop'
   const username = mobile ? 'touch_character' : 'desktop_character'
   const name = mobile ? '旅人二號' : '旅人一號'
@@ -59,10 +59,15 @@ test('creates a Beginner and enters Village with the chosen character', async ({
   const sent = await joinRequest
   expect(new URL(sent.url()).search).toBe('')
   expect((await webSocket).url().includes(sent.postDataJSON().joinTicket)).toBe(false)
-  await expect(page.getByLabel('目前地圖')).toHaveText('Village')
+  await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+  await expect(page.locator('.gameplay-divider')).toHaveCSS('background-image', /hud-identity-divider/)
+  const forest = page.locator('[data-parallax-textures]')
+  await expect(forest).toHaveAttribute('data-parallax-textures', '4')
+  await expect(forest).toHaveAttribute('data-terrain-cells', /^[1-9]\d*$/)
   await expect(page.getByText('HP 50 / 50', { exact: true })).toBeVisible()
   await expect(page.getByLabel('目前 MP')).toHaveText('MP 30 / 30')
-  await expect(page.getByLabel('同房角色數')).toHaveText('同房 1 人')
+  await expect(page.getByLabel('同房角色數')).toHaveCount(0)
+  await expect(page.getByLabel('Beginner 狀態').getByText('Lv. 1', { exact: true })).toBeVisible()
   await activate(page.getByRole('button', { name: '返回選角' }))
   await expect(page.getByRole('heading', { name: '角色選擇' })).toBeVisible()
 })
@@ -87,13 +92,13 @@ test('rejects a competing tab while the original lease is live and allows select
   try {
     await other.goto('/account')
     await expect(choose(other, name)).toBeEnabled()
-    const socket = await test.step('join Village in the original tab', async () => {
+    const socket = await test.step('join Forest Entrance in the original tab', async () => {
       await page.bringToFront()
       const webSocket = page.waitForEvent('websocket', (socket) => socket.url().includes('/multiplayer/'))
       expect(await select(page, name, click, playLeases)).toBe(200)
       const connection = await webSocket
-      await expect(page.getByLabel('目前地圖')).toHaveText('Village')
-      await expect(page.getByLabel('同房角色數')).toHaveText('同房 1 人')
+      await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+      await expect(page.getByLabel('Beginner 狀態').getByText('Lv. 1', { exact: true })).toBeVisible()
       return connection
     })
 
@@ -103,8 +108,8 @@ test('rejects a competing tab while the original lease is live and allows select
       await expect(other.getByRole('alert')).toContainText('SESSION_IN_USE')
       await page.bringToFront()
       expect(socket.isClosed()).toBe(false)
-      await expect(page.getByLabel('目前地圖')).toHaveText('Village')
-      await expect(page.getByLabel('同房角色數')).toHaveText('同房 1 人')
+      await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+      await expect(page.getByLabel('Beginner 狀態').getByText('Lv. 1', { exact: true })).toBeVisible()
     })
 
     await test.step('return to selection and acquire a new epoch from the second tab', async () => {
@@ -121,11 +126,14 @@ test('rejects a competing tab while the original lease is live and allows select
   }
 })
 
-test('configured account gameplay rejects the guest multiplayer path', async ({ page }) => {
+test('configured multiplayer opens account sign-in without requesting a guest seat', async ({ page }) => {
+  const guestRequests = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/matchmake/joinOrCreate/map')) guestRequests.push(request.url())
+  })
   await page.goto('/')
-  const matchmake = page.waitForRequest((request) => request.url().endsWith('/matchmake/joinOrCreate/map'))
   await page.getByLabel('場景模式').selectOption('multiplayer')
-  expect((await matchmake).postDataJSON()).not.toHaveProperty('joinTicket')
-  await expect(page.getByRole('alert')).toContainText('多人場景已中斷或無法啟動')
-  await expect(page.getByLabel('同房角色數')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/account$/)
+  await expect(page.getByRole('heading', { name: '登入', exact: true })).toBeVisible()
+  expect(guestRequests).toEqual([])
 })

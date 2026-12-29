@@ -232,6 +232,7 @@ export interface AssetAtlas extends TextureImageAsset {
 export interface AssetCatalog {
   readonly schemaVersion: 1
   readonly atlases: readonly AssetAtlas[]
+  readonly hudImages?: Readonly<Record<string, TextureImageAsset>>
   readonly beginnerAttack?: readonly BeginnerAttackPose[]
   readonly beginnerV2?: BeginnerV2Pose
   readonly staffCast?: StaffCastClip

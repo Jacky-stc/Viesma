@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { followCamera } from '../src/rendering/camera'
+import { followCamera, worldViewport } from '../src/rendering/camera'
 
 const bounds = { origin: { x: -300, y: -200 }, width: 2000, height: 1000 }
 const viewport = { width: 1280, height: 720 }
 
 describe('playground camera', () => {
+  it('keeps the canopy and floor at the same relative heights above the HUD', () => {
+    const map = { origin: { x: 0, y: 0 }, width: 3200, height: 720 }
+    const visible = worldViewport({ width: 1496, height: 710 }, 126)
+    expect(visible.height).toBe(584)
+    const camera = followCamera({ x: 320, y: 570 }, map, visible)
+    expect(camera.origin.y).toBeCloseTo(0)
+    expect((590 - camera.origin.y) * camera.scale / visible.height).toBeCloseTo(590 / 720)
+    expect(worldViewport(viewport, 0)).toEqual(viewport)
+  })
+
   it('centers a moving visual target with sub-unit precision', () => {
     expect(followCamera({ x: 500.5, y: 225.25 }, bounds, viewport)).toEqual({
       origin: { x: -139.5, y: -134.75 },

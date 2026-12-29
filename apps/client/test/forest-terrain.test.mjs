@@ -144,7 +144,7 @@ test('organic caps and complete repeats align to all seven collision surfaces wi
     }
   }
   expect(cells).toHaveLength(next)
-  expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === atlas.id)).toBe(false)
+  expect(loadProjectAssets().catalog.atlases.some(({ id }) => id === atlas.id)).toBe(true)
   expect(forestOrganicTerrainCells({ ...map, id: 'm2' })).toEqual([])
 })
 

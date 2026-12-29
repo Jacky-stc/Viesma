@@ -1213,13 +1213,31 @@ export function buildAssetCatalog(input: unknown, root: string, development = fa
   for (const { atlas, bytes } of entries) {
     if (bytes) files.set(atlas.output, bytes)
   }
-  files.set(
-    attributionPath,
-    Buffer.from(
-      entries.map(({ atlas, credit }) => `[${atlas.id}] ${atlas.sprites.map(({ id }) => id).join(', ')}\n${credit}`).join('\n\n') + '\n'
-    )
-  )
-  return { catalog, files }
+  const credits = entries.map(({ atlas, credit }) => `[${atlas.id}] ${atlas.sprites.map(({ id }) => id).join(', ')}\n${credit}`)
+  const hudImages: Record<string, TextureImageAsset> = {}
+  const hudDefinitions = manifest.hudImages === undefined ? [] : list(manifest.hudImages, 'hudImages')
+  for (const [index, raw] of hudDefinitions.entries()) {
+    const path = `hudImages[${index}]`
+    const image = record(raw, path)
+    const id = assetId(image.id, `${path}.id`)
+    unique(ids, id, path)
+    const source = localPath(image.source, `${path}.source`)
+    if (!source.startsWith('images/') || !source.endsWith('.png')) fail('INVALID_PATH', path, 'Expected images/*.png')
+    unique(sources, source, path)
+    const width = integer(image.width, `${path}.width`, 1, maxDimension)
+    const height = integer(image.height, `${path}.height`, 1, maxDimension)
+    const bytes = requiredFile(root, source)
+    validatePng(bytes, width, height, source)
+    const sha256 = digest(bytes)
+    if (sha256 !== image.sha256) fail('DIGEST_MISMATCH', source, 'Bytes do not match the reviewed manifest')
+    const credit = readRights(image.rights, root, `${path}.rights`)
+    const output = `game-assets/${id}.${sha256.slice(0, 16)}.png`
+    files.set(output, bytes)
+    hudImages[id] = { id, width, height, output }
+    credits.push(`[${id}]\n${credit}`)
+  }
+  files.set(attributionPath, Buffer.from(credits.join('\n\n') + '\n'))
+  return { catalog: { ...catalog, ...(hudDefinitions.length && { hudImages }) }, files }
 }
 
 function digest(data: Buffer) {

@@ -130,7 +130,7 @@ export function createMapRoomClass(
       if (!world.canAdmit()) throw new ServerError(ErrorCode.AUTH_FAILED, 'WORLD_TICK_BACKLOG')
       if (mode === 'guest') return true
       const admission = parseMapAdmission(options)
-      if (mode === 'disabled' || !admission || admission.kind === 'fresh' || (admission.kind === 'selected' && mapId !== 'village')) {
+      if (mode === 'disabled' || !admission || admission.kind === 'fresh' || (admission.kind === 'selected' && mapId !== 'm1')) {
         throw new ServerError(ErrorCode.AUTH_FAILED, 'MAP_ADMISSION_INVALID')
       }
       const extraFields = admission.kind === 'transfer' ? 2 : 1

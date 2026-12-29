@@ -1,12 +1,12 @@
 import { Server } from '@colyseus/core'
 import { WebSocketTransport } from '@colyseus/ws-transport'
 import { MapRoomSchema, readPublicPlayers } from '@viesma/network-colyseus'
-import { inputFrameMessage, mapRoomJoinedMessage, ownerInventoryMessage, villageMapRoomName } from '@viesma/protocol'
+import { inputFrameMessage, mapRoomJoinedMessage, ownerInventoryMessage, mapRoomName } from '@viesma/protocol'
 import { expect, vi } from 'vitest'
 import { createMapRoomClass } from '../src/adapters/map-room.ts'
 import { createAuthSecurity } from '../src/auth/security.ts'
 
-export async function verifyVillageSeats(world, version, play, accounts, advance) {
+export async function verifyForestSeats(world, version, play, accounts, advance) {
   // Use the SDK's Node transport to send the same cookie and Origin as the browser.
   vi.stubGlobal('WebSocket', undefined)
   const transport = new WebSocketTransport({ maxPayload: 4096 })
@@ -16,13 +16,13 @@ export async function verifyVillageSeats(world, version, play, accounts, advance
     const { Client } = await import('@colyseus/sdk')
     const origin = 'http://127.0.0.1'
     const { sessionHash } = createAuthSecurity({ origin, secureCookies: false })
-    server.define(villageMapRoomName, createMapRoomClass(world, version, 15, 'village', { play, origin, sessionHash }))
+    server.define(mapRoomName, createMapRoomClass(world, version, 15, 'm1', { play, origin, sessionHash }))
     await server.listen(0, '127.0.0.1')
     for (const { token, joinTicket, id } of accounts) {
       const client = new Client(origin + ':' + transport.server.address().port, {
         headers: { Origin: origin, Cookie: 'viesma-session=' + token },
       })
-      const room = await client.joinOrCreate(villageMapRoomName, { ...version, joinTicket }, MapRoomSchema)
+      const room = await client.joinOrCreate(mapRoomName, { ...version, joinTicket }, MapRoomSchema)
       room.reconnection.enabled = false
       const peer = { room, id }
       peers.push(peer)

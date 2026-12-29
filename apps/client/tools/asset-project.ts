@@ -24,7 +24,9 @@ const characterManifests = [
   staffManifest,
   v2Manifest,
 ]
-export const characterManifestPaths = characterManifests.map((file) => fileURLToPath(file))
+export const watchedManifestPaths = [manifestFile, parallaxManifest, terrainManifest, organicTerrainManifest, ...characterManifests].map(
+  (file) => fileURLToPath(file)
+)
 const parallaxRoot = fileURLToPath(new URL('../../../art/source/environments/', import.meta.url))
 
 const productionCharacterAtlasIds = new Set([
@@ -54,6 +56,7 @@ export function loadProjectAssets(development = false, experimental = developmen
           atlases: manifest.atlases.filter(({ id }) => productionCharacterAtlasIds.has(id)),
         }
       })
+  if (!experimental) experimentalAtlases.push(readJson(readFileSync(organicTerrainManifest), organicTerrainManifest.pathname))
   const assets = buildAssetCatalog(readJson(readFileSync(manifestFile), 'manifest.json'), assetRoot, development, ...experimentalAtlases)
   const registeredAtlasIds = new Set(assets.catalog.atlases.map(({ id }) => id))
 
@@ -66,13 +69,11 @@ export function loadProjectAssets(development = false, experimental = developmen
     .filter((file) => /^(?:village|m[1-6])\.json$/.test(file))
     .sort()
   validateTiledAssetReferences(mapsRoot, mapFiles, assets)
-  return experimental
-    ? addExperimentalParallax(
-        assets,
-        readJson(readFileSync(parallaxManifest), 'experimental-parallax.json'),
-        parallaxRoot,
-        assetRoot,
-        development
-      )
-    : assets
+  return addExperimentalParallax(
+    assets,
+    readJson(readFileSync(parallaxManifest), 'experimental-parallax.json'),
+    parallaxRoot,
+    assetRoot,
+    development
+  )
 }

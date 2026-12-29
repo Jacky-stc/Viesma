@@ -16,6 +16,10 @@ function followAxis(target: number, worldStart: number, worldLength: number, vis
   return Math.max(worldStart, Math.min(target - visibleLength / 2, worldStart + worldLength - visibleLength))
 }
 
+export function worldViewport(canvas: ViewportSize, hudHeight: number): ViewportSize {
+  return { width: canvas.width, height: Math.max(1, canvas.height - hudHeight) }
+}
+
 export function viewportScale(viewport: ViewportSize) {
   return Math.min(viewport.width / 1280, viewport.height / 720)
 }

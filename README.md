@@ -45,7 +45,9 @@ pnpm run test:postgres
 
 在根目錄的 `.env` 設定 `POSTGRES_PASSWORD`、`VIESMA_AUTH_ORIGIN=http://127.0.0.1:5173` 與 `VIESMA_AUTH_LOOPBACK_HTTP=1`。使用 `pnpm run dev` 會啟動或沿用 Compose 的 PostgreSQL，等資料庫通過健康檢查並套用待執行的 migrations，才啟動遊戲服務。Windows 上若 Docker Desktop 尚未啟動，指令會嘗試開啟預設位置的安裝並等待 Linux 容器引擎。帳號驗證未啟用時可直接啟動匿名測試場。
 
-啟用帳號驗證後，可在 /account 建立 Beginner、選角進入 Village，並用「返回選角」釋放遊玩租約。已確認的進度、貨幣、背包、裝備與個人掉落保存在 PostgreSQL。下一次選角會在 Village 由已儲存的角色狀態開始。 [角色 API 與租約](docs/evidence/M7.3.md) · [遊玩經濟驗收](docs/evidence/M7.4.md)
+明確設定 `POSTGRES_HOST` 時，由開發者管理該資料庫的啟動與遷移。結束 `pnpm run dev` 後，Compose 的 PostgreSQL 容器會繼續運行，下次啟動可直接沿用。若 Vite 改用其他連接埠，請將 `VIESMA_AUTH_ORIGIN` 調整成瀏覽器使用的 origin 並重啟服務。生產環境的 origin 必須使用 HTTPS。
+
+`pnpm run dev` 的首頁 `/` 提供開發測試場。透過同一連接埠的其他本機名稱開啟首頁或 `/account` 時，Vite 會先導向 `VIESMA_AUTH_ORIGIN`，讓帳號請求使用正確來源。在 `/account` 登入並選角進入 Forest Entrance 後，即可看到 GP.2 正式 HUD。使用「返回選角」可釋放遊玩租約。已確認的進度、貨幣、背包、裝備與個人掉落保存在 PostgreSQL。下一次選角會在 Forest Entrance 由已儲存的角色狀態開始。 [GP.2 正式 HUD](docs/evidence/GP.2.md) · [角色 API 與租約](docs/evidence/M7.3.md) · [遊玩經濟驗收](docs/evidence/M7.4.md)
 
 帳號 UI 的重現指令為 `pnpm run build`、`pnpm exec playwright install chromium`、`pnpm run test:auth:browser`。瀏覽器測試啟動隔離的 PostgreSQL 及臨時 HTTP 埠，使用桌面與橫向手機 Chromium 設定檔。 [帳號驗證契約](docs/evidence/M7.2.md)
 
@@ -118,7 +120,7 @@ pnpm run test:visual --reporter=line
 
 ### M1 多人測試
 
-使用 `pnpm dev` 啟動 client 與本機 server。以兩個分頁開啟 Vite 網址，將場景模式切到「多人測試」。點選場景取得焦點後，以 ←／→ 或 A／D 移動、Space 跳躍。兩端的「同房角色數」會更新。切換模式或卸載場景就會離開房間。
+使用 `pnpm dev` 啟動 client 與本機 server。啟用帳號驗證時，首頁選取「多人測試」會開啟帳號頁，登入並選角後即可入房。在匿名開發模式下，以兩個分頁開啟 Vite 網址，將場景模式切到「多人測試」。點選場景取得焦點後，以 ←／→ 或 A／D 移動、Space 跳躍。兩端的「同房角色數」會更新。切換模式或卸載場景就會離開房間。
 
 Vite dev 與 preview 以 `/multiplayer` 代理本機的 matchmaking 與 WebSocket。自訂連接埠時，讓兩個程序使用相同的 `VIESMA_SERVER_PORT`。`pnpm dev` 在未配置帳號驗證時預設提供開發用匿名角色，可用 `VIESMA_DEV_GUEST=0` 關閉。若直接啟動非 production 的建置版 server，使用 `VIESMA_DEV_GUEST=1` 明確啟用匿名角色。配置帳號驗證後一律使用帳號入房。入房會比對 protocol／balance／地圖內容版本。本人的移動由瀏覽器以 30 Hz 即時預測，再依伺服器確認重播。瀏覽器以 10 Hz 公開 patch 和 100 ms 的緩衝畫出同伴的移動與房內共用的巡邏 Slime。 [房間與同步契約](docs/ARCHITECTURE.md#5-input-protocol-與同步)
 

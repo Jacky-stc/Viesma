@@ -229,7 +229,7 @@ describe('registered assets', () => {
     const sprites = indexSprites(catalog)
 
     expect(catalog.schemaVersion).toBe(1)
-    expect(catalog.atlases).toHaveLength(12)
+    expect(catalog.atlases).toHaveLength(13)
 
     const requiredIds = [
       visualIds.beginnerBaseBody,

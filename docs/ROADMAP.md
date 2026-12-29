@@ -5,8 +5,8 @@
 | 工作線 | 分母 | `DONE` | 完成率 |
 | --- | --- | --- | --- |
 | 核心實作與驗收 | M0–M5（30）、M6.5（1）、M7（6）、M8（5），共 42 | 38 | 90.48% |
-| Gameplay Polish | GP.1–GP.9，共 9 | 0 | 0% |
-| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 38 | 74.51% |
+| Gameplay Polish | GP.1–GP.9，共 9 | 1 | 11.11% |
+| 整體發布任務 | 核心 42 ＋ Gameplay Polish 9，共 51 | 39 | 76.47% |
 | 延後的選配組隊擴充 | M6.1–M6.4 與 M6.6，共 5 | 0 | 0% |
 
 M7 帳號與持久化整合及 M8.1 多人與安全基線驗收完成，核心累計 38／42。 [M7.6 驗收](evidence/M7.6.md) · [M8.1 驗收](evidence/M8.1.md) Visual Foundation 依原狀態獨立追蹤，`TD.Runtime.01` 於 M8.5 回查。文件整理與五項風險檢查維持在分母之外。 [M6.5 驗收](evidence/M6.5.md)
@@ -644,8 +644,8 @@ GP 為核心發布的必備交付。從 M8.1 基線接續，將可重用的 V1�
 
 | ID／初始狀態 | 目標與範圍 | Dependencies | Deliverables | Acceptance criteria | Required tests |
 | --- | --- | --- | --- | --- | --- |
-| GP.1 Minimap · `LOCAL_VERIFIED` · [證據](evidence/GP.1.md) | 提供當前地圖定位。沿用既有 map data 顯示圖名、靜態平台、本人位置、portal／NPC | M8.1 | 當前地圖小地圖 | 七圖皆正確定位，換圖後更新，沿用既有畫面資源；範圍限當前地圖 | 七圖座標、portal／NPC 對照、換圖／resize、桌面及橫向觸控遮擋檢查、資源釋放 |
-| GP.2 Production HUD · `NOT_STARTED` | 讓玩家掌握 HP／MP／EXP、等級、貨幣、既有攻擊與藥水快捷操作 | M8.1 | 正式響應式 HUD、獨立開發診斷入口 | 僅依授權的狀態更新。桌面、橫向手機可讀且可操作，常態遊戲畫面不含診斷資訊 | 權威扣量、EXP／等級／餘額、快捷操作、重連、667 × 375／safe-area／focus |
+| GP.1 Minimap · `DONE` · [證據](evidence/GP.1.md) | 提供當前地圖定位。沿用既有 map data 顯示圖名、靜態平台、本人位置、portal／NPC | M8.1 | 當前地圖小地圖 | 七圖皆正確定位，換圖後更新，沿用既有畫面資源；範圍限當前地圖 | 七圖座標、portal／NPC 對照、換圖／resize、桌面及橫向觸控遮擋檢查、資源釋放 |
+| GP.2 Production HUD · `LOCAL_VERIFIED` · [證據](evidence/GP.2.md) | 讓玩家掌握 HP／MP／EXP、等級、貨幣、既有攻擊與藥水快捷操作 | M8.1 | 正式響應式 HUD、獨立開發診斷入口 | 僅依授權的狀態更新。桌面、橫向手機可讀且可操作，常態遊戲畫面不含診斷資訊 | 權威扣量、EXP／等級／餘額、快捷操作、重連、667 × 375／safe-area／focus |
 | GP.3 World-space Status Bars · `NOT_STARTED` | 提升場內辨識。顯示玩家名稱與怪物 HP／等級，玩家 HP 依既有可公開欄位選配 | M8.1 | 世界空間標籤與顯示規則 | 可辨識當前世代，適度隱藏非重點標籤，只讀必要的可見狀態 | 怪物重生、世代錯位與晚到快照、20 人可讀性、換圖清理及 owner 隔離 |
 | GP.4 Combat Feedback · `NOT_STARTED` | 提高打擊可讀性。像素傷害數字、暴擊樣式、浮字移動、受擊閃光與節制的衝擊效果。可選 reduced motion／camera shake 設定 | M8.1 | 正式命中呈現、數字素材及權利紀錄 | 每筆確認命中依既有事件 ID 與去重只呈現一次，重疊時仍易辨識，維持權威時間軸 | 近戰／Fire Burst、空揮、暴擊、多目標、延遲／重送、世代更替與換圖；如有動態設定，測開關效果 |
 | GP.5 Audio and Sound Effects · `NOT_STARTED` | 提供揮砍／命中、Staff Cast／Fire Burst、怪物受傷／死亡、跳躍／拾取／藥水／升級與 UI 音效。依音軌提供 master／SFX／music 音量 | GP.4 | 正式音效、音量控制、原創或合法授權素材的證據 | 互動後啟用瀏覽器音訊，桌面與橫向手機相容。沿用呈現事件身分，限制同時音源，切場與卸載可釋放資源 | 音訊解鎖／靜音／音量、前後景、手機播放、事件重送、多目標與音源上限、換圖／卸載 |

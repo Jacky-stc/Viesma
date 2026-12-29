@@ -1,4 +1,4 @@
-import type { CharacterSelection, CharacterSummary, LootResultCode } from '@viesma/protocol'
+import { authApiPath, type CharacterSelection, type CharacterSummary } from '@viesma/protocol'
 import type { GuideInteraction } from '@viesma/simulation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { touchControls } from '../input/browser-input'
@@ -7,7 +7,9 @@ import type { MultiplayerPresentation } from '../multiplayer/run-multiplayer'
 import { defaultCharacterPreview, type CharacterPreviewOptions } from '../rendering/character-preview'
 import { ApPanel } from './ap-panel'
 import { CharacterPreviewControls } from './character-preview-controls'
+import { GameplayHud, type GameplayHudHandle } from './gameplay-hud'
 import { InventoryPanel } from './inventory-panel'
+import { lootFeedback } from './loot-feedback'
 import { attachMinimap, Minimap } from './minimap'
 import { PotionShop } from './potion-shop'
 import { runPlayground, type PlaygroundMode, type PlaygroundPresentation } from './run-playground'
@@ -35,32 +37,6 @@ const actionLabels = {
   ap: '能力點數',
 } satisfies Record<AuxiliaryAction, string>
 
-function lootFeedback(kind: 'pickup' | 'consume', code: LootResultCode): string {
-  if (code === 'PENDING') return kind === 'pickup' ? '正在拾取…' : '正在使用藥水…'
-  if (code === 'CONFIRMED') return kind === 'pickup' ? '拾取成功' : '已使用藥水'
-  const messages = {
-    CONSUMED_NO_EFFECT: '藥水已消耗，未恢復數值',
-    CONSUMED_DEAD: '使用完成，角色已死亡',
-    INVALID_ITEM: '物品資料無效',
-    BAG_FULL: '背包空間不足',
-    SOURCE_CHANGED: '背包沒有對應的藥水，或來源已變更',
-    INSUFFICIENT_CURRENCY: '貨幣不足',
-    CURRENCY_LIMIT: '已達金幣上限',
-    STALE_BINDING: '連線已更新，請重新操作',
-    STALE_VERSION: '角色資料已更新，請重新操作',
-    UNAVAILABLE: '目前無法操作',
-    STALE_REQUEST: '請求已失效，請重新操作',
-    REQUEST_CONFLICT: '請求內容衝突',
-    BUSY: '伺服器忙碌，請重新操作',
-    LOOT_UNAVAILABLE: '附近沒有可拾取的掉落物',
-    LOOT_EXPIRED: '掉落物已過期',
-    TOO_FAR: '離掉落物太遠',
-    RESOURCE_FULL: '數值已滿',
-    COOLDOWN: '藥水冷卻中',
-  }
-  return messages[code]
-}
-
 export function Playground({
   selected,
   accountActions,
@@ -70,6 +46,10 @@ export function Playground({
   readonly accountActions?: ReactNode
   readonly onInitialJoinFailed?: () => void
 }) {
+  const hudRef = useRef<GameplayHudHandle>(null)
+  const latestOnline = useRef<MultiplayerPresentation>(undefined)
+  const [diagnostics] = useState(() => new URLSearchParams(window.location.search).get('multiplayerDiagnostics') === '1')
+  const production = !!selected && !diagnostics
   const hostRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLElement>(null)
   const minimapRef = useRef<HTMLDetailsElement>(null)
@@ -96,7 +76,7 @@ export function Playground({
   const progression = online && !failed ? multiplayer?.progression : undefined
   const inventory = online && !failed ? multiplayer?.inventory : undefined
   const [shopOpen, setShopOpen] = useState(false)
-  const onlineGuide = online ? multiplayer?.guide : undefined
+  const onlineGuide = online && !failed ? multiplayer?.guide : undefined
   const onlineGuideClose = useRef<HTMLButtonElement>(null)
   const guide = presentation?.guide
   const guideInteraction = presentation?.guideInteraction
@@ -121,6 +101,11 @@ export function Playground({
     const failedStartup = () => {
       if (!controller.signal.aborted) {
         controller.abort()
+        helpRef.current?.close()
+        apRef.current?.close()
+        inventoryRef.current?.close()
+        latestOnline.current = undefined
+        setMultiplayer(undefined)
         setFailed(true)
       }
     }
@@ -140,12 +125,47 @@ export function Playground({
     // StrictMode 重跑 effect 時，先等前一次 init 結束並清理同一個容器。
     startup.current = startup.current
       .then(async () => {
+        if (controller.signal.aborted) return
         if (mode === 'multiplayer') {
+          if (!selected) {
+            const session = await fetch(`${authApiPath}/session`, { cache: 'no-store', signal: controller.signal })
+            if (controller.signal.aborted) return
+            if (session.ok && session.headers.get('Content-Type')?.startsWith('application/json')) {
+              window.location.assign('/account')
+              return
+            }
+          }
           const { runMultiplayer } = await import('../multiplayer/run-multiplayer')
           return runMultiplayer(
             host,
             surface,
-            setMultiplayer,
+            (next) => {
+              if (controller.signal.aborted) return
+              const previous = latestOnline.current
+              latestOnline.current = next
+              if (!production) {
+                setMultiplayer(next)
+                return
+              }
+
+              hudRef.current?.update(next)
+              if (
+                !previous ||
+                next.mapName !== previous.mapName ||
+                next.nearPortal !== previous.nearPortal ||
+                next.guide !== previous.guide ||
+                next.canInteractWithGuide !== previous.canInteractWithGuide ||
+                (next.state === 'death') !== (previous.state === 'death') ||
+                Boolean(next.inventory) !== Boolean(previous.inventory) ||
+                Boolean(next.progression) !== Boolean(previous.progression) ||
+                ((inventoryRef.current?.open || next.guide) &&
+                  (next.inventory !== previous.inventory ||
+                    next.equipmentStatus !== previous.equipmentStatus ||
+                    next.purchaseStatus !== previous.purchaseStatus)) ||
+                (apRef.current?.open && (next.progression !== previous.progression || next.apStatus !== previous.apStatus))
+              )
+                setMultiplayer(next)
+            },
             setMultiplayerStatus,
             failedStartup,
             toggleApPanel,
@@ -174,7 +194,7 @@ export function Playground({
         failedStartup()
       })
     return () => controller.abort()
-  }, [active, mode, selected, showCharacterPreview])
+  }, [active, mode, production, selected, showCharacterPreview])
 
   useEffect(() => {
     if (onlineGuide) onlineGuideClose.current?.focus({ preventScroll: true })
@@ -219,22 +239,29 @@ export function Playground({
   function toggleApPanel() {
     const panel = apRef.current
     if (panel?.open) panel.close()
-    else panel?.showModal()
+    else if (panel) {
+      setMultiplayer(latestOnline.current)
+      panel.showModal()
+    }
   }
 
   function toggleInventory() {
     const panel = inventoryRef.current
     if (panel?.open) panel.close()
-    else panel?.showModal()
+    else if (panel) {
+      setMultiplayer(latestOnline.current)
+      panel.showModal()
+    }
   }
 
   return (
-    <main className="playground">
+    <main className={production ? 'playground playground-production' : 'playground'}>
       <header className="playground-header">
         <div>
-          <h1>Viesma</h1>
+          {!production && <h1>Viesma</h1>}
           <p aria-label="目前地圖">{(online ? multiplayer?.mapName : presentation?.mapName) ?? 'Beginner 平台測試場'}</p>
-          {online && <p>{selected ? selected.character.name : '開發用匿名身分 · 進度僅暫存於伺服器記憶體'}</p>}
+          {online && !production && <p>{selected ? selected.character.name : '開發用匿名身分 · 進度僅暫存於伺服器記憶體'}</p>}
+          {production && multiplayer?.nearPortal && !multiplayerStatus && <p>按 ↑／W 或點觸控 ↑ 進入傳送門</p>}
           {online && multiplayer?.canInteractWithGuide && !onlineGuide && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
           {interactive && presentation?.nearPortal && <p>按 ↑／W 或點觸控 ↑ 進入傳送門</p>}
           {interactive && presentation?.canInteractWithGuide && !guideInteraction && <p>按 E 或點觸控「互動」與 Guide 對話</p>}
@@ -248,7 +275,7 @@ export function Playground({
                 className="playground-account-link"
                 href="/account"
               >
-                帳號
+                帳號登入・正式 HUD
               </a>
               <select
                 aria-label="場景模式"
@@ -293,6 +320,15 @@ export function Playground({
           onPointerDown={controlsReady ? () => surfaceRef.current?.focus({ preventScroll: true }) : undefined}
         />
         <Minimap panelRef={minimapRef} />
+        {production && !failed && (
+          <GameplayHud
+            ref={hudRef}
+            name={selected.character.name}
+            unavailable={Boolean(multiplayerStatus) || !inventory || !progression}
+            onInventory={toggleInventory}
+            onAp={toggleApPanel}
+          />
+        )}
         {import.meta.env.DEV && showCharacterPreview && (
           <CharacterPreviewControls
             staffCastPlaying={staffCastPlaying}
@@ -379,7 +415,7 @@ export function Playground({
             </ul>
           </section>
         )}
-        {(interactive || online) && (
+        {!production && (interactive || online) && (
           <>
             <div
               className="playground-touch"
@@ -431,6 +467,7 @@ export function Playground({
             {controlsReady && <p className="playground-rotate">請將裝置轉為橫向以操作。</p>}
           </>
         )}
+        {production && controlsReady && <p className="playground-rotate">請將裝置轉為橫向以操作。</p>}
         {(!active || failed || !(online ? multiplayer : presentation) || (online && multiplayerStatus)) && (
           <p
             className="playground-status"
@@ -443,7 +480,7 @@ export function Playground({
                   : '多人場景已中斷或無法啟動，請確認本機伺服器與 WebGL 後重新載入。'
                 : '無法啟動場景，請確認瀏覽器支援 WebGL。'
               : online
-                ? multiplayerStatus || (selected ? '連線至 Village…' : '連線至 M1…')
+                ? multiplayerStatus || '連線至 Forest Entrance…'
                 : active
                   ? '載入場景中…'
                   : '場景已卸載'}
@@ -454,6 +491,7 @@ export function Playground({
         className="playground-help"
         aria-labelledby="playground-help-title"
         ref={helpRef}
+        onClose={() => surfaceRef.current?.focus({ preventScroll: true })}
       >
         <h2 id="playground-help-title">操作說明</h2>
         <p>點一下場景或用 Tab 移入焦點，再使用以下按鍵。</p>
@@ -554,132 +592,134 @@ export function Playground({
           )}
         </dialog>
       )}
-      <footer className="playground-footer">
-        <ul aria-label="碰撞圖例">
-          <li className="legend-solid">實體地形</li>
-          <li className="legend-one-way">單向平台</li>
-          <li className="legend-portal">傳送門</li>
-          <li className="legend-boundary">世界邊界</li>
-        </ul>
-        <div
-          className="playground-hud"
-          aria-label="Beginner 狀態"
-        >
-          {presentation && (
-            <>
-              <span>
-                {mode === 'scripted' ? '腳本播放' : '互動操作'} · {stateLabels[presentation.state]} · 朝
-                {presentation.facing === 'left' ? '左' : '右'}
-              </span>
-              <span>
-                HP {presentation.vitals.hp} / {presentation.vitals.maxHp}
-              </span>
-              <span>
-                MP {presentation.vitals.mp} / {presentation.vitals.maxMp}
-              </span>
-              {presentation.atSafeHubSpawn && <span>安全區生成點</span>}
-            </>
-          )}
-          {multiplayer && !failed && (
-            <>
-              <span>
-                {stateLabels[multiplayer.state]} · 朝{multiplayer.facing === 'left' ? '左' : '右'}
-              </span>
-              <span>
-                HP {multiplayer.hp} / {multiplayer.maxHp}
-              </span>
-              <span aria-label="目前 MP">
-                MP {multiplayer.mp} / {multiplayer.maxMp}
-              </span>
-              <span aria-label="同房角色數">同房 {multiplayer.players} 人</span>
-              {progression && (
-                <>
-                  <span>Lv. {progression.level}</span>
-                  <span>
-                    {progression.nextLevelExp === null
-                      ? `EXP ${progression.expWithinLevel} · 已達上限`
-                      : `EXP ${progression.expWithinLevel} / ${progression.nextLevelExp}`}
-                  </span>
-                  <span>可用 AP {progression.unspentAp}</span>
-                  <button
-                    className="ap-hud-button"
-                    type="button"
-                    onClick={toggleApPanel}
-                  >
-                    能力點數（K）
-                  </button>
-                </>
-              )}
-              {inventory && (
-                <>
-                  <span>金幣 {inventory.currency}</span>
-                  <button
-                    className="ap-hud-button"
-                    type="button"
-                    onClick={toggleInventory}
-                  >
-                    物品欄（I）
-                  </button>
-                </>
-              )}
-              <span
-                role="status"
-                aria-label="戰鬥獎勵"
-              >
-                {multiplayer.reward &&
-                  [
-                    multiplayer.reward.experience > 0 && `EXP +${multiplayer.reward.experience}`,
-                    multiplayer.reward.levelsGained > 0 && `升級 +${multiplayer.reward.levelsGained}`,
-                    multiplayer.reward.lootCount > 0 && `個人掉落 ${multiplayer.reward.lootCount} 筆`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-              </span>
-              <span
-                role="status"
-                aria-label="拾取結果"
-              >
-                {multiplayer.pickupStatus && lootFeedback('pickup', multiplayer.pickupStatus)}
-              </span>
-              <span
-                role="status"
-                aria-label="藥水使用結果"
-              >
-                {multiplayer.consumeStatus && lootFeedback('consume', multiplayer.consumeStatus)}
-              </span>
-              {multiplayer.state === 'death' && <span role="status">已倒下，等待返回 Village</span>}
-              {multiplayer.spawnProtected && <span role="status">重生保護</span>}
-            </>
-          )}
-          {actions.length > 0 && <span>輸入 · {actions.map((action) => actionLabels[action]).join('／')}</span>}
-        </div>
-        {import.meta.env.DEV && interactive && presentation && (
+      {!production && (
+        <footer className="playground-footer">
+          <ul aria-label="碰撞圖例">
+            <li className="legend-solid">實體地形</li>
+            <li className="legend-one-way">單向平台</li>
+            <li className="legend-portal">傳送門</li>
+            <li className="legend-boundary">世界邊界</li>
+          </ul>
           <div
-            className="playground-toolbar"
-            role="group"
-            aria-label="開發用傷害測試"
+            className="playground-hud"
+            aria-label="Beginner 狀態"
           >
-            <button
-              type="button"
-              disabled={presentation.state === 'death'}
-              onClick={() => {
-                pendingDebugDamage.current = 'damage'
-              }}
-            >
-              測試受傷
-            </button>
-            <button
-              type="button"
-              disabled={presentation.state === 'death'}
-              onClick={() => {
-                pendingDebugDamage.current = 'lethal'
-              }}
-            >
-              測試致死傷害
-            </button>
+            {presentation && (
+              <>
+                <span>
+                  {mode === 'scripted' ? '腳本播放' : '互動操作'} · {stateLabels[presentation.state]} · 朝
+                  {presentation.facing === 'left' ? '左' : '右'}
+                </span>
+                <span>
+                  HP {presentation.vitals.hp} / {presentation.vitals.maxHp}
+                </span>
+                <span>
+                  MP {presentation.vitals.mp} / {presentation.vitals.maxMp}
+                </span>
+                {presentation.atSafeHubSpawn && <span>安全區生成點</span>}
+              </>
+            )}
+            {multiplayer && !failed && (
+              <>
+                <span>
+                  {stateLabels[multiplayer.state]} · 朝{multiplayer.facing === 'left' ? '左' : '右'}
+                </span>
+                <span>
+                  HP {multiplayer.hp} / {multiplayer.maxHp}
+                </span>
+                <span aria-label="目前 MP">
+                  MP {multiplayer.mp} / {multiplayer.maxMp}
+                </span>
+                <span aria-label="同房角色數">同房 {multiplayer.players} 人</span>
+                {progression && (
+                  <>
+                    <span>Lv. {progression.level}</span>
+                    <span>
+                      {progression.nextLevelExp === null
+                        ? `EXP ${progression.expWithinLevel} · 已達上限`
+                        : `EXP ${progression.expWithinLevel} / ${progression.nextLevelExp}`}
+                    </span>
+                    <span>可用 AP {progression.unspentAp}</span>
+                    <button
+                      className="ap-hud-button"
+                      type="button"
+                      onClick={toggleApPanel}
+                    >
+                      能力點數（K）
+                    </button>
+                  </>
+                )}
+                {inventory && (
+                  <>
+                    <span>金幣 {inventory.currency}</span>
+                    <button
+                      className="ap-hud-button"
+                      type="button"
+                      onClick={toggleInventory}
+                    >
+                      物品欄（I）
+                    </button>
+                  </>
+                )}
+                <span
+                  role="status"
+                  aria-label="戰鬥獎勵"
+                >
+                  {multiplayer.reward &&
+                    [
+                      multiplayer.reward.experience > 0 && `EXP +${multiplayer.reward.experience}`,
+                      multiplayer.reward.levelsGained > 0 && `升級 +${multiplayer.reward.levelsGained}`,
+                      multiplayer.reward.lootCount > 0 && `個人掉落 ${multiplayer.reward.lootCount} 筆`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                </span>
+                <span
+                  role="status"
+                  aria-label="拾取結果"
+                >
+                  {multiplayer.pickupStatus && lootFeedback('pickup', multiplayer.pickupStatus)}
+                </span>
+                <span
+                  role="status"
+                  aria-label="藥水使用結果"
+                >
+                  {multiplayer.consumeStatus && lootFeedback('consume', multiplayer.consumeStatus)}
+                </span>
+                {multiplayer.state === 'death' && <span role="status">已倒下，等待返回 Village</span>}
+                {multiplayer.spawnProtected && <span role="status">重生保護</span>}
+              </>
+            )}
+            {actions.length > 0 && <span>輸入 · {actions.map((action) => actionLabels[action]).join('／')}</span>}
           </div>
-        )}
-      </footer>
+          {import.meta.env.DEV && interactive && presentation && (
+            <div
+              className="playground-toolbar"
+              role="group"
+              aria-label="開發用傷害測試"
+            >
+              <button
+                type="button"
+                disabled={presentation.state === 'death'}
+                onClick={() => {
+                  pendingDebugDamage.current = 'damage'
+                }}
+              >
+                測試受傷
+              </button>
+              <button
+                type="button"
+                disabled={presentation.state === 'death'}
+                onClick={() => {
+                  pendingDebugDamage.current = 'lethal'
+                }}
+              >
+                測試致死傷害
+              </button>
+            </div>
+          )}
+        </footer>
+      )}
     </main>
   )
 }

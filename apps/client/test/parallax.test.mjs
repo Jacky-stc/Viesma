@@ -162,11 +162,11 @@ describe('parallax scene lifetime', () => {
   })
 })
 
-test('only Forest Entrance has configured experimental layers and production does not emit those original PNGs', () => {
+test('only Forest Entrance has configured layers in both gameplay builds', () => {
   expect([...experimentalMapParallax.keys()]).toEqual(['m1'])
   const production = loadProjectAssets()
-  expect(production.catalog.experimentalParallax).toBeUndefined()
-  expect([...production.files.keys()].some((path) => path.includes('/forest-'))).toBe(false)
+  expect(production.catalog.experimentalParallax.map(({ id }) => id)).toEqual(forestParallax.map(({ assetId }) => assetId))
+  expect([...production.files.keys()].some((path) => path.includes('/forest-'))).toBe(true)
   const dev = loadProjectAssets(false, true)
   expect(dev.catalog.experimentalParallax.map(({ id }) => id)).toEqual(forestParallax.map(({ assetId }) => assetId))
 })

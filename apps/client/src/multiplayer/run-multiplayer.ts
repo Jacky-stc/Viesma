@@ -39,7 +39,6 @@ import {
   refreshGroundLootMessage,
   transferFailureMessage,
   transferOfferMessage,
-  villageMapRoomName,
   type AllocateApRequest,
   type ApResultCode,
   type EquipmentRequest,
@@ -79,6 +78,7 @@ export type MultiplayerPresentation = Pick<PublicPlayer, 'hp' | 'maxHp' | 'state
   readonly mp: number
   readonly maxMp: number
   readonly players: number
+  readonly nearPortal: boolean
   readonly mapName: string
   readonly progression: OwnerProgression | undefined
   readonly reward: OwnerProgression['reward']
@@ -244,7 +244,7 @@ export async function runMultiplayer(
     host,
     { width: initialPhysicsBalance.bodyWidthWorldUnits, height: initialPhysicsBalance.bodyHeightWorldUnits },
     signal,
-    { diagnostics, characterPreview, defaultForestMode: import.meta.env.DEV && !selected ? 'organic' : 'graybox' }
+    { diagnostics, characterPreview, defaultForestMode: 'organic' }
   )
   if (!renderer || signal.aborted) return
 
@@ -1019,6 +1019,7 @@ export async function runMultiplayer(
         }
       }
     }
+    const nearPortal = !!selected && !recovery && !travel && hp > 0 && Boolean(findOverlappingPortal(scene.map, scene.latest.self))
     const players = peers.size + 1
     const { apStatus, equipmentStatus, pickupStatus, consumeStatus, purchaseStatus } = scene
     const inGuideRange = !!data.guide && !travel && !recovery && hp > 0 && isGuideInRange(data.guide, scene.map.id, controller)
@@ -1027,6 +1028,7 @@ export async function runMultiplayer(
     const canInteractWithGuide = inGuideRange && canUseGroundedInteraction({ ...controller, vitals: { hp } })
     if (
       players !== previous?.players ||
+      nearPortal !== previous.nearPortal ||
       hp !== previous.hp ||
       maxHp !== previous.maxHp ||
       mp !== previous.mp ||
@@ -1053,6 +1055,7 @@ export async function runMultiplayer(
         state,
         facing,
         players,
+        nearPortal,
         mapName,
         spawnProtected,
         progression: scene.progression,
@@ -1087,9 +1090,9 @@ export async function runMultiplayer(
     { once: true }
   )
 
-  const mapId = selected ? 'village' : 'm1'
+  const mapId = 'm1'
   const room = await client.joinOrCreate<MapRoomState>(
-    selected ? villageMapRoomName : mapRoomName,
+    mapRoomName,
     selected ? { ...version, joinTicket: selected.joinTicket } : version,
     MapRoomSchema
   )

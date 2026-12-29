@@ -17,6 +17,7 @@
     "@viesma/physics": "workspace:*",
     "@viesma/protocol": "workspace:*",
     "@viesma/simulation": "workspace:*",
+    "lucide-react": "^1.96.0",
     "pixi.js": "8.23.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
