@@ -99,7 +99,7 @@ export function createParallaxRenderer(assets: readonly TextureImageAsset[], bas
     background,
     foreground,
     setLayers,
-    render(bounds: Aabb, camera: CameraView, viewport: ViewportSize) {
+    render(bounds: Aabb, camera: CameraView, viewport: ViewportSize, bleed = 0) {
       let hasBackground = false
       for (const { layer, view, band } of views) {
         const texture = requests.get(layer.assetId)?.image?.texture
@@ -114,12 +114,21 @@ export function createParallaxRenderer(assets: readonly TextureImageAsset[], bas
         if (layer.plane === 'background') hasBackground = true
         if (view.texture !== texture) view.texture = texture
         const { x, y, width, height, scale, phaseX, phaseY } = layout
+        // Extend cover and repeating planes beyond the maximum stage shake.
+
         view.position.set(x, y)
+        if (layer.placement === 'viewport-cover' && !layer.repeatX) {
+          const factor = 1 + (2 * bleed) / Math.min(width, height)
+          view.scale.set(scale * factor)
+          view.position.set(x - (width * (factor - 1)) / 2, y - (height * (factor - 1)) / 2)
+          continue
+        }
         if (view instanceof TilingSprite) {
-          if (view.width !== width) view.width = width
+          view.x -= bleed
+          if (view.width !== width + 2 * bleed) view.width = width + 2 * bleed
           if (view.height !== height) view.height = height
           view.tileScale.set(scale)
-          view.tilePosition.set(phaseX, phaseY)
+          view.tilePosition.set(phaseX + bleed, phaseY)
         } else {
           view.scale.set(scale)
         }

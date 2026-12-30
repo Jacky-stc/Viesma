@@ -184,6 +184,7 @@ export function createMapRuntime(
         id: ++damageId,
         kind: 'monster',
         targetId: monster.monsterId,
+        attackerId: event.characterId,
         generation: monster.generation,
         attackKind: event.attackKind,
         critical: event.critical,

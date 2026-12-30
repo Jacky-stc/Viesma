@@ -115,12 +115,15 @@ test('releases each Fire Burst hit once, including lethal and late hits after th
   view.receive(batch(16, [lethal, multi, late]))
   view.receive(batch(16, [lethal, multi, late]))
   expect(view.sample(210, 16)).toEqual([
-    { ...lethal, progress: 0.125 },
+    { ...lethal, progress: 100 / 950 },
     { ...multi, progress: 0.125 },
     { ...late, progress: 0 },
   ])
   expect(view.receivedCount()).toBe(3)
-  expect(view.sample(1000, 30)).toEqual([{ ...late, progress: 0.9875 }])
+  expect(view.sample(1000, 30)).toEqual([
+    { ...lethal, progress: 890 / 950 },
+    { ...late, progress: 0.9875 },
+  ])
   view.clear()
   expect(view.sample(1001, 30)).toEqual([])
 })

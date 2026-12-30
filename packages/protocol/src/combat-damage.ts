@@ -5,7 +5,7 @@ export const maxCombatDamageEvents = 128
 export const maxCombatDamageAgeTicks = 12
 
 type DamageTarget =
-  | { readonly kind: 'monster'; readonly generation: number; readonly attackKind: PlayerAttackKind }
+  | { readonly kind: 'monster'; readonly attackerId?: string; readonly generation: number; readonly attackKind: PlayerAttackKind }
   | { readonly kind: 'player'; readonly lifeStartedTick: number; readonly mapEpoch: number }
 
 export type CombatDamage = WorldPoint &
@@ -34,10 +34,8 @@ export function parseCombatDamageBatch(value: unknown): CombatDamageBatch | unde
   let previousTick = 0
   for (const event of events as unknown[]) {
     if (typeof event !== 'object' || event === null) return undefined
-    const { id, tick, targetId, amount, critical, x, y, kind, generation, attackKind, lifeStartedTick, mapEpoch } = event as Record<
-      string,
-      unknown
-    >
+    const { id, tick, targetId, amount, critical, x, y, kind, generation, attackKind, attackerId, lifeStartedTick, mapEpoch } =
+      event as Record<string, unknown>
     if (
       !isNonNegativeSafeInteger(id) ||
       id <= previousId ||
@@ -57,7 +55,8 @@ export function parseCombatDamageBatch(value: unknown): CombatDamageBatch | unde
       return undefined
     const fields = { id, tick, targetId, amount, critical, x, y }
     if (kind === 'monster' && isNonNegativeSafeInteger(generation) && generation > 0 && isPlayerAttackKind(attackKind)) {
-      parsed.push({ ...fields, kind, generation, attackKind })
+      if (attackerId !== undefined && !isWireId(attackerId)) return undefined
+      parsed.push({ ...fields, kind, generation, attackKind, ...(attackerId !== undefined && { attackerId }) })
     } else if (
       kind === 'player' &&
       isNonNegativeSafeInteger(lifeStartedTick) &&

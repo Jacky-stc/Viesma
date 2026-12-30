@@ -1,0 +1,81 @@
+{
+  "list": [
+    {
+      "count": 0,
+      "before": {
+        "active": 0,
+        "glyphCount": 0,
+        "freeGroups": 20,
+        "freeSprites": 80,
+        "frames": 56
+      },
+      "after": {
+        "active": 0,
+        "glyphCount": 0,
+        "freeGroups": 20,
+        "freeSprites": 80,
+        "frames": 56
+      },
+      "mean": 16.620000000000033,
+      "p95": 16.899999999997817
+    },
+    {
+      "count": 100,
+      "before": {
+        "active": 100,
+        "glyphCount": 400,
+        "freeGroups": 0,
+        "freeSprites": 0,
+        "frames": 56
+      },
+      "after": {
+        "active": 0,
+        "glyphCount": 0,
+        "freeGroups": 100,
+        "freeSprites": 400,
+        "frames": 56
+      },
+      "mean": 16.620000000000033,
+      "p95": 16.799999999999272
+    },
+    {
+      "count": 300,
+      "before": {
+        "active": 300,
+        "glyphCount": 1200,
+        "freeGroups": 0,
+        "freeSprites": 0,
+        "frames": 56
+      },
+      "after": {
+        "active": 0,
+        "glyphCount": 0,
+        "freeGroups": 300,
+        "freeSprites": 1200,
+        "frames": 56
+      },
+      "mean": 16.622222222222224,
+      "p95": 16.700000000000728
+    },
+    {
+      "count": 500,
+      "before": {
+        "active": 500,
+        "glyphCount": 2000,
+        "freeGroups": 0,
+        "freeSprites": 0,
+        "frames": 56
+      },
+      "after": {
+        "active": 0,
+        "glyphCount": 0,
+        "freeGroups": 500,
+        "freeSprites": 2000,
+        "frames": 56
+      },
+      "mean": 16.622222222222224,
+      "p95": 16.799999999999272
+    }
+  ],
+  "disposed": true
+}

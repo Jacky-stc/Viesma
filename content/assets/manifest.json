@@ -2,6 +2,58 @@
   "schemaVersion": 1,
   "hudImages": [
     {
+      "id": "damage-critical-orange",
+      "source": "images/damage-critical-orange.png",
+      "sha256": "a71d37cddfc2ab26f23d73bdbcd8beefc5bf80c0f93be5436af3f7967876578a",
+      "width": 960,
+      "height": 768,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied Gemini artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/damage-critical-orange.md"
+      }
+    },
+    {
+      "id": "damage-received-purple",
+      "source": "images/damage-received-purple.png",
+      "sha256": "2d9b3c1255fa4f71b6e06f783430ac3304be79482461f3a60245c67c661612b8",
+      "width": 960,
+      "height": 768,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied Gemini artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/damage-received-purple.md"
+      }
+    },
+    {
+      "id": "damage-heal-green",
+      "source": "images/damage-heal-green.png",
+      "sha256": "45c4b2bea6d65cd86280e7b1f785263e23bf36f4f36a22c6e8adcb40b9c1492c",
+      "width": 960,
+      "height": 768,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied Gemini artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/damage-heal-green.md"
+      }
+    },
+    {
+      "id": "damage-default-gold",
+      "source": "images/damage-default-gold.png",
+      "sha256": "712718b39f29083cfb3389bbf4103df434564a436e08fe6f6bc6447f356d520e",
+      "width": 960,
+      "height": 768,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied Gemini artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/damage-default-gold.md"
+      }
+    },
+    {
       "id": "hud-hp-frame",
       "source": "images/hud-hp-frame.png",
       "sha256": "2fbbb9e31f0060b11ceaaec09f94aa29df791b1ce1fe6e9a46f80d1a7f7ceed5",

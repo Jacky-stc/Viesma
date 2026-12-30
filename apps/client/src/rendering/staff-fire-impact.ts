@@ -2,12 +2,12 @@ import type { WorldPoint } from '@viesma/domain'
 import { initialPlayerAttackBalance, type NormalizedMap } from '@viesma/game-data'
 import type { CombatDamage } from '@viesma/protocol'
 import { createSolidObstructionTest, ticksPerSecond } from '@viesma/simulation'
-import { Container, Sprite, type Text } from 'pixi.js'
+import { Container, Sprite } from 'pixi.js'
 import { damageDisplayMilliseconds } from '../multiplayer/combat-presentation'
 import type { AtlasScope } from './assets/atlas-scope'
 import type { SpriteAsset } from './assets/catalog'
 import type { MonsterVisualFrame } from './assets/sprite-views'
-import { createDamageNumber, drawDamageNumber } from './damage-number-view'
+import { type DamagePool, type DamageView, drawDamageNumber } from './damage-number-view'
 import { facingScale, type PlayerVisualFrame } from './player-view'
 
 const staffFireImpactPreview = {
@@ -61,13 +61,13 @@ export function staffImpactFrameAt(elapsedTicks: number) {
   return -1
 }
 
-export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset, previewDamageLayer?: Container) {
+export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset, previewDamageLayer?: Container, pool?: DamagePool) {
   const root = new Container()
   const active: {
     readonly target: ImpactTarget
     readonly startedTick: number
     sprite: Sprite | undefined
-    readonly number: Text | undefined
+    readonly number: DamageView | undefined
     frame: number | null
     attached: boolean
   }[] = []
@@ -75,12 +75,12 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
   function clear() {
     for (const { sprite, number } of active) {
       sprite?.destroy()
-      number?.destroy()
+      if (number) pool?.release(number)
     }
     active.length = 0
   }
 
-  function spawn(target: ImpactTarget, tick: number, number?: Text) {
+  function spawn(target: ImpactTarget, tick: number, number?: DamageView) {
     const sprite = new Sprite({ anchor: 0.5, visible: false })
     sprite.position.set(target.x, target.y)
     root.addChild(sprite)
@@ -97,14 +97,15 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
       spawn({ id, targetId, generation, ...impactCenter(hit) }, tick)
     },
     spawnPreview(targets: ReturnType<typeof selectStaffImpactTargets>, tick: number) {
-      if (!previewDamageLayer) return
+      if (!previewDamageLayer || !pool) return
       for (const target of targets) {
-        const number = createDamageNumber(staffFireImpactPreview.amount, false, true)
+        const number = pool.take(String(staffFireImpactPreview.amount))
+        number.text = '預覽 ' + number.text
         previewDamageLayer.addChild(number)
         spawn(target, tick, number)
       }
     },
-    draw(tick: number, monsters: ImpactMonsters | undefined) {
+    draw(tick: number, monsters: ImpactMonsters | undefined, zoom = 1) {
       for (let i = active.length - 1; i >= 0; i--) {
         const impact = active[i]
         if (!impact) continue
@@ -139,9 +140,9 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
           }
         }
         const progress = (elapsed * 1000) / (ticksPerSecond * damageDisplayMilliseconds)
-        if (impact.number && progress + 1e-9 < 1) drawDamageNumber(impact.number, impact.target.x, impact.target.y, progress)
+        if (impact.number && progress + 1e-9 < 1) drawDamageNumber(impact.number, impact.target.x, impact.target.y - 16, progress, zoom)
         else if (!impact.sprite) {
-          impact.number?.destroy()
+          if (impact.number) pool?.release(impact.number)
           active.splice(i, 1)
         }
       }

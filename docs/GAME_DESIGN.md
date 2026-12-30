@@ -155,7 +155,7 @@ AP invariant：`Σ(baseAttribute - 4) + unspentAP = 5 × (level - 1)`。所有 b
 - 伺服器在接受 tick T 扣除 1 MP 並鎖定朝向。MP 不足、無效或重複輸入不扣除。揮空仍消耗 1 MP，本機預測起手時立即顯示扣魔，拒絕時校正。死亡中斷不退還。MP 藥水沿用既有回復。
 - 單機互動操作可在 Village 與野外練習施法姿勢和杖端火焰，每次扣除 1 點單機 MP。
 - 動作使用同一 attack clock。F0 為 `[T,T+4)`，F1 為 `[T+4,T+7)`，F2 為 `[T+7,T+14)`。只在 T+4 命中，T+14 收招。普攻與 Fire Burst 共用從接受起算的 18 ticks cooldown，T+18 可接受新招。
-- Fire Burst 暫時以 Thorn Staff 呈現，正式裝備整合前維持所有符合施法條件的角色可用。F0 與 F1 顯示杖端火焰，命中才會出現 Fire Impact 與權威傷害浮字。
+- Fire Burst 暫時以 Thorn Staff 呈現，正式裝備整合前維持所有符合施法條件的角色可用。F0 與 F1 顯示杖端火焰，命中才會出現 Fire Impact 與權威傷害浮字。一般命中使用金色，暴擊使用橘紅色，玩家受傷使用紫色。新命中在下，原有數字向上推移。綠色治療與 MISS 只在預覽中使用。只有本機暴擊、Fire Burst 命中或本機受到傷害觸發短震，依系統減少動態效果偏好停用。
 - 命中 tick 使用施法者及同房存活怪物當下的戰鬥中心。有效區為鎖定朝向前方 0–240 WU、垂直 ±40 WU，含邊界。沿用 solid 直線遮擋及遭遇資格。依平方距離由近到遠選最多三隻，同距離依 `monsterId`。
 - 基礎威力 30 加入既有公式，`RawDamage = max(1, AttackPower + 30 - MonsterDefense)`。沿用暴擊倍率、有效傷害、貢獻、死亡及 EXP／loot。Fire Burst 無投射物與擊退。
 

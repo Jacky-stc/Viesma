@@ -1,6 +1,8 @@
 import { maxCombatDamageEvents, parseCombatDamageBatch, type CombatDamage, type PublicMonster, type PublicPlayer } from '@viesma/protocol'
 
-export const damageDisplayMilliseconds = 800
+import { animationDefaults, damageKind, displayLimit } from '../rendering/feedback-presets'
+export const damageDisplayMilliseconds = animationDefaults.normal.lifetime
+const lifetime = (event: CombatDamage) => animationDefaults[damageKind(event)].lifetime
 
 interface VisibleDamage {
   readonly event: CombatDamage
@@ -17,6 +19,15 @@ export function createCombatPresentation() {
   let players = new Map<string, PublicPlayer>()
   let monsters = new Map<string, PublicMonster>()
 
+  function trim(limit: number, localId?: string) {
+    if (active.length > limit) {
+      const rank = ({ event }: VisibleDamage) =>
+        Number(event.critical) + 2 * Number(!!localId && (event.kind === 'player' ? event.targetId : event.attackerId) === localId)
+      active.sort((a, b) => rank(a) - rank(b) || a.event.id - b.event.id)
+      active.splice(0, active.length - limit)
+      active.sort((a, b) => a.event.id - b.event.id)
+    }
+  }
   function clear() {
     active.length = 0
     players.clear()
@@ -48,10 +59,19 @@ export function createCombatPresentation() {
       monsters = new Map(publicMonsters.map((monster) => [monster.monsterId, monster]))
       for (let index = active.length - 1; index >= 0; index--) {
         const effect = active[index]
-        if (effect && !isCurrent(effect.event)) active.splice(index, 1)
+        if (
+          effect &&
+          !isCurrent(effect.event) &&
+          !(
+            effect.startedAt !== undefined &&
+            effect.event.kind === 'monster' &&
+            monsters.get(effect.event.targetId)?.generation === effect.event.generation
+          )
+        )
+          active.splice(index, 1)
       }
     },
-    receive(payload: unknown) {
+    receive(payload: unknown, localId?: string) {
       const batch = parseCombatDamageBatch(payload)
       if (!batch || batch.mapInstanceId !== room || batch.serverTick > latestTick) return
       for (const event of batch.events) {
@@ -61,17 +81,18 @@ export function createCombatPresentation() {
         active.push({ event, startedAt: undefined })
         receivedCount++
       }
-      if (active.length > maxCombatDamageEvents) active.splice(0, active.length - maxCombatDamageEvents)
+      trim(maxCombatDamageEvents, localId)
     },
-    sample(now: number, presentationTick: number) {
+    sample(now: number, presentationTick: number, localId?: string) {
       for (let index = active.length - 1; index >= 0; index--) {
         const effect = active[index]
         if (!effect) continue
         if (effect.startedAt === undefined && presentationTick >= effect.event.tick) effect.startedAt = now
-        if (effect.startedAt !== undefined && now - effect.startedAt >= damageDisplayMilliseconds) active.splice(index, 1)
+        if (effect.startedAt !== undefined && now - effect.startedAt >= lifetime(effect.event)) active.splice(index, 1)
       }
+      trim(displayLimit, localId)
       return active.flatMap(({ event, startedAt }) =>
-        startedAt === undefined ? [] : [{ ...event, progress: (now - startedAt) / damageDisplayMilliseconds }]
+        startedAt === undefined ? [] : [{ ...event, progress: (now - startedAt) / lifetime(event) }]
       )
     },
     receivedCount: () => receivedCount,

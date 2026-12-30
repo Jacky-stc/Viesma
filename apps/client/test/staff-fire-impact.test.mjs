@@ -70,7 +70,10 @@ test('moves each impact with its original target and leaves the damage number at
   }))
   const assets = createAtlasScope(sprites, '/', load)
   const damageLayer = new Container()
-  const view = createStaffFireImpactView(assets, sprite, damageLayer)
+  const { damagePool } = await import('../src/rendering/damage-number-view.ts')
+
+  const pool = damagePool(new Map(['1', '0'].map((k) => ['default-gold' + k, Texture.WHITE])), () => {})
+  const view = createStaffFireImpactView(assets, sprite, damageLayer, pool)
   const combat = createCombatPresentation()
   const monsters = new Map([
     ['a', monster(110, 100)],
@@ -119,7 +122,7 @@ test('moves each impact with its original target and leaves the damage number at
     view.draw(25, monsters)
     expect(view.root.children).toHaveLength(0)
     expect(damageLayer.children).toHaveLength(2)
-    expect(number.alpha).toBeLessThan(1)
+    expect(number.alpha).toBe(1)
     view.draw(34, monsters)
     expect(damageLayer.children).toHaveLength(0)
     expect(monsters.get('a').hp).toBe(37)
@@ -165,6 +168,7 @@ test('moves each impact with its original target and leaves the damage number at
     view.destroy()
     assets.destroy()
     expect(damageLayer.children).toHaveLength(0)
+    pool.destroy()
     damageLayer.destroy()
   }
   expect(destroySource).toHaveBeenCalledOnce()

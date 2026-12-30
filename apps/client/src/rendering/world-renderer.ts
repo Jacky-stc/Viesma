@@ -1,7 +1,7 @@
 import type { WorldPoint } from '@viesma/domain'
 import type { GuideDefinition, NormalizedMap } from '@viesma/game-data'
 import type { CombatDamage, GroundLootView } from '@viesma/protocol'
-import { Application, Container, Graphics, type Text, type WebGLRenderer } from 'pixi.js'
+import { Application, Container, Graphics, type WebGLRenderer } from 'pixi.js'
 import catalog from 'virtual:viesma-assets'
 import { createAtlasScope } from './assets/atlas-scope'
 import { indexSprites, visualIds } from './assets/catalog'
@@ -10,7 +10,8 @@ import { createBeginnerView, createMapSpriteView, createSharedMonsterView, type 
 import { followCamera, viewportScale, worldViewport, type ViewportSize } from './camera'
 import { characterPreviewModes, defaultGameplayCharacter, diagnosticSpriteId, type CharacterPreviewRef } from './character-preview'
 import { cavernLayers } from './crystal-cavern'
-import { createDamageNumber, drawDamageNumber } from './damage-number-view'
+import { loadDamagePool } from './damage-number-view'
+import { createDamageStacks, type StackItem } from './damage-stack'
 import { experimentalMapParallax, forestForegroundBands, organicForestParallax } from './forest-parallax'
 import { createForestTerrainView, type ForestRenderMode } from './forest-terrain'
 import type { ParallaxLayer } from './parallax-layout'
@@ -19,6 +20,7 @@ import type { PlayerVisualFrame } from './player-view'
 import { createStaffFireImpactView, selectStaffImpactTargets, staffFireImpactSpriteId } from './staff-fire-impact'
 import { drawCollisionOverlay, drawTerrain, worldColors } from './world-graphics'
 
+import { animationDefaults, constrainShake, createShake, damageKind, maxShake, shakeDefaults } from './feedback-presets'
 const sprites = indexSprites(catalog)
 
 interface PlayerSize {
@@ -45,6 +47,7 @@ export interface WorldRenderer {
       readonly guide?: GuideDefinition | undefined
       readonly peers?: ReadonlyMap<string, PlayerVisualFrame>
       readonly monsters?: ReadonlyMap<string, MonsterVisualFrame>
+      readonly localId?: string
       readonly damage?: readonly (CombatDamage & { readonly progress: number })[]
       readonly damageVisualTick?: number
       readonly groundLoot?: ReadonlyMap<string, GroundLootView> | undefined
@@ -123,6 +126,14 @@ export async function createWorldRenderer(
       return undefined
     }
 
+    const pool = await loadDamagePool(signal, catalog)
+    releaseAssets = () => pool.destroy()
+    if (signal.aborted) {
+      dispose()
+      return undefined
+    }
+    const shake = createShake()
+    shake.enabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const geometry = new Container()
     const actors = new Container()
     const experiment = import.meta.env.DEV ? new URLSearchParams(host.ownerDocument.location.search).get('parallax') : null
@@ -170,11 +181,21 @@ export async function createWorldRenderer(
     const monsters = new Container()
     const monsterViews = new Map<string, ReturnType<typeof createSharedMonsterView>>()
     const damageLayer = new Container()
-    const damageViews = new Map<number, Text>()
+    const damageViews = new Map<number, StackItem>()
+    const stacks = createDamageStacks()
+    const debug =
+      import.meta.env.DEV && new URLSearchParams(location.search).has('feedback')
+        ? (await import('./feedback-panel')).mountFeedback(host, damageLayer, pool, shake)
+        : undefined
+    if (signal.aborted) {
+      debug?.destroy()
+      dispose()
+      return undefined
+    }
     const impactAsset = sprites.get(staffFireImpactSpriteId)?.sprite
     const fireImpact = impactAsset && createStaffFireImpactView(entityAssets, impactAsset)
     const previewImpact =
-      import.meta.env.DEV && impactAsset && staffCast && createStaffFireImpactView(entityAssets, impactAsset, damageLayer)
+      import.meta.env.DEV && impactAsset && staffCast && createStaffFireImpactView(entityAssets, impactAsset, damageLayer, pool)
     const lootLayer = new Container()
     let visibleLoot: ReadonlyMap<string, GroundLootView> | undefined
     let mapSprites: ReturnType<typeof createMapSpriteView> | undefined
@@ -198,10 +219,14 @@ export async function createWorldRenderer(
       fireImpact?.clear()
       for (const view of peerViews.values()) view.root.destroy({ children: true, context: true })
       for (const view of monsterViews.values()) view.root.destroy()
-      for (const view of damageViews.values()) view.destroy()
+      for (const { view } of damageViews.values()) pool.release(view)
+      shake.clear()
+      app.stage.position.set(0)
+      debug?.clear()
       peerViews.clear()
       monsterViews.clear()
       damageViews.clear()
+      stacks.clear()
       for (const view of lootLayer.removeChildren()) view.destroy({ context: true })
       visibleLoot = undefined
       if (diagnostics) {
@@ -225,6 +250,8 @@ export async function createWorldRenderer(
       if (previewImpact) previewImpact.destroy()
       peers.destroy({ children: true, context: true })
       monsters.destroy({ children: true })
+      debug?.destroy()
+      pool.destroy()
       damageLayer.destroy({ children: true })
       lootLayer.destroy({ children: true })
       if (diagnostics) {
@@ -396,7 +423,7 @@ export async function createWorldRenderer(
               ? undefined
               : (preview?.layers ?? (forestMode === 'organic' ? organicForestParallax : experimentalMapParallax.get(map.id)))
           parallax.setLayers(cavern ?? layers, foregroundBands)
-          backdrop = parallax.render(map.bounds, camera, viewport)
+          backdrop = parallax.render(map.bounds, camera, viewport, preview ? 0 : maxShake)
           if (cavern) terrainArt = parallax.stats().loaded === cavernTextures
           if (!preview && (cavern || gameplayForestMode !== 'graybox')) {
             const { displayObjects, loaded } = parallax.stats()
@@ -444,30 +471,50 @@ export async function createWorldRenderer(
           }
           if (diagnostics) host.dataset.groundLootSprites = String(lootLayer.children.length)
         }
-        const damageIds = new Set<number>()
+        const now = performance.now()
+        const damageIds = new Set(frame.damage?.map((hit) => hit.id))
+        for (const [id, view] of damageViews) {
+          if (damageIds.has(id)) continue
+          stacks.remove(view)
+          pool.release(view.view)
+          damageViews.delete(id)
+        }
         const hurtMonsters = new Set<string>()
         for (const hit of frame.damage ?? []) {
-          damageIds.add(hit.id)
           if (hit.kind === 'monster' && hit.progress < 0.2) hurtMonsters.add(hit.targetId)
-          let view = damageViews.get(hit.id)
-          if (!view) {
-            view = createDamageNumber(hit.amount, hit.critical)
-            damageViews.set(hit.id, view)
+          let entry = damageViews.get(hit.id)
+          if (!entry) {
+            const type = damageKind(hit)
+            const view = pool.take(String(hit.amount), animationDefaults[type])
+            const key = JSON.stringify([hit.kind, hit.targetId, hit.kind === 'monster' ? hit.generation : hit.lifeStartedTick])
+            const monster = frame.monsters?.get(hit.targetId)
+            const height =
+              monster && monster.generation === (hit.kind === 'monster' ? hit.generation : undefined)
+                ? sprites.get(monster.archetypeId)?.sprite.renderHeight
+                : undefined
+            const y = hit.kind === 'monster' ? hit.y - (height ?? 32) : hit.y + body.height - character.height
+            const x = hit.x + (hit.kind === 'player' ? body.width / 2 : 0)
+            entry = stacks.push(view, key, x, y, now, camera.scale, type)
+            damageViews.set(hit.id, entry)
+            if (
+              frame.localId &&
+              (hit.kind === 'player' ? hit.targetId : hit.attackerId) === frame.localId &&
+              (hit.critical || hit.kind === 'player' || hit.attackKind === 'fire-burst')
+            )
+              shake.hit(shakeDefaults[hit.critical ? 'critical' : 'normal'], now, hit.x < target.x ? -1 : 1)
             damageLayer.addChild(view)
             if (hit.kind === 'monster' && hit.attackKind === 'fire-burst' && frame.damageVisualTick !== undefined) {
               fireImpact?.spawnHit(hit, frame.damageVisualTick)
             }
           }
-          drawDamageNumber(view, hit.x + (hit.kind === 'player' ? body.width / 2 : 0), hit.y, hit.progress)
         }
-        for (const [id, view] of damageViews) {
-          if (damageIds.has(id)) continue
-          view.destroy()
-          damageViews.delete(id)
+        for (const hit of frame.damage ?? []) {
+          const item = damageViews.get(hit.id)
+          if (item) stacks.draw(item, now, hit.progress, camera.scale)
         }
         if (diagnostics && frame.damage) {
           const visibleDamage = [...damageViews.keys()].join(',')
-          const damageLabels = [...damageViews].map(([id, view]) => `${id}:${view.text}`).join(',')
+          const damageLabels = [...damageViews].map(([id, view]) => `${id}:${view.view.text}`).join(',')
           if (host.dataset.combatDamageSprites !== visibleDamage) host.dataset.combatDamageSprites = visibleDamage
           if (host.dataset.combatDamageLabels !== damageLabels) host.dataset.combatDamageLabels = damageLabels
         }
@@ -557,7 +604,7 @@ export async function createWorldRenderer(
             const targets = selectStaffImpactTargets(target, facing, previewMonsters, map.colliders)
             previewImpact.spawnPreview(targets, frame.visualTick)
           }
-          previewImpact.draw(frame.visualTick, previewMonsters)
+          previewImpact.draw(frame.visualTick, previewMonsters, camera.scale)
           if (appearanceDiagnostics) {
             const impacts = previewImpact.diagnostics()
             if (impacts.length === 0) delete host.dataset.staffFireImpact
@@ -611,11 +658,26 @@ export async function createWorldRenderer(
             else host.dataset.paperDollOrder = order
           }
         }
+        debug?.draw(
+          target.x,
+          frame.position.y + body.height - character.height,
+          camera.scale,
+          now,
+          frame.monsters ?? mapSprites?.previewMonsters
+        )
+        const offset = shake.sample(now)
+        const left = sceneX + map.bounds.origin.x * camera.scale,
+          top = sceneY + map.bounds.origin.y * camera.scale
+        app.stage.position.set(
+          constrainShake(offset.x, left, left + map.bounds.width * camera.scale, viewport.width),
+          constrainShake(offset.y, top, top + map.bounds.height * camera.scale, viewport.height)
+        )
         app.render()
       },
     }
   } catch (error) {
     dispose()
+    if (signal.aborted) return undefined
     throw error
   }
 }

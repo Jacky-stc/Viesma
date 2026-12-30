@@ -629,7 +629,7 @@ export async function runMultiplayer(
       receiveState(room.state)
     })
     const unbindCombatDamage = room.onMessage(combatDamageMessage, (payload: unknown) => {
-      if (isCurrent() && active === scene && !recovery) scene.combat.receive(payload)
+      if (isCurrent() && active === scene && !recovery) scene.combat.receive(payload, scene.binding?.characterId)
     })
     const unbindProgression = room.onMessage(ownerProgressionMessage, (payload: unknown) => {
       const { binding } = scene
@@ -972,7 +972,7 @@ export async function runMultiplayer(
           : controller.action.kind === 'attack'
             ? controller.locomotion
             : getPlayerPresentationState(controller)
-    const damage = scene.combat.sample(now, remoteTick)
+    const damage = scene.combat.sample(now, remoteTick, scene.latest.self.characterId)
     renderer.render({
       position,
       state,
@@ -984,6 +984,7 @@ export async function runMultiplayer(
       peers,
       monsters,
       damage,
+      localId: scene.latest.self.characterId,
       damageVisualTick: (now * ticksPerSecond) / 1000,
       groundLoot: !travel && !recovery ? scene.groundLoot.loot() : undefined,
     })
