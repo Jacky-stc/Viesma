@@ -42,6 +42,174 @@
       "width": 2172,
       "height": 724,
       "sha256": "11a0f965f085ba5b24b00cf87299c230577afae2c8a8eeea61433a987c2ebba0"
+    },
+    {
+      "id": "cavern-l3",
+      "source": "crystal-cavern/cavern-l3.png",
+      "width": 1728,
+      "height": 576,
+      "sha256": "1214998baab5f1ccd65d81e830dccd80742c1be3b74b8ea241681981c8fa496c",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-l2",
+      "source": "crystal-cavern/cavern-l2.png",
+      "width": 1728,
+      "height": 576,
+      "sha256": "e18c319317c318425a9a91a9b55af9582cd5d80ab01a31104c6f3862d7c21179",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-l1",
+      "source": "crystal-cavern/cavern-l1.png",
+      "width": 1728,
+      "height": 576,
+      "sha256": "b42f37835cc20bd9dcc4e2faabff50369583051288027d855bd4f52025382100",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-ground-surface",
+      "source": "crystal-cavern/cavern-ground-surface.png",
+      "width": 672,
+      "height": 71,
+      "sha256": "802efebf2b192f6ac4cab4b8a1a04edbf213851b9d94749c75727b6ffc405d38",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-ground-fill",
+      "source": "crystal-cavern/cavern-ground-fill.png",
+      "width": 280,
+      "height": 280,
+      "sha256": "a8c00a2e9c5f5a17e267fdfb49ef59468ea49c3039ea87d25ed66b7c21a3c5f1",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-platform-large",
+      "source": "crystal-cavern/cavern-platform-large.png",
+      "width": 498,
+      "height": 178,
+      "sha256": "c9aab7f0b32a28bba8a969511d7f4e1ef1cb98f98a23f18ca9ef95beea2979e7",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-rock",
+      "source": "crystal-cavern/cavern-rock.png",
+      "width": 282,
+      "height": 152,
+      "sha256": "f22d8929de35bd0d601fb0aff5ce135d569a63feef56b51197fbbca564739ab4",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-plant",
+      "source": "crystal-cavern/cavern-plant.png",
+      "width": 314,
+      "height": 151,
+      "sha256": "eb2780f757032a8ed2867ccaa0b8aca45ea70218027f267c4b325e6d7c08ee41",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-theme",
+      "source": "crystal-cavern/cavern-theme.png",
+      "width": 228,
+      "height": 226,
+      "sha256": "7915a3cabc94f8ff6f9e318130c5e024b252d4cf5a932293bd1ac75b345f9e27",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-l0",
+      "source": "crystal-cavern/cavern-l0.jpg",
+      "width": 1344,
+      "height": 756,
+      "sha256": "769d0ac9bc99bacf2214413b9446d107064ded7b08fe0fb9f9fd87174b923bcd",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-platform-medium",
+      "source": "crystal-cavern/cavern-platform-medium.png",
+      "width": 386,
+      "height": 155,
+      "sha256": "9ed157cdfbc9daddcfca4719eadafe4f558db87a30c04b1574cc927c9f407c45",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
+    },
+    {
+      "id": "cavern-platform-small",
+      "source": "crystal-cavern/cavern-platform-small.png",
+      "width": 210,
+      "height": 151,
+      "sha256": "cd6cce1b4167726a03d6166330b396c6f674962774f805cdda66e604effce68e",
+      "rights": {
+        "kind": "original",
+        "license": "project-owned",
+        "creator": "Viesma 專案擁有者",
+        "attribution": "Viesma · Crystal Cavern",
+        "evidence": "provenance/crystal-cavern.md"
+      }
     }
   ]
 }

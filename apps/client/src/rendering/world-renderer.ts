@@ -9,6 +9,7 @@ import { createAppearanceCatalog, defaultAppearance, resolveAppearanceLayers, re
 import { createBeginnerView, createMapSpriteView, createSharedMonsterView, type MonsterVisualFrame } from './assets/sprite-views'
 import { followCamera, viewportScale, worldViewport, type ViewportSize } from './camera'
 import { characterPreviewModes, defaultGameplayCharacter, diagnosticSpriteId, type CharacterPreviewRef } from './character-preview'
+import { cavernLayers } from './crystal-cavern'
 import { createDamageNumber, drawDamageNumber } from './damage-number-view'
 import { experimentalMapParallax, forestForegroundBands, organicForestParallax } from './forest-parallax'
 import { createForestTerrainView, type ForestRenderMode } from './forest-terrain'
@@ -128,7 +129,7 @@ export async function createWorldRenderer(
     const gameplayForestMode =
       experiment === null ? defaultForestMode : experiment === '1' ? 'organic' : experiment === 'rectangular' ? 'rectangular' : 'graybox'
     const parallax = (() => {
-      if (!previewParallax && gameplayForestMode === 'graybox') {
+      if (!previewParallax && experiment !== null && gameplayForestMode === 'graybox') {
         return undefined
       }
       const { gl } = app.renderer
@@ -265,6 +266,8 @@ export async function createWorldRenderer(
     let activeForestMode: ForestRenderMode = 'graybox'
     let mapGraphics: Graphics | undefined
     let foregroundBands: ReturnType<typeof forestForegroundBands>
+    let cavernTextures = 0
+    let cavern: ReturnType<typeof cavernLayers> | undefined
     let hasParallaxBackdrop = false
     let hasTerrainArt = false
     return {
@@ -352,6 +355,13 @@ export async function createWorldRenderer(
             actors.addChildAt(mapSprites.root, 0)
           }
           activeMap = map
+          cavern = map.id === 'm4' && parallax ? cavernLayers(map) : undefined
+          cavernTextures = new Set(cavern?.map((l) => l.assetId)).size
+          if (!cavern && gameplayForestMode === 'graybox') {
+            delete host.dataset.parallaxTextures
+            delete host.dataset.parallaxLayers
+            delete host.dataset.terrainCells
+          }
         }
         if (mapChanged || modeChanged) {
           mapTerrain?.destroy()
@@ -378,16 +388,17 @@ export async function createWorldRenderer(
             ? { origin: preview.origin, scale: viewportScale(viewport) * preview.zoom }
             : followCamera(target, map.bounds, viewport)
         let backdrop = false
-        const terrainArt = mapTerrain?.prepare() === true
+        let terrainArt = mapTerrain?.prepare() === true
         if (mapTerrain) mapTerrain.root.visible = terrainArt
         if (parallax) {
           const layers =
             forestMode === 'graybox'
               ? undefined
               : (preview?.layers ?? (forestMode === 'organic' ? organicForestParallax : experimentalMapParallax.get(map.id)))
-          parallax.setLayers(layers, foregroundBands)
+          parallax.setLayers(cavern ?? layers, foregroundBands)
           backdrop = parallax.render(map.bounds, camera, viewport)
-          if (!preview) {
+          if (cavern) terrainArt = parallax.stats().loaded === cavernTextures
+          if (!preview && (cavern || gameplayForestMode !== 'graybox')) {
             const { displayObjects, loaded } = parallax.stats()
             if (host.dataset.parallaxLayers !== String(displayObjects)) host.dataset.parallaxLayers = String(displayObjects)
             if (host.dataset.parallaxTextures !== String(loaded)) host.dataset.parallaxTextures = String(loaded)
@@ -402,7 +413,7 @@ export async function createWorldRenderer(
           mapGraphics = drawTerrain(map, {
             showBackdrop: !backdrop,
             showGraybox: !terrainArt,
-            showBoundary: forestMode !== 'organic' || !terrainArt,
+            showBoundary: (!cavern && forestMode !== 'organic') || !terrainArt,
           })
           geometry.addChildAt(mapGraphics, 0)
         }

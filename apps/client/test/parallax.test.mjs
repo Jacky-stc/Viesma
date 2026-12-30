@@ -1,6 +1,9 @@
 import { loadGrayboxGameData } from '@viesma/game-data'
+import { readFileSync } from 'node:fs'
+import { URL } from 'node:url'
 import { BufferImageSource, Sprite, TilingSprite } from 'pixi.js'
 import { describe, expect, test, vi } from 'vitest'
+import { cavernBackground, cavernLayers } from '../src/rendering/crystal-cavern.ts'
 import { experimentalMapParallax, forestForegroundBands, forestParallax } from '../src/rendering/forest-parallax.ts'
 import { positionGroundParallax, positionParallax } from '../src/rendering/parallax-layout.ts'
 import { createParallaxRenderer } from '../src/rendering/parallax-renderer.ts'
@@ -162,11 +165,46 @@ describe('parallax scene lifetime', () => {
   })
 })
 
-test('only Forest Entrance has configured layers in both gameplay builds', () => {
+test('Forest Entrance and Crystal Cavern have configured layers in both gameplay builds', () => {
   expect([...experimentalMapParallax.keys()]).toEqual(['m1'])
+  const map = loadGrayboxGameData().tiledMaps.find((m) => m.id === 'm4')
+  const layers = cavernLayers(map)
+  const platforms = layers.filter((l) => l.order === 45)
+  const models = { 'cavern-platform-large': [498, 40], 'cavern-platform-medium': [386, 24], 'cavern-platform-small': [210, 36] }
+  expect(new Set(platforms.map((l) => l.assetId))).toEqual(new Set(Object.keys(models)))
+  expect(
+    platforms.map((l) => {
+      const [width, ridge] = models[l.assetId]
+      return [l.offsetX, l.offsetY + ridge * l.scale, width * l.scale]
+    })
+  ).toEqual(map.colliders.filter((c) => c.kind === 'oneWay').map(({ bounds: b }) => [b.origin.x, b.origin.y, b.width]))
+  const solids = map.colliders.filter((c) => c.kind === 'solid')
+  for (const assetId of ['cavern-ground-fill', 'cavern-ground-surface']) {
+    expect(layers.filter((l) => l.assetId === assetId).map((l) => [l.offsetX, l.tile.width])).toEqual(
+      solids.map(({ bounds: b }) => [b.origin.x, b.width])
+    )
+  }
+  const expected = [...new Set([...forestParallax, ...layers].map((l) => l.assetId))].sort()
   const production = loadProjectAssets()
-  expect(production.catalog.experimentalParallax.map(({ id }) => id)).toEqual(forestParallax.map(({ assetId }) => assetId))
+  expect(production.catalog.experimentalParallax.map(({ id }) => id).sort()).toEqual(expected)
   expect([...production.files.keys()].some((path) => path.includes('/forest-'))).toBe(true)
   const dev = loadProjectAssets(false, true)
-  expect(dev.catalog.experimentalParallax.map(({ id }) => id)).toEqual(forestParallax.map(({ assetId }) => assetId))
+  expect(dev.catalog.experimentalParallax.map(({ id }) => id).sort()).toEqual(expected)
+})
+
+test('m4 retains the four Studio background transforms and covers horizontal camera travel', () => {
+  const scene = JSON.parse(readFileSync(new URL('../../../art/source/environments/crystal-cavern/scene.json', import.meta.url), 'utf8'))
+  const map = loadGrayboxGameData().tiledMaps.find((m) => m.id === 'm4')
+  expect(cavernBackground).toHaveLength(4)
+  for (const [index, layer] of cavernBackground.entries()) {
+    const { anchor, x, y, scale, factorX, factorY, opacity, order, repeatX, assetId } = scene.layers[index]
+    expect(layer).toMatchObject({ placement: anchor, offsetX: x, offsetY: y, scale, factorX, factorY, opacity, order, repeatX })
+    const image = scene.assets.find((a) => a.id === assetId)
+    for (let left = 0; left <= 2816; left += 64) {
+      const layout = positionParallax(layer, image, map.bounds, { origin: { x: left, y: 560 }, scale: 1 }, { width: 1280, height: 720 })
+      expect(layout.x).toBeLessThanOrEqual(0)
+      expect(layout.x + layout.width).toBeGreaterThanOrEqual(1280)
+      if (index === 0) expect(layout.phaseX).toBe(1312)
+    }
+  }
 })

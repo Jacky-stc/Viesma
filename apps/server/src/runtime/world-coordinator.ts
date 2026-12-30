@@ -6,7 +6,6 @@ import {
   type CharacterEconomy,
   type CharacterId,
   type ConsumableOutcome,
-  type MapId,
   type MapInstanceId,
   type PlaySession,
   type SimulationTick,
@@ -25,6 +24,7 @@ import {
   isApResultCode,
   isEquipmentResultCode,
   isLootResultCode,
+  isOnlineMapId,
   parseAllocateAp,
   parseEquipmentRequest,
   parseGroundLootRefresh,
@@ -209,15 +209,18 @@ export function createWorldCoordinator(
   dependencies: WorldDependencies
 ) {
   const m1 = data.tiledMaps.find(({ id }) => id === 'm1')
+  const m4 = data.tiledMaps.find(({ id }) => id === 'm4')
+  const m4Spawn = m4?.spawns.find(({ id }) => id === 'spawn_from_village')
   const village = data.tiledMaps.find(({ id }) => id === 'village')
   const m1Spawn = m1?.spawns.find(({ id }) => id === 'spawn_from_village')
   const villageSpawn = village?.spawns.find(({ id }) => id === data.world.respawn.spawnId)
-  if (!m1 || !m1Spawn || !village || !villageSpawn)
-    throw new RangeError('M3.4 requires the M1 and Village maps and their development spawns')
-  const maps = { m1, village }
-  const spawns = { m1: m1Spawn, village: villageSpawn }
+  if (!m1 || !m1Spawn || !m4 || !m4Spawn || !village || !villageSpawn)
+    throw new RangeError('Missing online map or entry spawn for m1, m4 or village')
+  const maps = { m1, m4, village }
+  const spawns = { m1: m1Spawn, m4: m4Spawn, village: villageSpawn }
   const starterStats = deriveCombatStats(1, initialBaseAttributes, getStarterWeaponModifiers(data))
   const monsterSpawns = {
+    m4: { definitions: getMonsterSpawnDefinitions(data, m4), maxActive: data.world.maxMonstersPerMap },
     m1: { definitions: getMonsterSpawnDefinitions(data, m1), maxActive: data.world.maxMonstersPerMap },
     village: { definitions: getMonsterSpawnDefinitions(data, village), maxActive: data.world.maxMonstersPerMap },
   }
@@ -240,8 +243,9 @@ export function createWorldCoordinator(
     },
     characterRepositoryFactory(data.items, { store: ground, nowUtcMilliseconds })
   )
-  const baseExperience = (mapId: MapId, spawnId: EncounterRewardIntent['claim']['spawnId']) => {
-    const definitions = mapId === maps.m1.id ? monsterSpawns.m1.definitions : monsterSpawns.village.definitions
+  const baseExperience = (mapId: string, spawnId: EncounterRewardIntent['claim']['spawnId']) => {
+    if (!isOnlineMapId(mapId)) return 0
+    const definitions = monsterSpawns[mapId].definitions
     return definitions.find((spawn) => spawn.spawnId === spawnId)?.baseExp ?? 0
   }
   const durable =
@@ -815,10 +819,10 @@ export function createWorldCoordinator(
     if (request) {
       const portal = canUseGroundedInteraction(body) && findOverlappingPortal(room.map, body.position)
       const target = portal && portal.destinationMapId
-      if (!portal || request.objectId !== portal.id || (target !== 'm1' && target !== 'village')) {
+      if (!portal || request.objectId !== portal.id || !isOnlineMapId(target)) {
         return reportFailure(peer, { requestId: request.requestId, code: 'PORTAL_UNAVAILABLE' })
       }
-      mapId = target === 'm1' ? 'm1' : 'village'
+      mapId = target
       spawn = maps[mapId].spawns.find(({ id }) => id === portal.destinationSpawnId)
       cause = { requestId: request.requestId }
     } else {

@@ -5,7 +5,8 @@ export interface ParallaxLayer {
   readonly assetId: string
   readonly plane: 'background' | 'foreground'
   readonly order: number
-  readonly placement: 'viewport-cover' | 'map-bottom' | 'ground-band'
+  readonly placement: 'viewport-cover' | 'map-bottom' | 'ground-band' | 'world'
+  readonly tile?: { width: number; height: number; toBottom?: boolean } | undefined
   readonly factorX: number
   readonly factorY: number
   readonly scale: number
@@ -17,6 +18,14 @@ export interface ParallaxLayer {
 }
 
 export function positionParallax(layer: ParallaxLayer, image: ViewportSize, bounds: Aabb, camera: CameraView, viewport: ViewportSize) {
+  if (layer.placement === 'world') {
+    const scale = layer.scale * camera.scale
+    const x = (layer.offsetX - camera.origin.x) * camera.scale
+    const y = (layer.offsetY - camera.origin.y) * camera.scale
+    const width = layer.tile ? layer.tile.width * camera.scale : image.width * scale
+    const height = layer.tile ? layer.tile.height * camera.scale : image.height * scale
+    return { x, y, width, height: layer.tile?.toBottom ? Math.max(height, viewport.height - y) : height, scale, phaseX: 0 }
+  }
   const cover = layer.placement === 'viewport-cover'
   const scale = cover
     ? Math.max(camera.scale * layer.scale, viewport.width / image.width, viewport.height / image.height)

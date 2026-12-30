@@ -1,6 +1,6 @@
 import { id, integer, record } from './validation.js'
 
-export const initialBalanceVersion = 'mvp-5'
+export const initialBalanceVersion = 'mvp-6'
 
 export interface PlayerMovementBalance {
   readonly balanceVersion: string

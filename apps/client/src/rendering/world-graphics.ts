@@ -1,6 +1,7 @@
 import type { NormalizedMap } from '@viesma/game-data'
 import type { PlayerPresentationState } from '@viesma/simulation'
 import { Container, Graphics } from 'pixi.js'
+import { drawCavernFungi } from './crystal-cavern'
 import { facingScale, type PlayerVisualFrame } from './player-view'
 
 export const worldColors = {
@@ -47,6 +48,7 @@ export function drawTerrain(world: NormalizedMap, { showBackdrop = true, showGra
       .stroke({ color: edge, width: 3 })
   }
 
+  if (world.id === 'm4' && !showGraybox) drawCavernFungi(terrain, world)
   for (const { bounds } of world.portals) {
     const { x, y } = bounds.origin
     terrain

@@ -1264,22 +1264,33 @@ export function addExperimentalParallax(
     const id = assetId(value.id, `${path}.id`)
     unique(ids, id, path)
     const source = localPath(value.source, `${path}.source`)
-    if (!source.endsWith('.png')) fail('INVALID_PATH', path, 'Expected a source PNG')
+    const jpeg = source.endsWith('.jpg')
+    if (!jpeg && !source.endsWith('.png')) fail('INVALID_PATH', path, 'Expected PNG or JPEG')
     unique(sources, source, path)
     if (typeof value.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.sha256)) fail('INVALID_MANIFEST', path, 'Expected SHA-256')
     const width = integer(value.width, `${path}.width`, 1, 4096)
     const height = integer(value.height, `${path}.height`, 1, 4096)
     const bytes = readLocalFile(sourceRoot, source)
     if (!bytes) {
-      if (!allowMissing) fail('MISSING_FILE', source, 'Missing parallax PNG')
+      if (!allowMissing) fail('MISSING_FILE', source, 'Missing parallax image')
       continue
     }
-    validatePng(bytes, width, height, source)
+    if (jpeg) {
+      const sof = bytes.indexOf(Buffer.from([0xff, 0xc0]))
+      if (
+        sof < 2 ||
+        sof + 9 > bytes.length ||
+        bytes.readUInt16BE(0) !== 0xffd8 ||
+        bytes.readUInt16BE(sof + 5) !== height ||
+        bytes.readUInt16BE(sof + 7) !== width
+      )
+        fail('INVALID_MANIFEST', path, 'Expected baseline JPEG with declared dimensions')
+    } else validatePng(bytes, width, height, source)
     if (digest(bytes) !== value.sha256) fail('DIGEST_MISMATCH', source, 'Bytes do not match the reviewed manifest')
-    const output = `game-assets/${id}.${value.sha256.slice(0, 16)}.png`
+    const output = `game-assets/${id}.${value.sha256.slice(0, 16)}.${jpeg ? 'jpg' : 'png'}`
     assets.files.set(output, bytes)
     images.push({ id, width, height, output })
-    credits.push(`[${id}]\n${credit}`)
+    credits.push(`[${id}]\n${value.rights ? readRights(value.rights, rightsRoot, path + '.rights') : credit}`)
   }
   if (credits.length) {
     assets.files.set(attributionPath, Buffer.from(`${assets.files.get(attributionPath)?.toString() ?? ''}\n${credits.join('\n\n')}\n`))

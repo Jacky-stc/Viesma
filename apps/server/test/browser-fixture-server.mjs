@@ -4,6 +4,7 @@ import { WebSocketTransport } from '@colyseus/ws-transport'
 import { loadGrayboxGameData, serializeMapManifest } from '@viesma/game-data'
 import { MapRoomSchema } from '@viesma/network-colyseus'
 import {
+  cavernMapRoomName,
   combatDamageMessage,
   inputFrameMessage,
   mapRoomJoinedMessage,
@@ -320,6 +321,7 @@ export async function startBrowserFixtureServer({
   }
   server.define(mapRoomName, createMapRoomClass(observedWorld, version, 15, 'm1', 'guest'))
   server.define(villageMapRoomName, createMapRoomClass(observedWorld, version, 15, 'village', 'guest'))
+  server.define(cavernMapRoomName, createMapRoomClass(observedWorld, version, 15, 'm4', 'guest'))
   await server.listen(0, '127.0.0.1')
   const address = `127.0.0.1:${transport.server.address().port}`
   function groundContext({ roomId, sessionId }) {

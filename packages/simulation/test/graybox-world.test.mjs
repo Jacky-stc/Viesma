@@ -104,14 +104,18 @@ const platformRoutes = {
   ],
   m4: [
     [
-      [748, 1, 'cave_step'],
-      [952, 0, 'cave_middle'],
+      [644, 0, 'cave_step'],
+      [688, 1, 'cave_arch'],
+      [884, 1, 'cave_bridge'],
+      [1164, 1, 'cave_spire'],
+      [1312, 1, 'cave_crown'],
     ],
-    [[1500, 0, 'cave_niche']],
     [
-      [2898, 1, 'cave_gallery'],
-      [3144, 0, 'cave_far_niche'],
+      [2760, 0, 'cave_shard'],
+      [2800, 1, 'cave_gallery'],
+      [2992, 1, 'cave_vault'],
     ],
+    [[3380, 0, 'cave_niche']],
   ],
   m5: [
     [
@@ -237,4 +241,22 @@ test('can jump over the ruins gap in both directions using the normal run-up', (
   expect(run.feetX()).toBeLessThan(2664)
   expect(run.player().physics.grounded).toBe(true)
   expect(run.trace.flatMap(({ events }) => events)).toEqual([])
+})
+
+test('m4 crosses both pits and returns to the safe entrance without a transfer', () => {
+  const run = createWalkthrough({ mapId: 'm4', spawnId: 'spawn_from_village' })
+  run.approach('p_to_village')
+  run.walkTo(320)
+  expect(run.feetY()).toBe(1152)
+  expect(run.trace.flatMap(({ events }) => events)).toEqual([])
+})
+
+test.each([860, 2910])('walking east from x=%i into a cavern pit triggers void recovery', (x) => {
+  const run = createWalkthrough({ mapId: 'm4', spawnId: 'spawn_from_village' })
+  run.walkTo(x)
+  for (let tick = 0; tick < 150 && run.map().id === 'm4'; tick++) run.advance({ moveX: 1 })
+  expect(run.trace.flatMap(({ events }) => events)).toMatchObject([
+    { kind: 'playerDied', cause: 'void' },
+    { kind: 'playerRespawned', ...hubSpawn },
+  ])
 })

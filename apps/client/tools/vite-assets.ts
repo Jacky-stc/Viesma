@@ -42,7 +42,10 @@ export function viesmaAssets(): Plugin {
         if (!request.url?.startsWith(server.config.base) || !path?.startsWith('game-assets/')) return next()
         const bytes = assets.files.get(path)
         response.statusCode = bytes ? 200 : 404
-        response.setHeader('Content-Type', bytes && path.endsWith('.png') ? 'image/png' : 'text/plain; charset=utf-8')
+        response.setHeader(
+          'Content-Type',
+          bytes && path.endsWith('.jpg') ? 'image/jpeg' : bytes && path.endsWith('.png') ? 'image/png' : 'text/plain; charset=utf-8'
+        )
         response.end(bytes ?? 'Asset unavailable')
       })
     },

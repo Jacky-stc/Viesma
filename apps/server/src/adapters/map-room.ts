@@ -14,6 +14,7 @@ import { MapRoomSchema, updateMapRoomSchema, type MapRoomState } from '@viesma/n
 import {
   allocateApMessage,
   cancelTransferMessage,
+  cavernMapRoomName,
   checkJoinVersion,
   combatDamageMessage,
   consumeItemMessage,
@@ -45,7 +46,8 @@ import { mapRoomCapacity, type MapRuntime } from '../runtime/map-runtime.ts'
 import type { GroundLootFeed, RoomPeer, WorldCoordinator } from '../runtime/world-coordinator.ts'
 
 export function createDestinationRoom(mapId: OnlineMapId) {
-  return matchMaker.createRoom(mapId === 'village' ? villageMapRoomName : mapRoomName, {})
+  const names: Record<OnlineMapId, string> = { m1: mapRoomName, village: villageMapRoomName, m4: cavernMapRoomName }
+  return matchMaker.createRoom(names[mapId], {})
 }
 
 function sendCredential(client: Client, message: string, payload: MapRoomSession | TransferOffer): void {

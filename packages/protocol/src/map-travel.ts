@@ -1,7 +1,11 @@
 import { isNonNegativeSafeInteger } from '@viesma/domain'
 import { isWireId, parseMapRoomJoin, type MapRoomJoin } from './map-room.js'
 
-export type OnlineMapId = 'm1' | 'village'
+const onlineMaps = ['m1', 'village', 'm4'] as const
+export type OnlineMapId = (typeof onlineMaps)[number]
+export function isOnlineMapId(value: unknown): value is OnlineMapId {
+  return onlineMaps.some((id) => id === value)
+}
 
 export type MapAdmission =
   | { readonly kind: 'fresh' }
@@ -84,7 +88,7 @@ export function parseTransferOffer(value: unknown): TransferOffer | undefined {
   if (
     (requestId === null || isNonNegativeSafeInteger(requestId)) &&
     isWireId(roomId) &&
-    (mapId === 'm1' || mapId === 'village') &&
+    isOnlineMapId(mapId) &&
     isNonNegativeSafeInteger(mapEpoch) &&
     isWireId(ticket)
   )

@@ -137,12 +137,12 @@ Client 以同樣30Hz跑 local physics，render 以 `requestAnimationFrame` 自�
 
 ### 4.6 M3.1 M1 開發房
 
-- 本機 server 註冊 `map`（M1）及 `village` 房型。開發角色初次進入 M1。Colyseus 管理 WebSocket、一次性 transport seat、逾時及空房銷毀。傳送與重連另由 WorldCoordinator 驗證角色所有權及 application seat。
+- 本機 server 註冊 `map`（M1）、`village` 及 `m4`（Crystal Cavern）房型。開發角色初次進入 M1。Colyseus 管理 WebSocket、一次性 transport seat、逾時及空房銷毀。傳送與重連另由 WorldCoordinator 驗證角色所有權及 application seat。
 - 每個 server 建立一個 WorldCoordinator。第一間房註冊時啟動單一 monotonic `createFixedTickDriver`，依 map instance ID 順序同步步進各房。新房以當前 world tick 為起點。房間各自擁有 state、actor registry 與待處理輸入。補跑以每次喚醒最多 5 ticks 為限，維持 `dt = 1 / 30`，剩餘時間留到下次喚醒。補跑尚有欠步時記錄告警並暫停新連線入房，追上後恢復。最後一房離開 coordinator 時停止 scheduler。
 - 初次 Join 在 tick 邊界以 `m1/spawn_from_village` 建立 body。主動離房立即撤銷輸入並釋放角色席位，下一 tick 移除 body。異常斷線進入 §6 的重連保留期。房間銷毀會清空房間狀態並解除 scheduler 註冊。
 - 線上 `InputFrame` 驗證 exact fields、版本、連線／地圖 epoch、序號和型別。每角色以 40/s、burst 80 限流，WebSocket payload 上限為 4 KiB。§5.1 佇列出隊的 `attackPressed` 與 `fireBurstPressed` 邊緣都與角色、生命及輸入序號綁定。含 damage、HP、attack ID、hit result 或 target 位置的輸入幀整筆拒絕。
 - `@viesma/protocol` 定義 wire DTO。Server 把 domain state 投影成角色 ID、左上角座標、朝向、狀態與 HP／MaxHP，再由 `@viesma/network-colyseus` 的 Schema 送出。公開房間欄位包含 map ID、map instance ID、內容 hash 與 server tick。Colyseus 每 100 ms 評估一次最新快照。只有本人收到自己的角色 ID 與連線／地圖 epoch。
-- Browser 以同一份地圖資料計算版本資訊並檢查入房版本。線上模式提供匿名開發角色、即時移動、M1 ↔ Village 傳送及重連。本地模式提供七圖走訪。
+- Browser 以同一份地圖資料計算版本資訊並檢查入房版本。線上模式提供匿名開發角色、即時移動、M1 ↔ Village ↔ M4 傳送及重連。本地模式提供七圖走訪。
 
 ## 5. Input protocol 與同步
 
@@ -207,7 +207,7 @@ Server 公告 `protocolVersion`、`balanceVersion` 與 `mapContentHash`。所有
 
 M3.4 由 WorldCoordinator 獨占角色路由，以穩定的 `characterId` 識別角色，以具體 socket 綁定及 `connectionEpoch` 驗證私有通道。MapRuntime 擁有角色席位、輸入佇列與唯一的 simulation body。預留的目的席位在交接前沒有 body 或輸入權限。同一角色每個 world tick 至多步進一次，只有當前綁定可收到 owner-only checkpoint。舊連線的輸入、離房與逾時回呼均需核對當前綁定。提交前失敗回來源，提交後從目的地恢復。
 
-1. ↑／W／觸控 ↑ 合併為單次按下邊緣。WorldCoordinator 在步進前驗證當前 socket、`mapEpoch`、request ID、存活、接地、動作及權威 AABB 交疊。目的 room 和 spawn 取自既有的 Village ↔ M1 portal。保留來源席位並清除移動輸入，待交接的 body 停在來源。
+1. ↑／W／觸控 ↑ 合併為單次按下邊緣。WorldCoordinator 在步進前驗證當前 socket、`mapEpoch`、request ID、存活、接地、動作及權威 AABB 交疊。目的 room 和 spawn 取自既有的 Village ↔ M1、Village ↔ M4 portal。保留來源席位並清除移動輸入，待交接的 body 停在來源。
 2. 對同地圖選擇最早有空席的 room，無 room 時建立一間，已存在的目的房皆滿時回報失敗。Active、reconnect 與 incoming reservation 共用每房 20 個角色席位。Colyseus 另限制 20 個 transport 席位。整段交接最多 10 秒，保留目的席位後發 owner-only `TransferOffer`。一次性 ticket 綁定角色、來源綁定、目的 room 及下一個 `mapEpoch`。Client 用 ticket 和自己的 reconnect 憑證向目的 room 入房。
 3. 目的 socket 通過驗證後暫候，直到下一個可入房的 world tick。WorldCoordinator 先驗證雙方席位並準備離開與到達狀態。準備成功後，在房間步進前依序移除來源席位與 body、安裝目的席位與 body、更新路由與世代並銷毀 ticket。傳送保留身分、生命與 HP／MP，重置移動、速度、朝向與生成保護。路由生效後才對目的 socket 發 `MapRoomJoined` 並關閉舊連線。目的通知失敗時保留目的角色席位供重連。Client 等待匹配的公開狀態和本人 checkpoint 後顯示目的房。
 4. 提交前銷毀或拒絕目的連線、收到 `CancelTransfer`、滿房或逾時時，釋放預留席位並恢復來源的中立狀態與輸入資格。本人用 `TransferFailure` 的 request ID 和錯誤碼對應請求。舊 ticket 與舊 socket 回呼不能改變新綁定。`WORLD_TICK_BACKLOG` 暫停新入房與交接提交，過期仍照 monotonic 時間處理。
@@ -223,7 +223,7 @@ M4.4 已確認的 Death 優先於 portal 選擇。既有 portal 票券與預留�
 
 M4.1 將怪物的唯一權威狀態放在 `SimulationState.map.monsters`。MapRuntime 建房時將已驗證的出生配置轉為純 simulation 定義，注入 ID、RNG 與 solid 掃掠函式。每個 room 從 spawn ID 的字典序分配 ID，在固定 tick 依 monster ID 順序更新及投影。角色先完成當 tick 的移動與生命週期，再供怪物選擇目標。交接凍結的角色暫不參與該 tick，重連 grace 仍保有 body 的角色照常參與。
 
-M1 啟用已驗證的 10 個出生點，Village 維持安全區，Bat 以現有 M2 地圖資料與測試用幾何驗證。房間仍存活時空房繼續步進，晚加入和重連讀取當前投影。M4.4 退役 M3.3 的半血／移除指令；測試以出生配置、輸入與 reward port 注入條件。銷毀房間時清除實體及傷害訊息緩衝。
+M1 啟用已驗證的 10 個出生點，M4 依相同規則啟用 4 個 Mushroom 與 8 個 Bat 出生區，Village 維持安全區。房間仍存活時空房繼續步進，晚加入和重連讀取當前投影。M4.4 退役 M3.3 的半血／移除指令；測試以出生配置、輸入與 reward port 注入條件。銷毀房間時清除實體及傷害訊息緩衝。
 
 Return 到出生點後重置 HP、攻擊與 aggro 狀態，記錄重置 tick 並分配新 encounter ID，保留原 monster ID 與 generation。M4.4 的 Protocol v4 公開快照包含怪物 HP、generation 與表現狀態（`patrol`、`attack`、`rewardPending`、`dead`、`respawnWait`、`spawning`），以及角色的重生保護狀態。AI 目標、encounter ID、帳本及獎勵資格留在伺服器。
 
@@ -231,7 +231,7 @@ Return 到出生點後重置 HP、攻擊與 aggro 狀態，記錄重置 tick 並
 
 M4.2 在角色控制器與怪物 FSM 步進後，以同一份 map state 先結算玩家命中，再依 monster ID 結算怪物命中。Swing ID、接受 tick、輸入序號及鎖定朝向留在角色動作。凡在 Return 重置 tick 或之前接受的 swing 都不能命中新 encounter。HP 歸零的怪物保留原 ID 及 encounter，進入停止戰鬥的狀態。這一階段的傷害結果留在 `step` events，兩端仍使用公開 HP 和既有本人動作 checkpoint。按住、衝突或已過期輸入不會在 cooldown 結束時補發攻擊。
 
-VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。VF.Staff.3 發布配對為 v9／`mvp-3`。M5.6 使用同一 wire 版本及 `mvp-4`，入房時比對 balanceVersion。上述戰鬥與升級修正使用 `mvp-5`，wire 版本不變。
+VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。VF.Staff.3 發布配對為 v9／`mvp-3`。M5.6 使用同一 wire 版本及 `mvp-4`，入房時比對 balanceVersion。上述戰鬥與升級修正使用 `mvp-5`。M4 專屬地形、返村門位置及怪物巡邏區更新至 `mvp-6`，wire 版本不變。
 
 Fire Burst 在既有固定 tick 中檢查並扣 MP，使用相同攻擊 ID、接受 tick、鎖定朝向與 encounter reward pipeline。怪物的 `hitstunUntilTick` 只由 simulation 更新。玩家命中先於怪物命中結算，因此同 tick 的未結算打擊可被打斷。客戶端用輸入序號對齊本機預測 F0 和權威接受 tick，預測施法時 HUD 暫扣一次 MP，收到對應 ack 後採用 owner checkpoint 的 MP，遠端用公開快照的 `attackKind` 和開始 tick 取樣同一套呈現時鐘。
 

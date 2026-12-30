@@ -1944,3 +1944,74 @@ test('picks up private drops and uses potions on keyboard and landscape touch ac
     await fixture.close()
   }
 })
+
+test('two players travel through Village to m4, share combat and return', async ({ page, browser }, info) => {
+  test.setTimeout(120000)
+  const other = await browser.newPage()
+  const fixture = await startBrowserFixtureServer({ groundLootScenario: true })
+  const clients = [page, other]
+  const errors = []
+  try {
+    const travelers = await Promise.all(
+      clients.map(async (client) => {
+        await client.setViewportSize({ width: 800, height: 520 })
+        client.on('pageerror', (e) => errors.push(e.message))
+        await client.route('**/api/auth/session', (route) => route.fulfill({ status: 404 }))
+        const first = await routeFixtureRoom(client, fixture)
+        const next = await routeFixtureTravel(client, fixture)
+        await client.goto('/?multiplayerDiagnostics=1')
+        await client.getByLabel('場景模式').selectOption('multiplayer')
+        await expect(client.getByLabel('目前地圖')).toHaveText('Forest Entrance', { timeout: 15000 })
+        return { client, seat: () => next() ?? first() }
+      })
+    )
+    const travel = async (portal, name) => {
+      for (const { client, seat } of travelers) await travelForShop(client, fixture, seat(), portal, name)
+      for (const client of clients) await expect(client.getByLabel('同房角色數')).toHaveText('同房 2 人')
+      expect(travelers[0].seat().roomId).toBe(travelers[1].seat().roomId)
+    }
+    const ids = () => travelers.map(({ seat }) => fixture.movementAt(seat()).characterId)
+    const original = ids()
+    expect(new Set(original).size).toBe(2)
+    await travel('p_to_village', 'Village')
+    await travel('p_to_m4', 'Underground Cave')
+    expect(ids()).toEqual(original)
+    const cave = travelers[0].seat()
+    const stage = (client) => client.locator('.playground-canvas')
+    for (const client of clients) {
+      await expect(stage(client)).toHaveAttribute('data-parallax-textures', '12')
+      await expect.poll(async () => (await monsterProjection(client)).monsters.length).toBe(12)
+    }
+    const initial = (await monsterProjection(page)).monsters
+    expect(initial.filter((m) => m.archetypeId === 'bat')).toHaveLength(8)
+    expect(initial.filter((m) => m.archetypeId === 'mushroom')).toHaveLength(4)
+    const monsterIds = (monsters) => monsters.map((m) => m.monsterId).sort()
+    expect(monsterIds((await monsterProjection(other)).monsters)).toEqual(monsterIds(initial))
+    const target = initial.filter((m) => m.archetypeId === 'mushroom').sort((a, b) => a.x - b.x)[0]
+    await page.getByLabel('平台測試場').focus()
+    await page.keyboard.down('ArrowRight')
+    try {
+      await expect.poll(() => fixture.movementAt(cave).x, { intervals: [20] }).toBeGreaterThan(350)
+    } finally {
+      await page.keyboard.up('ArrowRight')
+    }
+    await expect.poll(async () => Number(await stage(other).getAttribute('data-remote-authority-x'))).toBeGreaterThan(350)
+    await Promise.all(clients.map((client, i) => client.screenshot({ path: info.outputPath('cavern-player-' + i + '.png') })))
+    await page.keyboard.press('KeyL')
+    await expect.poll(() => fixture.monsterHp(cave, target.monsterId)).toBeLessThan(target.hp)
+    const hp = fixture.monsterHp(cave, target.monsterId)
+    fixture.placeAtLootFixturePortal(cave, 'p_to_village')
+    for (const client of clients) {
+      await expect.poll(async () => (await monsterProjection(client)).monsters.find((m) => m.monsterId === target.monsterId)?.hp).toBe(hp)
+    }
+
+    await travel('p_to_village', 'Village')
+    expect(ids()).toEqual(original)
+    expect(fixture.players(cave)).toEqual([])
+    for (const client of clients) await expect.poll(async () => (await monsterProjection(client)).monsters.length).toBe(0)
+    expect(errors).toEqual([])
+  } finally {
+    await Promise.all(clients.map((client) => client.close()))
+    await fixture.close()
+  }
+})

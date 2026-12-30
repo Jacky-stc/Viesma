@@ -684,10 +684,11 @@ export function createMapSpriteView(
   }
   if (showLocalPreview) {
     for (const [archetypeId, id] of Object.entries(visualIds.monsters)) {
-      const spawn = map.monsterSpawns.find(({ monsterArchetypeId }) => monsterArchetypeId === archetypeId)
-      if (spawn) {
+      for (const spawn of map.monsterSpawns) {
+        if (spawn.monsterArchetypeId !== archetypeId) continue
         add(id, spawn.position.x, spawn.position.y)
         previewMonsters?.set(spawn.id, { position: spawn.position, state: 'patrol' })
+        if (map.id !== 'm4') break
       }
     }
     const loot = map.lootFallbacks[0]

@@ -12,7 +12,7 @@ M2.1 的匯入入口是 `loadGameData(source, tiledExports)`。每筆 export 提
 | [M1 Forest Entrance](../packages/game-data/src/maps/m1.json) | Village 門在西側，M5 門在裂隙東側。跑跳到較高的單向橋面，再持續向對岸移動。從西岸 x 約 1190 或東岸 x 約 1490 起跳即可落到橋面，直接走下缺口會墜落。 |
 | [M2 Eastern Plains](../packages/game-data/src/maps/m2.json) | 寬闊地面連接西側 Village 門和東側 M6 門，沿途有離地矮台及可往上跳的瞭望平台。 |
 | [M3 Rocky Hills](../packages/game-data/src/maps/m3.json) | 西側平地有返村門，往東可從矮石台跳上中段及山脊，另有靠地面的凸台。 |
-| [M4 Underground Cave](../packages/game-data/src/maps/m4.json) | 西側有返村門，洞頂連至地圖上緣，狹窄路段仍留足角色可通行的淨空。從踏階可跳上兩端的窄平台。 |
+| [M4 Underground Cave](../packages/game-data/src/maps/m4.json) | 西側安全入口，跨越兩個 80 單位深坑及中央戰鬥區，東側返村。兩組高處探索路線共 9 個單向平台。[地形、素材與驗收](evidence/crystal-cavern/terrain.md) |
 | [M5 Deep Forest](../packages/game-data/src/maps/m5.json) | 西側返回 M1。地面貫通，西側根台、中段樹枝與東側分層踏面提供數條向上的路徑。 |
 | [M6 Ancient Ruins](../packages/game-data/src/maps/m6.json) | 西側返回 M2。沿西側石階可跳上露台。東側祭壇前的裂隙寬 104 world units，兩側皆可用跑跳通過，從缺口墜落則會返村。 |
 

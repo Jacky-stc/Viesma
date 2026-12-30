@@ -1,0 +1,962 @@
+{
+  "schemaVersion": 1,
+  "name": "Crystal Cavern",
+  "compatibility": "custom",
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "width": 3200,
+    "height": 720
+  },
+  "groundBands": [],
+  "collisionReference": [],
+  "showCollision": false,
+  "camera": {
+    "x": 340.0760000000103,
+    "y": -244.34421531368275,
+    "zoom": 0.6065306597126333,
+    "clamp": true,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "character": {
+    "visible": true,
+    "assetId": null,
+    "x": 640,
+    "y": 590,
+    "height": 80,
+    "width": 32
+  },
+  "backgroundColor": "#17212f",
+  "assets": [
+    {
+      "id": "a75ca52c-e0a6-422f-aafb-84e305ae24d4",
+      "name": "Gemini_Generated_Image_4264eaf9dc8c9b0a.png",
+      "mime": "image/png",
+      "width": 1728,
+      "height": 576,
+      "bytes": 1865213
+    },
+    {
+      "id": "6dab98f1-f147-4281-9ee7-579456b24c81",
+      "name": "Gemini_Generated_Image_4ba8048949d34d81.png",
+      "mime": "image/png",
+      "width": 1728,
+      "height": 576,
+      "bytes": 1763360
+    },
+    {
+      "id": "ac3441ca-fa0c-48a7-b50a-76a34172a27c",
+      "name": "Gemini_Generated_Image_cb0527421e4af4da.png",
+      "mime": "image/png",
+      "width": 1728,
+      "height": 576,
+      "bytes": 1904254
+    },
+    {
+      "id": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+      "name": "diagnostic-crystal-standard.png",
+      "mime": "image/png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 951814
+    },
+    {
+      "id": "3c4a83ad-9e6-ground-surface",
+      "name": "ground-surface.png",
+      "mime": "image/png",
+      "width": 672,
+      "height": 71,
+      "bytes": 110965,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 672,
+          "height": 176
+        },
+        "slotId": "ground-surface",
+        "category": "ground-surface",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 8,
+          "y": 8,
+          "width": 696,
+          "height": 200
+        },
+        "cropRect": {
+          "x": 20,
+          "y": 72,
+          "width": 672,
+          "height": 71
+        },
+        "pivot": {
+          "x": 0,
+          "y": 8
+        },
+        "sourcePivot": {
+          "x": 20,
+          "y": 80
+        },
+        "worldScale": 0.235,
+        "tileX": true,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 16px；保留原始 Alpha，請檢查是否為描邊雜訊",
+          "內框低透明度邊緣 2px"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-ground-fill",
+      "name": "ground-fill.png",
+      "mime": "image/png",
+      "width": 280,
+      "height": 280,
+      "bytes": 168812,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "top-left",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 280,
+          "height": 280
+        },
+        "slotId": "ground-fill",
+        "category": "ground-fill",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 712,
+          "y": 8,
+          "width": 304,
+          "height": 304
+        },
+        "cropRect": {
+          "x": 724,
+          "y": 20,
+          "width": 280,
+          "height": 280
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "sourcePivot": {
+          "x": 724,
+          "y": 20
+        },
+        "worldScale": 0.235,
+        "tileX": true,
+        "tileY": true,
+        "warnings": []
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-left-edge",
+      "name": "left-edge.png",
+      "mime": "image/png",
+      "width": 218,
+      "height": 257,
+      "bytes": 85531,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 224,
+          "height": 280
+        },
+        "slotId": "left-edge",
+        "category": "left-edge",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 1024,
+          "y": 8,
+          "width": 248,
+          "height": 304
+        },
+        "cropRect": {
+          "x": 1039,
+          "y": 31,
+          "width": 218,
+          "height": 257
+        },
+        "pivot": {
+          "x": 109,
+          "y": 49
+        },
+        "sourcePivot": {
+          "x": 1148,
+          "y": 80
+        },
+        "worldScale": 0.235,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 1062px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-right-edge",
+      "name": "right-edge.png",
+      "mime": "image/png",
+      "width": 84,
+      "height": 274,
+      "bytes": 46984,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 224,
+          "height": 280
+        },
+        "slotId": "right-edge",
+        "category": "right-edge",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 1280,
+          "y": 8,
+          "width": 248,
+          "height": 304
+        },
+        "cropRect": {
+          "x": 1362,
+          "y": 23,
+          "width": 84,
+          "height": 274
+        },
+        "pivot": {
+          "x": 42,
+          "y": 57
+        },
+        "sourcePivot": {
+          "x": 1404,
+          "y": 80
+        },
+        "worldScale": 0.235,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 22px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-platform-large",
+      "name": "platform-large.png",
+      "mime": "image/png",
+      "width": 498,
+      "height": 178,
+      "bytes": 147098,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 504,
+          "height": 192
+        },
+        "slotId": "platform-large",
+        "category": "platform-large",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 8,
+          "y": 328,
+          "width": 528,
+          "height": 216
+        },
+        "cropRect": {
+          "x": 23,
+          "y": 347,
+          "width": 498,
+          "height": 178
+        },
+        "pivot": {
+          "x": 249,
+          "y": 41
+        },
+        "sourcePivot": {
+          "x": 272,
+          "y": 388
+        },
+        "worldScale": 0.333333,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 494px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-platform-medium",
+      "name": "platform-medium.png",
+      "mime": "image/png",
+      "width": 386,
+      "height": 155,
+      "bytes": 90836,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 392,
+          "height": 192
+        },
+        "slotId": "platform-medium",
+        "category": "platform-medium",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 544,
+          "y": 328,
+          "width": 416,
+          "height": 216
+        },
+        "cropRect": {
+          "x": 559,
+          "y": 358,
+          "width": 386,
+          "height": 155
+        },
+        "pivot": {
+          "x": 193,
+          "y": 30
+        },
+        "sourcePivot": {
+          "x": 752,
+          "y": 388
+        },
+        "worldScale": 0.306122,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 220px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-platform-small",
+      "name": "platform-small.png",
+      "mime": "image/png",
+      "width": 210,
+      "height": 151,
+      "bytes": 52400,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 216,
+          "height": 192
+        },
+        "slotId": "platform-small",
+        "category": "platform-small",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 968,
+          "y": 328,
+          "width": 240,
+          "height": 216
+        },
+        "cropRect": {
+          "x": 983,
+          "y": 360,
+          "width": 210,
+          "height": 151
+        },
+        "pivot": {
+          "x": 105,
+          "y": 28
+        },
+        "sourcePivot": {
+          "x": 1088,
+          "y": 388
+        },
+        "worldScale": 0.296296,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 69px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-rock",
+      "name": "rock.png",
+      "mime": "image/png",
+      "width": 282,
+      "height": 152,
+      "bytes": 66597,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "bottom-center",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 288,
+          "height": 192
+        },
+        "slotId": "rock",
+        "category": "rock",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 1216,
+          "y": 328,
+          "width": 312,
+          "height": 216
+        },
+        "cropRect": {
+          "x": 1231,
+          "y": 360,
+          "width": 282,
+          "height": 152
+        },
+        "pivot": {
+          "x": 141,
+          "y": 172
+        },
+        "sourcePivot": {
+          "x": 1372,
+          "y": 532
+        },
+        "worldScale": 0.145,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 375px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-slope-up",
+      "name": "slope-up.png",
+      "mime": "image/png",
+      "width": 346,
+      "height": 203,
+      "bytes": 105964,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 352,
+          "height": 232
+        },
+        "slotId": "slope-up",
+        "category": "slope-up",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 8,
+          "y": 560,
+          "width": 376,
+          "height": 256
+        },
+        "cropRect": {
+          "x": 23,
+          "y": 586,
+          "width": 346,
+          "height": 203
+        },
+        "pivot": {
+          "x": -3,
+          "y": 218
+        },
+        "sourcePivot": {
+          "x": 20,
+          "y": 804
+        },
+        "worldScale": 0.235,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 404px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-slope-down",
+      "name": "slope-down.png",
+      "mime": "image/png",
+      "width": 346,
+      "height": 213,
+      "bytes": 97303,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "surface",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 352,
+          "height": 232
+        },
+        "slotId": "slope-down",
+        "category": "slope-down",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 392,
+          "y": 560,
+          "width": 376,
+          "height": 256
+        },
+        "cropRect": {
+          "x": 407,
+          "y": 581,
+          "width": 346,
+          "height": 213
+        },
+        "pivot": {
+          "x": -3,
+          "y": 43
+        },
+        "sourcePivot": {
+          "x": 404,
+          "y": 624
+        },
+        "worldScale": 0.235,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 506px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-plant",
+      "name": "plant.png",
+      "mime": "image/png",
+      "width": 314,
+      "height": 151,
+      "bytes": 88479,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "bottom-center",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 320,
+          "height": 232
+        },
+        "slotId": "plant",
+        "category": "plant",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 776,
+          "y": 560,
+          "width": 344,
+          "height": 256
+        },
+        "cropRect": {
+          "x": 791,
+          "y": 612,
+          "width": 314,
+          "height": 151
+        },
+        "pivot": {
+          "x": 157,
+          "y": 192
+        },
+        "sourcePivot": {
+          "x": 948,
+          "y": 804
+        },
+        "worldScale": 0.145,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 1896px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "3c4a83ad-9e6-theme",
+      "name": "theme.png",
+      "mime": "image/png",
+      "width": 228,
+      "height": 226,
+      "bytes": 80305,
+      "source": "Tileset:standard-v1",
+      "tileset": {
+        "templateId": "standard-v1",
+        "templateVersion": 1,
+        "sourceSha256": "326b3f0a0ca7f6ca4d00b0ef95dd428452d157b8a0d80f415e84cba84600614a",
+        "anchor": "bottom-center",
+        "padding": 12,
+        "expectedDimensions": {
+          "width": 376,
+          "height": 232
+        },
+        "slotId": "theme",
+        "category": "theme",
+        "sourceAssetId": "3c4a83ad-9e69-4a7e-b33a-d75f0059e2fe",
+        "sourceWidth": 1536,
+        "sourceHeight": 1024,
+        "sourceRect": {
+          "x": 1128,
+          "y": 560,
+          "width": 400,
+          "height": 256
+        },
+        "cropRect": {
+          "x": 1214,
+          "y": 575,
+          "width": 228,
+          "height": 226
+        },
+        "pivot": {
+          "x": 114,
+          "y": 229
+        },
+        "sourcePivot": {
+          "x": 1328,
+          "y": 804
+        },
+        "worldScale": 0.145,
+        "tileX": false,
+        "tileY": false,
+        "warnings": [
+          "內框偵測到孤立低 Alpha 像素 1332px；保留原始 Alpha，請檢查是否為描邊雜訊"
+        ]
+      }
+    },
+    {
+      "id": "34f8bd9c-c25c-427c-81bc-8209571eb5ce",
+      "name": "Gemini_Generated_Image_0acec7450c601733.png",
+      "mime": "image/png",
+      "width": 2496,
+      "height": 416,
+      "bytes": 1877141
+    },
+    {
+      "id": "7d2f28e1-4dae-45e4-8669-87a5ce623f03",
+      "name": "Gemini_Generated_Image_dd1143171c4eb719.jpeg",
+      "mime": "image/jpeg",
+      "width": 1344,
+      "height": 756,
+      "bytes": 480490
+    }
+  ],
+  "layers": [
+    {
+      "id": "cavern-0",
+      "name": "L0 Cave Base",
+      "assetId": "7d2f28e1-4dae-45e4-8669-87a5ce623f03",
+      "plane": "background",
+      "anchor": "viewport-cover",
+      "factorX": 0,
+      "factorY": 0,
+      "x": 0,
+      "y": 0,
+      "scale": 1,
+      "opacity": 1,
+      "repeatX": false,
+      "repeatY": false,
+      "terrainRole": "none",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 0,
+      "worldSize": null
+    },
+    {
+      "id": "cavern-1",
+      "name": "L1 Distant Rocks",
+      "assetId": "ac3441ca-fa0c-48a7-b50a-76a34172a27c",
+      "plane": "background",
+      "anchor": "map-bottom",
+      "factorX": 0.1,
+      "factorY": 1.05,
+      "x": 0,
+      "y": 0,
+      "scale": 1.651,
+      "opacity": 0.65,
+      "repeatX": true,
+      "repeatY": false,
+      "terrainRole": "none",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 10,
+      "worldSize": null
+    },
+    {
+      "id": "cavern-2",
+      "name": "L2 Far Crystals",
+      "assetId": "6dab98f1-f147-4281-9ee7-579456b24c81",
+      "plane": "background",
+      "anchor": "map-bottom",
+      "factorX": 0.3,
+      "factorY": 1.15,
+      "x": 0,
+      "y": 0,
+      "scale": 1.751,
+      "opacity": 0.7,
+      "repeatX": true,
+      "repeatY": false,
+      "terrainRole": "none",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 20,
+      "worldSize": null
+    },
+    {
+      "id": "cavern-3",
+      "name": "L3 Main Cavern",
+      "assetId": "a75ca52c-e0a6-422f-aafb-84e305ae24d4",
+      "plane": "background",
+      "anchor": "map-bottom",
+      "factorX": 0.6,
+      "factorY": 1,
+      "x": 0,
+      "y": 0,
+      "scale": 1.651,
+      "opacity": 1,
+      "repeatX": true,
+      "repeatY": false,
+      "terrainRole": "none",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 30,
+      "worldSize": null
+    },
+    {
+      "id": "cavern-4",
+      "name": "L4 Foreground",
+      "assetId": null,
+      "plane": "foreground",
+      "anchor": "map-bottom",
+      "factorX": 1.1,
+      "factorY": 1,
+      "x": 0,
+      "y": 0,
+      "scale": 1,
+      "opacity": 1,
+      "repeatX": true,
+      "repeatY": false,
+      "terrainRole": "none",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 50,
+      "worldSize": null
+    },
+    {
+      "id": "cavern-5",
+      "name": "Ground Surface",
+      "assetId": "34f8bd9c-c25c-427c-81bc-8209571eb5ce",
+      "plane": "terrain",
+      "anchor": "world-top-left",
+      "factorX": 1,
+      "factorY": 0.35,
+      "x": 0,
+      "y": 562,
+      "scale": 0.151,
+      "opacity": 1,
+      "repeatX": true,
+      "repeatY": false,
+      "terrainRole": "surface",
+      "fillToViewportBottom": true,
+      "visible": false,
+      "order": 40,
+      "worldSize": null
+    },
+    {
+      "id": "cavern-6",
+      "name": "Decorations",
+      "assetId": null,
+      "plane": "decoration",
+      "anchor": "world-top-left",
+      "factorX": 1,
+      "factorY": 1,
+      "x": 0,
+      "y": 0,
+      "scale": 1,
+      "opacity": 1,
+      "repeatX": false,
+      "repeatY": false,
+      "terrainRole": "none",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 60,
+      "worldSize": null
+    },
+    {
+      "id": "cavern-7",
+      "name": "Ground Fill",
+      "assetId": null,
+      "plane": "terrain",
+      "anchor": "ground-fill",
+      "factorX": 1,
+      "factorY": 1,
+      "x": 0,
+      "y": 590,
+      "scale": 1,
+      "opacity": 1,
+      "repeatX": true,
+      "repeatY": true,
+      "terrainRole": "fill",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 35,
+      "worldSize": {
+        "width": 3200,
+        "height": 130
+      }
+    },
+    {
+      "id": "cavern-8",
+      "name": "Floating Platform",
+      "assetId": "3c4a83ad-9e6-platform-small",
+      "plane": "terrain",
+      "anchor": "world-top-left",
+      "factorX": 1,
+      "factorY": 1,
+      "x": 850,
+      "y": 430,
+      "scale": 1,
+      "opacity": 1,
+      "repeatX": false,
+      "repeatY": false,
+      "terrainRole": "platform",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 45,
+      "worldSize": null
+    },
+    {
+      "id": "c2b035da-fd02-40f5-ba5c-a941c7b9c7a7",
+      "name": "Ground Fill · ground-fill",
+      "assetId": "3c4a83ad-9e6-ground-fill",
+      "plane": "terrain",
+      "anchor": "ground-fill",
+      "factorX": 1,
+      "factorY": 1,
+      "x": 0,
+      "y": 590,
+      "scale": 0.601,
+      "opacity": 1,
+      "repeatX": true,
+      "repeatY": true,
+      "terrainRole": "fill",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 70,
+      "worldSize": {
+        "width": 3200,
+        "height": 130
+      }
+    },
+    {
+      "id": "36829d90-7dc9-44d8-a30d-5448e6db1f5f",
+      "name": "Ground Surface · ground-surface",
+      "assetId": "3c4a83ad-9e6-ground-surface",
+      "plane": "terrain",
+      "anchor": "world-top-left",
+      "factorX": 1,
+      "factorY": 1,
+      "x": 0,
+      "y": 588.12,
+      "scale": 0.501,
+      "opacity": 1,
+      "repeatX": true,
+      "repeatY": false,
+      "terrainRole": "surface",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 70,
+      "worldSize": null
+    },
+    {
+      "id": "d229b7e0-91d1-47d0-92f3-ee5ea450935f",
+      "name": "Floating Platform · platform-large",
+      "assetId": "3c4a83ad-9e6-platform-large",
+      "plane": "terrain",
+      "anchor": "world-top-left",
+      "factorX": 1,
+      "factorY": 1,
+      "x": 317.000083,
+      "y": 426.333347,
+      "scale": 0.333333,
+      "opacity": 1,
+      "repeatX": false,
+      "repeatY": false,
+      "terrainRole": "platform",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 70,
+      "worldSize": null
+    },
+    {
+      "id": "3384dcd4-654c-4461-a30f-b81c7761395c",
+      "name": "Floating Platform",
+      "assetId": null,
+      "plane": "terrain",
+      "anchor": "world-top-left",
+      "factorX": 1,
+      "factorY": 1,
+      "x": -249.7866915153985,
+      "y": 175.91924692546579,
+      "scale": 1,
+      "opacity": 1,
+      "repeatX": false,
+      "repeatY": false,
+      "terrainRole": "platform",
+      "fillToViewportBottom": true,
+      "visible": true,
+      "order": 80,
+      "worldSize": null
+    }
+  ]
+}

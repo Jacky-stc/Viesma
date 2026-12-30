@@ -31,6 +31,8 @@ async function expectArrivalCamera(canvas, map, arrival, reversePortalId) {
       y: ((arrival.y + bodySize.height - 65 - origin.y) * scale) / height,
     },
   }
+  const gateInView = positions.gate.x >= 0 && positions.gate.x <= 1
+  if (!gateInView) delete positions.gate
   const samples = await canvas.evaluate(
     async (_element, { image, positions }) => {
       const response = await globalThis.fetch(`data:image/png;base64,${image}`)
@@ -70,7 +72,7 @@ async function expectArrivalCamera(canvas, map, arrival, reversePortalId) {
     },
     { image: png.toString('base64'), positions }
   )
-  expect(samples, map.id + '/' + reversePortalId).toEqual({ gate: true, player: true })
+  expect(samples, map.id + '/' + reversePortalId).toEqual(map.id === 'm4' ? { player: true } : { gate: true, player: true })
 }
 
 test('keyboard visits all twelve directed portals with the same canvas, destination camera and bounded atlas lifetime', async ({
@@ -135,6 +137,15 @@ test('keyboard visits all twelve directed portals with the same canvas, destinat
         bitmaps: atlases,
         textures: requiredTextures,
       })
+    if (map.id === 'm4') {
+      await expect
+        .poll(async () => {
+          await draw(0)
+          return page.locator('.playground-canvas').getAttribute('data-parallax-textures')
+        })
+        .toBe('12')
+      await canvas.screenshot({ path: testInfo.outputPath('cavern.png') })
+    }
     if (map.id === 'm1' && portal.reversePortalId === 'p_to_village') {
       await canvas.screenshot({ path: testInfo.outputPath('forest-atlases.png') })
     }

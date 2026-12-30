@@ -36,6 +36,7 @@ export { PROTOCOL_VERSION, checkJoinVersion, type JoinVersion, type JoinVersionR
 export { isPlayerAttackKind, isWireId, parseInputFrame, parseMapRoomJoin } from './map-room.js'
 export type { InputFrame, MapRoomJoin, PublicMapRoom, PublicMonster, PublicPlayer, PublicRoomHeader } from './map-room.js'
 export {
+  isOnlineMapId,
   parseMapAdmission,
   parseMapRoomSession,
   parsePortalRequest,
@@ -62,6 +63,7 @@ export {
 } from './progression.js'
 
 export const mapRoomName = 'map'
+export const cavernMapRoomName = 'm4'
 export const villageMapRoomName = 'village'
 export const inputFrameMessage = 'InputFrame'
 export const mapRoomJoinedMessage = 'MapRoomJoined'

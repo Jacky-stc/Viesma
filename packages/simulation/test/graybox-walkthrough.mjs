@@ -88,6 +88,16 @@ export function createWalkthrough(start = hubSpawn) {
 
   function walkTo(targetX) {
     const moveX = Math.sign(targetX - feetX())
+    if (map().id === 'm4') {
+      // Run up to each pit or uphill step, then jump with normal movement input.
+      const marks = moveX === 1 ? [932, 2564, 2996] : [3588, 3132, 1572, 1068]
+      for (const x of marks) {
+        if (moveX * (x - feetX()) > 0 && moveX * (targetX - x) > 0) {
+          moveUntil(x, moveX)
+          advance({ moveX, jumpPressed: true })
+        }
+      }
+    }
     const gap = gaps[map().id]
     if (gap && ((feetX() < gap.landLeft && targetX > gap.landRight) || (feetX() > gap.landRight && targetX < gap.landLeft))) {
       moveUntil(moveX === 1 ? gap.takeoffRight : gap.takeoffLeft, moveX)

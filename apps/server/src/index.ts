@@ -9,7 +9,7 @@ import {
   createPostgresSessionRepository,
   readPostgresConfig,
 } from '@viesma/persistence'
-import { mapRoomName, PROTOCOL_VERSION, villageMapRoomName, type JoinVersion } from '@viesma/protocol'
+import { cavernMapRoomName, mapRoomName, PROTOCOL_VERSION, villageMapRoomName, type JoinVersion } from '@viesma/protocol'
 import { isValidInventory } from '@viesma/simulation'
 import { createHash, randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
@@ -105,6 +105,7 @@ if (postgres)
   })
 server.define(mapRoomName, createMapRoomClass(world, version, 15, 'm1', admission))
 server.define(villageMapRoomName, createMapRoomClass(world, version, 15, 'village', admission))
+server.define(cavernMapRoomName, createMapRoomClass(world, version, 15, 'm4', admission))
 await server.listen(port, host)
 
 console.info(`Viesma server listening at http://${host}:${port}`)

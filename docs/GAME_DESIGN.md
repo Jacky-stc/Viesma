@@ -22,7 +22,7 @@ graph LR
 | `m1` | Forest Entrance／1–5 | 128 × 32 | 6 Slime Lv2、4 Mushroom Lv4 | 低落差平台與初次戰鬥 |
 | `m2` | Eastern Plains／3–8 | 160 × 24 | 4 Slime Lv4、4 Mushroom Lv6、2 Bat Lv7 | 寬地面與少量飛行怪 |
 | `m3` | Rocky Hills／6–12 | 128 × 48 | 2 Slime Lv6、6 Mushroom Lv8、4 Bat Lv10 | 多層平台 |
-| `m4` | Underground Cave／10–16 | 128 × 40 | 4 Mushroom Lv11、8 Bat Lv13 | 洞穴與狹窄平台 |
+| `m4` | Underground Cave／10–16 | 128 × 40 | 4 Mushroom Lv11、8 Bat Lv13 | 西側入口、兩處深坑、中央戰鬥區、高台及東側返村門 |
 | `m5` | Deep Forest／14–20 | 160 × 48 | 4 Slime Lv15、4 Mushroom Lv17、4 Bat Lv19 | 多層合作戰鬥 |
 | `m6` | Ancient Ruins／18–25 | 160 × 40 | 2 Slime Lv19、4 Mushroom Lv22、6 Bat Lv25 | 最高 MVP 區域 |
 
@@ -31,6 +31,8 @@ graph LR
 ### 1.1 Portal 與 spawn 契約
 
 首次選角與重新登入後選角都從 Forest Entrance（M1）的 `spawn_from_village` 開始。斷線重連沿用原房間，倒地重生仍回 Village。
+
+多人模式開放 Forest Entrance ↔ Village ↔ Underground Cave（Crystal Cavern，`m4`）。洞穴沿用既有等級、戰鬥與獎勵規則。其他連線仍限本地模式。
 
 以下每列代表一對 portal，共 6 條雙向連線、12 個 directed portals。`spawn_*` 為對應 map 內唯一的 destination spawn object ID；另有 Village `spawn_respawn`。
 

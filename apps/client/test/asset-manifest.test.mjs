@@ -536,10 +536,10 @@ test('Tiled image references must match a registered tile atlas by bytes and dim
   expect(() => validateTiledAssetReferences(root, ['map.json'], assets)).toThrow(expect.objectContaining({ code: 'INVALID_DIMENSIONS' }))
 })
 
-test('visual assets preserve the shipped seven-map hash with the M2.5 Guide placement', () => {
+test('visual assets preserve the seven-map hash with Crystal Cavern terrain', () => {
   loadProjectAssets()
   const hash = createHash('sha256').update(serializeMapManifest(loadGrayboxGameData()), 'utf8').digest('hex')
-  expect(hash).toBe('ee0a09e481b4d09daa529cf85a08cb7764685edf809f348a6c2dc62dbe94d5aa')
+  expect(hash).toBe('414093075c94eb5333c9613026bb742294bffc5b33df81c346feb917ff319971')
 })
 
 test('Vite refuses an unapproved PNG import even when explicitly inlined', async () => {

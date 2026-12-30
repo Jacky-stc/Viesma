@@ -3,7 +3,7 @@ import type { TextureImageAsset } from './catalog'
 
 export async function loadTextureImage(image: TextureImageAsset, baseUrl: string, signal: AbortSignal, scaleMode: SCALE_MODE) {
   const response = await fetch(baseUrl + image.output, { signal })
-  if (!response.ok || !response.headers.get('content-type')?.startsWith('image/png')) {
+  if (!response.ok || !response.headers.get('content-type')?.startsWith(image.output.endsWith('.jpg') ? 'image/jpeg' : 'image/png')) {
     throw new Error(`Image unavailable: ${image.id}`)
   }
   const bitmap = await createImageBitmap(await response.blob())
