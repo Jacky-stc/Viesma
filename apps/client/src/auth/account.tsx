@@ -17,6 +17,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react'
 import { Playground } from '../playground/playground'
 import './account.css'
+import { readPlay, savePlay, type SelectedPlay } from './play-resume'
 
 const messages: Record<AuthError['error'] | CharacterError, string> = {
   invalid_request: '無法處理這項請求，請重試。',
@@ -113,7 +114,7 @@ export function Account() {
   const [listError, setListError] = useState('')
   const [listAttempt, setListAttempt] = useState(0)
   const [characterName, setCharacterName] = useState('')
-  const [selected, setSelected] = useState<{ readonly character: CharacterSummary; readonly selection: CharacterSelection }>()
+  const [selected, setSelected] = useState<SelectedPlay>()
   const pending = operation !== undefined
 
   useEffect(() => {
@@ -121,6 +122,7 @@ export function Account() {
     void request<AuthSessionView>('session', { signal: controller.signal })
       .then((session) => {
         if (controller.signal.aborted) return
+        if (!session.account) savePlay(null)
         setAccount(session.account)
         setRestore('done')
       })
@@ -134,12 +136,26 @@ export function Account() {
     if (!account) return
     const controller = new AbortController()
     void request<CharacterListView>('characters', { signal: controller.signal })
-      .then((view) => {
-        if (!controller.signal.aborted) setList(view)
+      .then(async (view) => {
+        if (controller.signal.aborted) return
+        const saved = readPlay()
+        const character = view.characters.find((item) => item.characterId === saved?.characterId)
+        if (saved && character && view.playEnabled) {
+          const { sessionEpoch, resume } = saved
+          if (resume) setSelected({ character, selection: { sessionEpoch, resume } })
+          else {
+            // Refresh between selection and the first owner binding. Never replay a join ticket.
+            await mutate<void>('play/end', { sessionEpoch })
+            if (controller.signal.aborted) return
+            savePlay(null)
+          }
+        } else savePlay(null)
+        setList(view)
       })
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return
         if (failure instanceof AuthRequestError && failure.code === 'AUTH_REQUIRED') {
+          savePlay(null)
           setAccount(null)
           setList(undefined)
           setError(failure.message)
@@ -152,6 +168,7 @@ export function Account() {
 
   function showFailure(failure: unknown) {
     if (failure instanceof AuthRequestError && failure.code === 'AUTH_REQUIRED') {
+      savePlay(null)
       setSelected(undefined)
       setList(undefined)
       setAccount(null)
@@ -181,7 +198,9 @@ export function Account() {
     setOperation('characters/select')
     setError('')
     try {
-      setSelected({ character, selection: await mutate<CharacterSelection>('characters/select', { characterId: character.characterId }) })
+      const selection = await mutate<CharacterSelection>('characters/select', { characterId: character.characterId })
+      savePlay({ characterId: character.characterId, sessionEpoch: selection.sessionEpoch })
+      setSelected({ character, selection })
     } catch (failure) {
       showFailure(failure)
     } finally {
@@ -195,6 +214,7 @@ export function Account() {
     setError('')
     try {
       await mutate<void>('play/end', { sessionEpoch: selected.selection.sessionEpoch })
+      savePlay(null)
       setSelected(undefined)
       if (joinFailed) setError('無法進入 Forest Entrance，請重新選擇角色。')
     } catch (failure) {
@@ -239,6 +259,7 @@ export function Account() {
     setError('')
     try {
       await mutate<void>('logout')
+      savePlay(null)
       setSelected(undefined)
       setList(undefined)
       setListError('')
@@ -312,7 +333,7 @@ export function Account() {
               aria-label="角色選擇"
               aria-busy={(!list && !listError) || pending}
             >
-              <h2>角色選擇</h2>
+              {(list || listError) && <h2>角色選擇</h2>}
               {listError && (
                 <>
                   <p role="alert">{listError}</p>

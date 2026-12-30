@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test'
+import { writeFile } from 'node:fs/promises'
 import { URL } from 'node:url'
 
 async function post(request, origin, operation, data) {
@@ -112,9 +113,26 @@ test('rejects a competing tab while the original lease is live and allows select
       await expect(page.getByLabel('Beginner 狀態').getByText('Lv. 1', { exact: true })).toBeVisible()
     })
 
+    await test.step('reload twice with rotated credentials and keep the lease', async () => {
+      const selections = []
+      page.on('request', (r) => {
+        if (r.url().endsWith('/api/auth/characters/select')) selections.push(r.method())
+      })
+      for (let i = 0; i < 2; i++) {
+        const rejoin = page.waitForRequest((r) => r.url().includes('/matchmake/joinById/'))
+        await page.reload()
+        await rejoin
+        await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+        await expect(page.getByLabel('Beginner 狀態').getByText('Lv. 1', { exact: true })).toBeVisible()
+      }
+      expect(selections).toEqual([])
+      expect(await select(other, name, click, playLeases)).toBe(409)
+    })
     await test.step('return to selection and acquire a new epoch from the second tab', async () => {
       await click(page.getByRole('button', { name: '返回選角' }))
       await expect(page.getByRole('heading', { name: '角色選擇' })).toBeVisible()
+      await page.reload()
+      await expect(choose(page, name)).toBeEnabled()
       const response = await post(other.request, baseURL, 'characters/select', { characterId })
       expect(response.status()).toBe(200)
       const { sessionEpoch } = await response.json()
@@ -124,6 +142,43 @@ test('rejects a competing tab while the original lease is live and allows select
   } finally {
     await other.close()
   }
+})
+
+test('reload before first room binding releases the pending selection without logout', async ({ page, baseURL, playLeases }) => {
+  const mobile = test.info().project.name !== 'desktop'
+  const credentials = { username: mobile ? 'touch_pending_reload' : 'pending_reload', password: 'pending reload fixture password' }
+  expect((await post(page.request, baseURL, 'register', credentials)).status()).toBe(201)
+  expect((await post(page.request, baseURL, 'login', credentials)).status()).toBe(200)
+  const name = mobile ? '重整旅人二' : '重整旅人'
+  expect((await post(page.request, baseURL, 'characters', { name })).status()).toBe(201)
+  await page.goto('/account')
+  const click = (button) => button.click()
+  let release
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route(
+    '**/matchmake/joinOrCreate/**',
+    async (route) => {
+      await pending
+      await route.abort().catch(() => {})
+    },
+    { times: 1 }
+  )
+  const joining = page.waitForRequest((r) => r.url().includes('/matchmake/joinOrCreate/'))
+  try {
+    expect(await select(page, name, click, playLeases)).toBe(200)
+    await joining
+    await page.reload()
+  } finally {
+    release()
+  }
+  await expect(choose(page, name)).toBeEnabled()
+  expect(await select(page, name, click, playLeases)).toBe(200)
+  await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+  await click(page.getByRole('button', { name: '登出', exact: true }))
+  await expect(page.getByRole('button', { name: '登入', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => globalThis.sessionStorage.getItem('viesma.play.v1') === null)).toBe(true)
 })
 
 test('configured multiplayer opens account sign-in without requesting a guest seat', async ({ page }) => {
@@ -136,4 +191,84 @@ test('configured multiplayer opens account sign-in without requesting a guest se
   await expect(page).toHaveURL(/\/account$/)
   await expect(page.getByRole('heading', { name: '登入', exact: true })).toBeVisible()
   expect(guestRequests).toEqual([])
+})
+
+test('reload preserves the authenticated Crystal Cavern room and stationary checkpoint', async ({ page, baseURL, playLeases }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Keyboard portal traversal')
+  test.setTimeout(60000)
+  const credentials = { username: 'cavern_reload', password: 'cavern reload fixture password' }
+  const name = '洞窟旅人'
+  expect((await post(page.request, baseURL, 'register', credentials)).status()).toBe(201)
+  expect((await post(page.request, baseURL, 'login', credentials)).status()).toBe(200)
+  const created = await post(page.request, baseURL, 'characters', { name })
+  expect(created.status()).toBe(201)
+  const { characterId } = await created.json()
+  await page.addInitScript((id) => {
+    globalThis.__viesmaMovementSmoke = {
+      targetCharacterId: id,
+      record(event) {
+        if (event.kind === 'checkpoint' && event.controller) {
+          const {
+            mapId,
+            roomId,
+            mapEpoch,
+            controller: { x, y },
+          } = event
+          globalThis.checkpoint = { mapId, roomId, mapEpoch, x, y }
+        }
+      },
+    }
+  }, characterId)
+  await page.goto('/account?multiplayerDiagnostics=1')
+  expect(await select(page, name, (b) => b.click(), playLeases)).toBe(200)
+  const map = page.getByLabel('目前地圖')
+  const position = () => page.evaluate(() => globalThis.checkpoint)
+  async function walk(key, x) {
+    await page.getByRole('region', { name: '平台測試場' }).focus()
+    await page.keyboard.down(key)
+    try {
+      await expect
+        .poll(
+          async () => {
+            const p = await position()
+            return key === 'ArrowRight' ? p?.x >= x : p?.x <= x
+          },
+          { intervals: [20], timeout: 15000 }
+        )
+        .toBe(true)
+    } finally {
+      await page.keyboard.up(key)
+    }
+  }
+  async function travel(key, x, destination) {
+    await walk(key, x)
+    await expect
+      .poll(
+        async () => {
+          if ((await map.textContent()) === destination) return true
+          await page.keyboard.press('ArrowUp')
+          return false
+        },
+        { intervals: [300], timeout: 8000 }
+      )
+      .toBe(true)
+  }
+  await expect(map).toHaveText('Forest Entrance', { timeout: 10000 })
+  await travel('ArrowLeft', 218, 'Village')
+  await travel('ArrowRight', 2760, 'Underground Cave')
+  await walk('ArrowRight', 450)
+  await page.waitForTimeout(500)
+  const before = await position()
+  expect(before.mapId).toBe('m4')
+  expect(before.x).toBeGreaterThan(400)
+  await page.reload()
+  await expect(map).toHaveText('Underground Cave', { timeout: 12000 })
+  const after = await position()
+  expect(after).toEqual(before)
+  await expect(page.locator('.playground-canvas')).toHaveAttribute('data-multiplayer-character-id', characterId)
+  await writeFile(
+    info.outputPath('checkpoints.json'),
+    JSON.stringify([before, after].map(({ x, y, mapId, mapEpoch }) => ({ x, y, mapId, mapEpoch })))
+  )
+  await page.screenshot({ path: info.outputPath('cavern-reload.png') })
 })

@@ -47,7 +47,6 @@ import {
   type GroundLootRequest,
   type LootResultCode,
   type MapRoomSession,
-  type OnlineMapId,
   type OwnerInventory,
   type OwnerProgression,
   type PublicPlayer,
@@ -64,6 +63,7 @@ import {
   type FixedTickDriver,
   type PlayerControllerState,
 } from '@viesma/simulation'
+import { savePlay, type RoomLocation, type SelectedPlay } from '../auth/play-resume'
 import { attachBrowserInput } from '../input/browser-input'
 import type { attachMinimap } from '../playground/minimap'
 import type { CharacterPreviewRef } from '../rendering/character-preview'
@@ -95,12 +95,6 @@ export type MultiplayerPresentation = Pick<PublicPlayer, 'hp' | 'maxHp' | 'state
   readonly changeEquipment: (operation: EquipmentOperation, snapshot: OwnerInventory) => boolean
   readonly apStatus: 'PENDING' | ApResultCode | undefined
   readonly allocateAp: (deltas: Attributes, snapshot: OwnerProgression) => boolean
-}
-
-interface RoomLocation {
-  readonly roomId: string
-  readonly mapId: OnlineMapId
-  readonly mapEpoch: number
 }
 
 interface RoomScene {
@@ -219,7 +213,7 @@ export async function runMultiplayer(
   signal: AbortSignal,
   minimap: ReturnType<typeof attachMinimap>,
   characterPreview?: CharacterPreviewRef,
-  selected?: { readonly characterId: string; readonly joinTicket: string }
+  selected?: { readonly characterId: string } & SelectedPlay['selection']
 ): Promise<void> {
   if (signal.aborted) return
   const document = host.ownerDocument
@@ -460,7 +454,19 @@ export async function runMultiplayer(
     publishStatus('')
   }
 
-  function startRecovery(binding: MapRoomSession, targets: readonly RoomLocation[]) {
+  function remember(binding: MapRoomSession, targets: readonly RoomLocation[]) {
+    if (selected)
+      savePlay({
+        characterId: binding.characterId,
+        sessionEpoch: selected.sessionEpoch,
+        // A transfer offer also carries a one-use ticket. Persist only room coordinates.
+        resume: {
+          reconnectToken: binding.reconnectToken,
+          targets: targets.map(({ roomId, mapId, mapEpoch }) => ({ roomId, mapId, mapEpoch })),
+        },
+      })
+  }
+  function startRecovery(binding: Pick<MapRoomSession, 'characterId' | 'reconnectToken'>, targets: readonly RoomLocation[]) {
     minimap.clear()
     if (active) {
       stopInput(active)
@@ -626,6 +632,7 @@ export async function runMultiplayer(
         return
       }
       scene.binding = binding
+      remember(binding, [location])
       receiveState(room.state)
     })
     const unbindCombatDamage = room.onMessage(combatDamageMessage, (payload: unknown) => {
@@ -782,6 +789,7 @@ export async function runMultiplayer(
         requestId: offer.requestId,
         location: { roomId: offer.roomId, mapId: offer.mapId, mapEpoch: offer.mapEpoch },
       }
+      remember(binding, [scene.recoveryTarget.location, location])
       void joinDestination(travel, offer, binding)
     }
     const unbindOffer = room.onMessage(transferOfferMessage, (payload: unknown) => {
@@ -1091,6 +1099,10 @@ export async function runMultiplayer(
     { once: true }
   )
 
+  if (selected && 'resume' in selected) {
+    startRecovery({ characterId: selected.characterId, reconnectToken: selected.resume.reconnectToken }, selected.resume.targets)
+    return
+  }
   const mapId = 'm1'
   const room = await client.joinOrCreate<MapRoomState>(
     mapRoomName,

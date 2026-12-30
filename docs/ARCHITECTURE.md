@@ -351,6 +351,8 @@ M7.2 在同一個 Express／Colyseus 程序提供 `/api/auth`。註冊只新增�
 
 Lifecycle：`AUTHENTICATED → CHARACTER_SELECTED → JOINING → ACTIVE → RECONNECTING → ACTIVE/CLOSED`。每 account 最多一個 active play lease；同帳號另一 tab／裝置選角時回 `SESSION_IN_USE`，不自動踢舊連線。重連使用同 lease＋重新驗證 session 的 reconnect token，並輪替 connectionEpoch；舊 socket／buffered commands 失效。
 
+正式帳號在同分頁重新整理時，先驗證登入及角色歸屬，再由 sessionStorage 恢復角色、遊玩世代、重連憑證與房間位置，沿用正常重連與完整快照，不重送選角或一次性票券。換圖期間可嘗試目的房及原房。選角成功但尚未收到入房綁定時，先以該遊玩世代結束遊玩，再開放重新選角。返回選角或登出成功後清除分頁紀錄。
+
 Grace window 30秒，body 與 seat 保留，輸入 neutral、仍可被 monster 選為 target 並受傷，不能新取得 reward eligibility。斷線中死亡且 timer 完成時保留來源 room 的 Death body／respawn-ready flag；重連成功後再做 Village handoff，避免 reconnect token 指向已移走的 body。成功 reconnect 發 full public／owner-only private snapshots、清 prediction history；token 僅存在 memory／sessionStorage，重連後更新。Grace 過期則移除 body，完成 pending mutations 後 release lease。新 play session 回 Village，不能使用舊 map／connection epoch。Process restart invalidate 舊 boot lease 與 reconnect tokens，但保留 auth session；需要 fresh join ticket。
 
 選配擴充在同一重連邊界額外送出具 revision 的私人 roster snapshot。Grace 過期時 PartyService 依原設計移除 member 並執行領隊接替或解散，重啟清除 runtime roster。

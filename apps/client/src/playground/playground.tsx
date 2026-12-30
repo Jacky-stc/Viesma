@@ -1,6 +1,7 @@
-import { authApiPath, type CharacterSelection, type CharacterSummary } from '@viesma/protocol'
+import { authApiPath } from '@viesma/protocol'
 import type { GuideInteraction } from '@viesma/simulation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { SelectedPlay } from '../auth/play-resume'
 import { touchControls } from '../input/browser-input'
 import type { AuxiliaryAction } from '../input/input-state'
 import type { MultiplayerPresentation } from '../multiplayer/run-multiplayer'
@@ -42,7 +43,7 @@ export function Playground({
   accountActions,
   onInitialJoinFailed,
 }: {
-  readonly selected?: { readonly character: CharacterSummary; readonly selection: CharacterSelection }
+  readonly selected?: SelectedPlay
   readonly accountActions?: ReactNode
   readonly onInitialJoinFailed?: () => void
 }) {
@@ -173,7 +174,7 @@ export function Playground({
             controller.signal,
             minimap,
             preview,
-            selected && { characterId: selected.character.characterId, joinTicket: selected.selection.joinTicket }
+            selected && { characterId: selected.character.characterId, ...selected.selection }
           )
         }
         return runPlayground(
