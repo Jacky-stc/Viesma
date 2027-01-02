@@ -69,8 +69,8 @@ test('arena draws both live crystal rigs and their shock snapshots', async ({ pa
   await page.evaluate(
     async ({ map, body }) => {
       const { createWorldRenderer } = await import('/src/rendering/world-renderer.ts')
-      const host = document.querySelector('main')
-      const renderer = await createWorldRenderer(host, body, new AbortController().signal, { diagnostics: true })
+      const host = globalThis.document.querySelector('main')
+      const renderer = await createWorldRenderer(host, body, new globalThis.AbortController().signal, { diagnostics: true })
       const monsters = new Map(
         map.monsterSpawns
           .filter((s) => s.monsterArchetypeId.startsWith('crystal-'))
