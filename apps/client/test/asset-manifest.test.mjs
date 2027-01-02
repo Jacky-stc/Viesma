@@ -539,7 +539,7 @@ test('Tiled image references must match a registered tile atlas by bytes and dim
 test('visual assets preserve the seven-map hash with Crystal Cavern terrain', () => {
   loadProjectAssets()
   const hash = createHash('sha256').update(serializeMapManifest(loadGrayboxGameData()), 'utf8').digest('hex')
-  expect(hash).toBe('414093075c94eb5333c9613026bb742294bffc5b33df81c346feb917ff319971')
+  expect(hash).toBe('82f23f87f5d97cfeacac570fb2a35b89f404bd0bc7e5310021b369a039dc5f1f')
 })
 
 test('Vite refuses an unapproved PNG import even when explicitly inlined', async () => {

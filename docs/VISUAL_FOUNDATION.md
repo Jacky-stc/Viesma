@@ -256,7 +256,7 @@ VF.4.1b 的 Training Sword 01 比例及中性持握已通過遊戲畫面驗收�
 
 ### VF.Staff.3 Fire Burst 與怪物硬直
 
-L 與線上觸控 Fire Burst 送出權威施法邊緣。伺服器管理 MP、命中與 6 ticks 怪物硬直。 [玩法規格](GAME_DESIGN.md#43-fire-burst)
+L 與線上觸控 Fire Burst 送出權威施法邊緣。伺服器管理 MP、命中與 9 ticks 怪物硬直與擊退。 [玩法規格](GAME_DESIGN.md#43-fire-burst)
 
 ### VF.Staff.4 正式版魔法特效
 

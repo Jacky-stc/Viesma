@@ -187,7 +187,7 @@ Personal loot／inventory **不放 public room Schema**；預設用 server 指�
 - **預測**。本人輸入由既有鍵盤／觸控 adapter 取樣，以獨立於 rAF 的固定 30 Hz driver 推進。Client 使用和 server 相同的 `createPlayerController`、Tiled 碰撞幾何及平衡資料。送往 server 的只有方向、按下邊緣和序號／epoch。瀏覽器的 HUD 從 server 投影取得 HP，本人移動與普攻起手可先在本地呈現。
 - **歷史與重播**。本地歷史最多 120 幀，保留 `InputFrame` 完整意圖、序號、地圖／連線 epoch 與本地 tick。Checkpoint 必須屬於本人的 room、角色及連線，server tick 須較新，epoch、生命及 ack 邊界須單調。相同 ack 可出現在更新的 tick，代表 authority 已步進而未結案更多輸入。缺少 ack 欄位的 payload 會被拒絕，`null` 則表示尚未結案。接收時剪除已結案的前綴，從完整 authoritative controller 恢復，在後續固定 ticks 按序重播未確認幀。重播沿用原本的 jump edge，保留 Attack 欄位但沒有戰鬥效果。已送出的輸入不因重播而再次發送。
 - **畫面校正**。重播結果立即成為新的預測碰撞狀態。小於或等於 64 world units 且整段 AABB 路徑無 solid 的誤差，可在 100 ms 內衰減畫面 offset。大誤差、受阻的路徑，或衰減期間失去淨空時，畫面立即使用校正後的位置。Camera 跟隨本人最終的畫面位置。
-- **重設**。新連線、Death、生命或地圖 epoch 變更清除歷史與畫面 offset。傳送或同圖瞬移可用新地圖 epoch 讓畫面立即定位。切到背景／回前景會暫停預測並從較新的 checkpoint 恢復。歷史達上限後再次取樣會清空並回到最後的權威位置，等較新的 checkpoint 才繼續。斷線或卸載會銷毀該連線的時鐘、歷史與畫面狀態，重新入房使用新的連線 epoch 及序號。
+- **重設**。新連線、Death、生命或地圖 epoch 變更清除歷史與畫面 offset。主動進入傳送點時，客戶端先記下套用畫面校正後的位置，再暫停輸入與預測。等待目的房期間，來源畫面沿用進門位置，伺服器仍驗證交疊及處理傳送。失敗時回到來源房的權威位置並沿用既有校正規則。傳送或同圖瞬移可用新地圖 epoch 讓畫面立即定位。切到背景／回前景會暫停預測並從較新的 checkpoint 恢復。歷史達上限後再次取樣會清空並回到最後的權威位置，等較新的 checkpoint 才繼續。斷線或卸載會銷毀該連線的時鐘、歷史與畫面狀態，重新入房使用新的連線 epoch 及序號。
 
 M3.3 使用公開 `serverTick` 建立遠端角色／怪物的 client presentation buffer。10 Hz 每 100 ms 一個 patch，畫面延遲 100 ms（3 ticks），讓一般短暫的到達抖動有一個 patch 的緩衝。用最近最多 8 筆到達樣本中最小的到達時鐘偏移估計 server tick，畫面時鐘只往前。每個 entity 最多保留 8 筆座標。權威 HP 和成員清單隨最新 patch 更新，座標的視覺插值不回寫權威資料。
 
@@ -221,9 +221,9 @@ M4.4 已確認的 Death 優先於 portal 選擇。既有 portal 票券與預留�
 
 ## 7. Shared monster 與 reward pipeline
 
-M4.1 將怪物的唯一權威狀態放在 `SimulationState.map.monsters`。MapRuntime 建房時將已驗證的出生配置轉為純 simulation 定義，注入 ID、RNG 與 solid 掃掠函式。每個 room 從 spawn ID 的字典序分配 ID，在固定 tick 依 monster ID 順序更新及投影。角色先完成當 tick 的移動與生命週期，再供怪物選擇目標。交接凍結的角色暫不參與該 tick，重連 grace 仍保有 body 的角色照常參與。
+M4.1 將怪物的唯一權威狀態放在 `SimulationState.map.monsters`。MapRuntime 建房時將已驗證的出生配置轉為純 simulation 定義，注入 ID、RNG 與 solid 掃掠函式。每個 room 從 spawn ID 的字典序分配 ID，在固定 tick 依 monster ID 順序更新及投影。角色先完成當 tick 的移動與生命週期，再供怪物選擇目標。交接凍結的角色暫不參與該 tick，重連 grace 保留角色 body，但離線角色不再是怪物的有效目標。
 
-M1 啟用已驗證的 10 個出生點，M4 依相同規則啟用 4 個 Mushroom 與 8 個 Bat 出生區，Village 維持安全區。房間仍存活時空房繼續步進，晚加入和重連讀取當前投影。M4.4 退役 M3.3 的半血／移除指令；測試以出生配置、輸入與 reward port 注入條件。銷毀房間時清除實體及傷害訊息緩衝。
+M1 啟用已驗證的 10 個出生點，M4 依相同規則啟用 2 個 Mushroom、1 個 Crystal Scorpion、1 個 Crystal Golem 與 8 個 Bat 出生區，Village 維持安全區。房間仍存活時空房繼續步進，晚加入和重連讀取當前投影。M4.4 退役 M3.3 的半血／移除指令；測試以出生配置、輸入與 reward port 注入條件。銷毀房間時清除實體及傷害訊息緩衝。
 
 Return 到出生點後重置 HP、攻擊與 aggro 狀態，記錄重置 tick 並分配新 encounter ID，保留原 monster ID 與 generation。M4.4 的 Protocol v4 公開快照包含怪物 HP、generation 與表現狀態（`patrol`、`attack`、`rewardPending`、`dead`、`respawnWait`、`spawning`），以及角色的重生保護狀態。AI 目標、encounter ID、帳本及獎勵資格留在伺服器。
 
@@ -231,9 +231,9 @@ Return 到出生點後重置 HP、攻擊與 aggro 狀態，記錄重置 tick 並
 
 M4.2 在角色控制器與怪物 FSM 步進後，以同一份 map state 先結算玩家命中，再依 monster ID 結算怪物命中。Swing ID、接受 tick、輸入序號及鎖定朝向留在角色動作。凡在 Return 重置 tick 或之前接受的 swing 都不能命中新 encounter。HP 歸零的怪物保留原 ID 及 encounter，進入停止戰鬥的狀態。這一階段的傷害結果留在 `step` events，兩端仍使用公開 HP 和既有本人動作 checkpoint。按住、衝突或已過期輸入不會在 cooldown 結束時補發攻擊。
 
-VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。VF.Staff.3 發布配對為 v9／`mvp-3`。M5.6 使用同一 wire 版本及 `mvp-4`，入房時比對 balanceVersion。上述戰鬥與升級修正使用 `mvp-5`。M4 專屬地形、返村門位置及怪物巡邏區更新至 `mvp-6`，wire 版本不變。
+VF.Combat.Timeline.01 的接受 tick 繼續投影為公開 `attackStartedTick` 與 owner checkpoint 的 `acceptedTick`。VF.Staff.3 將協定升為 v9，公開快照與 owner attack action 一併提供 `attackKind`（`melee` 或 `fire-burst`）。公開動作欄位僅在攻擊或施法期間有效。Owner attack action 同時帶目前連線的 `inputSeq`，若重連時承接上條連線的動作則為 `null`。Owner checkpoint 提供當前 `mp`／`maxMp`，公開快照沒有 MP。VF.Staff.3 發布配對為 v9／`mvp-3`。M5.6 使用同一 wire 版本及 `mvp-4`，入房時比對 balanceVersion。上述戰鬥與升級修正使用 `mvp-5`。M4 專屬地形、返村門位置及怪物巡邏區更新至 `mvp-6`。Slime 的碰撞、受擊與接觸攻擊範圍更新至 `mvp-7`。Slime 縮小與全怪物地形移動範圍更新至 `mvp-8`。水晶洞穴中央兩個地面出生點更新至 `mvp-9`。共用怪物分類、仇恨與擊退更新至 `mvp-10`，wire 版本不變。
 
-Fire Burst 在既有固定 tick 中檢查並扣 MP，使用相同攻擊 ID、接受 tick、鎖定朝向與 encounter reward pipeline。怪物的 `hitstunUntilTick` 只由 simulation 更新。玩家命中先於怪物命中結算，因此同 tick 的未結算打擊可被打斷。客戶端用輸入序號對齊本機預測 F0 和權威接受 tick，預測施法時 HUD 暫扣一次 MP，收到對應 ack 後採用 owner checkpoint 的 MP，遠端用公開快照的 `attackKind` 和開始 tick 取樣同一套呈現時鐘。
+Fire Burst 在既有固定 tick 中檢查並扣 MP，使用相同攻擊 ID、接受 tick、鎖定朝向與 encounter reward pipeline。怪物的 `hitstunUntilTick` 與 `knockback` 只由 simulation 更新。每 tick 對二次減速曲線取位移差，經地形掃掠後沿用公開位置同步。怪物定義及掉落使用原始 archetype ID，公開 archetypeId 投影 visualId，rank 和仇恨留在伺服器。玩家命中先於怪物命中結算，因此同 tick 的未結算打擊可被打斷。客戶端用輸入序號對齊本機預測 F0 和權威接受 tick，預測施法時 HUD 暫扣一次 MP，收到對應 ack 後採用 owner checkpoint 的 MP，遠端用公開快照的 `attackKind` 和開始 tick 取樣同一套呈現時鐘。
 
 怪物傷害事件的 `attackKind` 同時決定是否播放 Fire Impact。事件去重與回饋釋放後，爆炸和既有傷害浮字同時起播。爆炸追蹤畫面上相同 ID 與世代的怪物中心，目標離場後沿用最後座標。若有效事件晚到且原目標已離場，從事件座標播放。換房或重連時清除效果。MP、有效傷害與暴擊資訊由伺服器提供。
 

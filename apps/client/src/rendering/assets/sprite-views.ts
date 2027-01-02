@@ -645,7 +645,14 @@ export function createSharedMonsterView(assets: AtlasScope) {
       root.position.set(position.x, position.y)
       root.rotation = state === 'dead' ? -Math.PI / 2 : state === 'attack' ? 0.17 * facingScale[facing] : 0
       root.alpha = state === 'rewardPending' ? 0.55 : state === 'dead' ? 0.7 : 1
-      root.tint = hurt ? 0xff9b94 : state === 'attack' ? 0xffbe79 : state === 'spawning' ? 0xbbffe5 : 0xffffff
+      root.tint =
+        hurt && state !== 'dead' && state !== 'rewardPending'
+          ? 0xff9b94
+          : state === 'attack'
+            ? 0xffbe79
+            : state === 'spawning'
+              ? 0xbbffe5
+              : 0xffffff
       root.scale.x = Math.abs(root.scale.x) * facingScale[facing]
       return root.visible
     },
@@ -661,8 +668,7 @@ export function createMapSpriteView(
 ) {
   const root = new Container()
   const sprites: { readonly id: string; readonly sprite: Sprite }[] = []
-  const previewMonsters =
-    import.meta.env.DEV && showLocalPreview ? new Map<string, Pick<MonsterVisualFrame, 'position' | 'state'>>() : undefined
+  const previewMonsters = showLocalPreview ? new Map<string, MonsterVisualFrame>() : undefined
 
   function add(id: string, x: number, y: number) {
     assets.prepare(id)
@@ -686,10 +692,15 @@ export function createMapSpriteView(
     for (const [archetypeId, id] of Object.entries(visualIds.monsters)) {
       for (const spawn of map.monsterSpawns) {
         if (spawn.monsterArchetypeId !== archetypeId) continue
-        add(id, spawn.position.x, spawn.position.y)
-        previewMonsters?.set(spawn.id, { position: spawn.position, state: 'patrol' })
+        if (archetypeId !== 'slime') add(id, spawn.position.x, spawn.position.y)
+        previewMonsters?.set(spawn.id, { position: spawn.position, state: 'patrol', facing: 'left', visualTick: 0, archetypeId })
         if (map.id !== 'm4') break
       }
+    }
+    for (const spawn of map.monsterSpawns) {
+      const archetypeId = spawn.monsterArchetypeId
+      if (!monsterVisualIds.has(archetypeId))
+        previewMonsters?.set(spawn.id, { position: spawn.position, state: 'patrol', facing: 'left', visualTick: 0, archetypeId })
     }
     const loot = map.lootFallbacks[0]
     if (loot) add(visualIds.loot, loot.position.x, loot.position.y)

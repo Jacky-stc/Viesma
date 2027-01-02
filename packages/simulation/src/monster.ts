@@ -1,10 +1,13 @@
 import type { CharacterId, DeathId, EncounterId, Monster, MonsterId, SimulationTick, WorldPoint } from '@viesma/domain'
-import { initialPlayerAttackBalance, type MonsterArchetypeId, type SpawnId } from '@viesma/game-data'
+import { initialPlayerAttackBalance, slimeBody, type MonsterArchetypeId, type MonsterDefinition, type SpawnId } from '@viesma/game-data'
 import type { EncounterLedger } from './encounter-rewards.js'
 import type { FacingDirection } from './player.js'
 import type { RandomSource } from './random.js'
 
-export interface MonsterSpawnDefinition {
+export interface MonsterSpawnDefinition extends Pick<
+  MonsterDefinition,
+  'rank' | 'visualId' | 'aggroRange' | 'deaggroRange' | 'leashRange'
+> {
   readonly spawnId: SpawnId
   readonly archetypeId: MonsterArchetypeId
   readonly origin: WorldPoint
@@ -46,6 +49,7 @@ export interface SimulationMonster extends Monster {
   readonly hp: number
   readonly behavior: MonsterBehavior
   readonly lastAttackStartedTick: SimulationTick | null
+  readonly knockback: { readonly startedAt: SimulationTick; readonly direction: 1 | -1 } | null
   readonly hitstunUntilTick: SimulationTick | null
   readonly fallSpeed: number
   readonly encounterResetTick: SimulationTick | null
@@ -94,6 +98,7 @@ export function spawnMonster(
     hp: spawn.maxHp,
     behavior: { kind: 'spawning' },
     lastAttackStartedTick: null,
+    knockback: null,
     hitstunUntilTick: null,
     fallSpeed: 0,
     encounterResetTick,
@@ -112,4 +117,15 @@ export function spawnFacing(spawn: MonsterSpawnDefinition, rng: RandomSource): F
 
 function compareIds(a: string, b: string): number {
   return a < b ? -1 : Number(a > b)
+}
+
+export function monsterHitbox(position: WorldPoint, archetypeId: string) {
+  const slime = archetypeId === 'slime'
+  const halfHeight = slime ? slimeBody.height / 2 : 0
+  return {
+    x: position.x,
+    y: position.y - (slime ? halfHeight : initialPlayerAttackBalance.monsterCenterAboveAnchorWorldUnits),
+    halfWidth: slime ? slimeBody.width / 2 : 0,
+    halfHeight,
+  }
 }

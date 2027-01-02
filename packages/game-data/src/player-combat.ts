@@ -25,7 +25,6 @@ export const initialPlayerAttackBalance = Object.freeze({
   reachWorldUnits: 48,
   heightWorldUnits: 40,
   maxTargets: 3,
-  hitstunTicks: 6,
   monsterCenterAboveAnchorWorldUnits: 12,
   criticalMultiplierPercent: 150,
 })
@@ -45,7 +44,6 @@ export const initialFireBurstBalance = Object.freeze({
   activeTicks: 3,
   recoveryTicks: 7,
   cooldownTicks: 18,
-  hitstunTicks: 6,
 })
 
 export const fireBurstDurationTicks =

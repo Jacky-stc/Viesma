@@ -44,8 +44,8 @@ const session = (peer) => peer.joined.mock.lastCall[0]
 const offer = (peer) => peer.offer.mock.lastCall[0]
 const body = (room, peer) => room.player(session(peer).characterId)
 
-test('isolates the smoke jump from a real entrance Slime hit while preserving the shared monsters', () => {
-  const paths = [loadGrayboxGameData(), movementSmokeData()].map((data) => {
+test('only an elite entrance Slime interrupts the smoke jump', () => {
+  const paths = [eliteSlimeData(), movementSmokeData()].map((data) => {
     const { world, advance } = harness(undefined, data)
     const room = world.createRoom()
     const traveler = combatPeer()
@@ -95,8 +95,13 @@ test('isolates the smoke jump from a real entrance Slime hit while preserving th
   for (const { world, room } of paths) world.disposeRoom(room)
 })
 
-function dataWithSpawnNearSlime() {
+function eliteSlimeData() {
   const data = loadGrayboxGameData()
+  return { ...data, monsters: data.monsters.map((m) => (m.id === 'slime' ? { ...m, rank: 'elite' } : m)) }
+}
+
+function dataWithSpawnNearSlime() {
+  const data = eliteSlimeData()
   const tiledMaps = data.tiledMaps.map((map) =>
     map.id === 'm1'
       ? {
@@ -108,7 +113,7 @@ function dataWithSpawnNearSlime() {
   return { ...data, tiledMaps }
 }
 
-test('damages a grace-disconnected body until expiry and never respawns monsters on reconnect', () => {
+test('ignores a grace-disconnected body and never respawns monsters on reconnect', () => {
   const { world, advance, setNow } = harness(undefined, dataWithSpawnNearSlime())
   const room = world.createRoom()
   const empty = world.createRoom()
@@ -122,11 +127,11 @@ test('damages a grace-disconnected body until expiry and never respawns monsters
   advance()
   const { characterId } = session(original)
   world.leave(room, original.connection, true)
-  // 第 6 tick 開始前搖。第 15 tick 的有效階段仍可傷害 grace body。
+
   for (let tick = 2; tick <= 15; tick++) advance()
   expect(room.snapshot().serverTick).toBe(15)
-  expect(room.player(characterId)).toMatchObject({ vitals: { hp: 43 }, action: { kind: 'hurt', ticksRemaining: 6 } })
-  expect(slime(room, monsterId).x).toBe(475)
+  expect(room.player(characterId)).toMatchObject({ vitals: { hp: 50 }, action: { kind: 'none' } })
+  expect(slime(room, monsterId).x).toBe(495)
   expect(slime(empty, emptyId).x).toBe(495)
   expect(ids()).toEqual(initial.map(({ monsterId }) => monsterId))
 
@@ -135,7 +140,7 @@ test('damages a grace-disconnected body until expiry and never respawns monsters
     const next = peer()
     expect(world.reconnect(room, next, session(recovery).reconnectToken)).toBe(true)
     expect(session(next).characterId).toBe(characterId)
-    expect(body(room, next).vitals.hp).toBe(43)
+    expect(body(room, next).vitals.hp).toBe(50)
     expect(ids()).toEqual(initial.map(({ monsterId }) => monsterId))
     world.leave(room, next.connection, true)
     recovery = next
@@ -301,7 +306,13 @@ function rewardHarness(createCommit = (memory) => vi.fn(memory.commitReward), { 
   let rewardPort
   const h = harness(
     undefined,
-    { ...data, tiledMaps },
+    // Keep the finisher alive while the contributor's reconnect grace expires.
+    {
+      ...data,
+      tiledMaps,
+      monsterScaling: { ...data.monsterScaling, attackPerLevel: 0 },
+      monsters: data.monsters.map((m) => (m.id === 'slime' ? { ...m, baseAttack: 1 } : m)),
+    },
     {
       wrapRewardPort(memory) {
         rewardPort = { commitReward: createCommit(memory), releaseReceipt: vi.fn(memory.releaseReceipt) }
@@ -434,20 +445,22 @@ test('projects RewardPending through failure and lost acknowledgment, then appli
 })
 
 test.each(['disconnected', 'reconnected', 'transferring', 'transferred', 'expired'])(
-  'freezes eligibility from the authoritative room when a first-hit contributor is %s',
+  'freezes eligibility from the authoritative room when a simultaneous contributor is %s',
   async (status) => {
     const { world, room, advanceTo, attack, rewardPort } = rewardHarness()
     const origin = peer()
     const finisher = peer()
     const village = world.createRoom('village')
     const independent = world.createRoom()
-    expect(world.join(room, origin)).toBe(true)
+    // Keep a connected attacker engaged while the other contributor leaves.
     expect(world.join(room, finisher)).toBe(true)
+    expect(world.join(room, origin)).toBe(true)
     advanceTo(1)
+    attack(finisher, 1)
     attack(origin, 1)
     advanceTo(16)
     const firstHp = room.snapshot().monsters[0].hp
-    expect(firstHp).toBe(51)
+    expect(firstHp).toBe(31)
     const { characterId, reconnectToken } = session(origin)
     if (status === 'transferring' || status === 'transferred') {
       expect(findOverlappingPortal(room.map, body(room, origin).position)?.id).toBe('p_to_village')
@@ -470,11 +483,13 @@ test.each(['disconnected', 'reconnected', 'transferring', 'transferred', 'expire
         expect(session(rebound).characterId).toBe(characterId)
       } else if (status === 'expired') {
         advanceTo(930)
+        expect(body(room, finisher).vitals.hp).toBeGreaterThan(0)
         expect(room.player(characterId)).toBeUndefined()
         expect(world.reconnect(room, peer(), reconnectToken)).toBe(false)
       }
     }
-    for (let seq = 1; seq <= 3; seq++) {
+    advanceTo(Math.max(19, room.snapshot().serverTick))
+    for (let seq = 2; seq <= 3; seq++) {
       attack(finisher, seq)
       advanceTo(room.snapshot().serverTick + 18)
     }

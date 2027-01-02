@@ -193,6 +193,7 @@ export function applyEncounterHit(
       ...monster,
       hp,
       ledger: null,
+      knockback: null,
       hitstunUntilTick: null,
       fallSpeed: 0,
       behavior: { kind: 'rewardPending', deathId: intent.claim.deathId },

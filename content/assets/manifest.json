@@ -1,5 +1,59 @@
 {
   "schemaVersion": 1,
+  "effectImages": [
+    {
+      "id": "portal-pillar",
+      "source": "images/portal-pillar.png",
+      "sha256": "252be43bc8e56e3682a4191aafa5adf0371365e3ddbde21808c97f7d32d09b00",
+      "width": 512,
+      "height": 1024,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied VFX Studio artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/portal.md"
+      }
+    },
+    {
+      "id": "portal-ground",
+      "source": "images/portal-ground.png",
+      "sha256": "ab7000473de7f7401d71a39cb22529307d25605a14ef593337ae3a597c094e4e",
+      "width": 725,
+      "height": 363,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied VFX Studio artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/portal.md"
+      }
+    },
+    {
+      "id": "crystal-scorpion",
+      "source": "images/crystal-scorpion.png",
+      "sha256": "f955cf5e2b4d8ca4dc1912313f76263887cb8e19ea5e5dd4de47dd189a8e468e",
+      "width": 1024,
+      "height": 256,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied Crystal Cavern artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/crystal-cavern-monsters.md"
+      }
+    },
+    {
+      "id": "crystal-golem",
+      "source": "images/crystal-golem.png",
+      "sha256": "5854ad60c8517555e456b1767089fc724c8550e330e093b5f9cec1b6e42d5fef",
+      "width": 1024,
+      "height": 512,
+      "rights": {
+        "kind": "original",
+        "creator": "Viesma (user-supplied Crystal Cavern artwork)",
+        "license": "project-owned",
+        "evidence": "provenance/crystal-cavern-monsters.md"
+      }
+    }
+  ],
   "hudImages": [
     {
       "id": "damage-critical-orange",

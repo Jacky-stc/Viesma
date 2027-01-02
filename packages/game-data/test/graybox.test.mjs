@@ -12,7 +12,7 @@ const expectedMaps = {
   m1: { size: [128, 32], destinations: ['m5', 'village'], monsters: ['mushroom:4:4', 'slime:2:6'] },
   m2: { size: [160, 24], destinations: ['m6', 'village'], monsters: ['bat:7:2', 'mushroom:6:4', 'slime:4:4'] },
   m3: { size: [128, 48], destinations: ['village'], monsters: ['bat:10:4', 'mushroom:8:6', 'slime:6:2'] },
-  m4: { size: [128, 40], destinations: ['village'], monsters: ['bat:13:8', 'mushroom:11:4'] },
+  m4: { size: [128, 40], destinations: ['village'], monsters: ['bat:13:8', 'crystal-golem:11:1', 'crystal-scorpion:11:1', 'mushroom:11:2'] },
   m5: { size: [160, 48], destinations: ['m1'], monsters: ['bat:19:4', 'mushroom:17:4', 'slime:15:4'] },
   m6: { size: [160, 40], destinations: ['m2'], monsters: ['bat:25:6', 'mushroom:22:4', 'slime:19:2'] },
 }

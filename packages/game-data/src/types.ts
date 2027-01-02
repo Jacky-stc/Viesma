@@ -72,7 +72,14 @@ export interface MonsterScalingDefinition {
   readonly levelsPerDefensePoint: number
 }
 
+export type MonsterRank = 'normal' | 'elite'
+
 export interface MonsterDefinition {
+  readonly rank: MonsterRank
+  readonly visualId: string
+  readonly aggroRange: number
+  readonly deaggroRange: number
+  readonly leashRange: number
   readonly id: MonsterArchetypeId
   readonly baseHp: number
   readonly baseAttack: number

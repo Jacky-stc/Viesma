@@ -1,4 +1,11 @@
-import { monsterAttackAtLevel, monsterDefenseAtLevel, monsterMaxHpAtLevel, type GameData, type NormalizedMap } from '@viesma/game-data'
+import {
+  monsterAttackAtLevel,
+  monsterDefenseAtLevel,
+  monsterMaxHpAtLevel,
+  slimeBody,
+  type GameData,
+  type NormalizedMap,
+} from '@viesma/game-data'
 import type { MonsterSpawnDefinition } from '@viesma/simulation'
 
 export function getMonsterSpawnDefinitions(data: GameData, map: NormalizedMap): (MonsterSpawnDefinition & { readonly baseExp: number })[] {
@@ -9,19 +16,23 @@ export function getMonsterSpawnDefinitions(data: GameData, map: NormalizedMap): 
   return map.monsterSpawns.map((spawn) => {
     const archetype = archetypes.get(spawn.monsterArchetypeId)
     if (!archetype || archetype.movement !== spawn.movement) throw new RangeError(`Invalid archetype for ${map.id}/${spawn.id}`)
-    const bounds =
-      spawn.movement === 'ground'
-        ? { min: { x: spawn.patrolMinX, y: spawn.position.y }, max: { x: spawn.patrolMaxX, y: spawn.position.y } }
-        : {
-            min: spawn.flightBounds.origin,
-            max: {
-              x: spawn.flightBounds.origin.x + spawn.flightBounds.width,
-              y: spawn.flightBounds.origin.y + spawn.flightBounds.height,
-            },
-          }
+    // Roam the supporting surface or the whole airspace, independent of the authored patrol markers.
+    const floor = spawn.movement === 'ground' ? map.colliders.find(({ id }) => id === spawn.floorId)?.bounds : undefined
+    if (spawn.movement === 'ground' && !floor) throw new RangeError('Missing monster floor: ' + spawn.id)
+    const surface = floor ?? map.bounds
+    const inset = archetype.visualId === 'slime' ? slimeBody.width / 2 : 0
+    const bounds = {
+      min: { x: surface.origin.x + inset, y: surface.origin.y },
+      max: { x: surface.origin.x + surface.width - inset, y: floor ? surface.origin.y : surface.origin.y + surface.height },
+    }
     return {
       spawnId: spawn.id,
       archetypeId: archetype.id,
+      visualId: archetype.visualId,
+      rank: archetype.rank,
+      aggroRange: archetype.aggroRange,
+      deaggroRange: archetype.deaggroRange,
+      leashRange: archetype.leashRange,
       origin: spawn.position,
       bounds,
       movement: spawn.movement,

@@ -57,3 +57,64 @@ test('cavern follows the player across the pits, arena and upper ledges', async 
   }
   expect(errors).toEqual([])
 })
+
+test('arena draws both live crystal rigs and their shock snapshots', async ({ page }, info) => {
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.route('**/parallax.html*', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"><main style="height:100vh"></main>' })
+  )
+  await page.setViewportSize({ width: 960, height: 540 })
+  await page.goto('/parallax.html')
+  await page.evaluate(
+    async ({ map, body }) => {
+      const { createWorldRenderer } = await import('/src/rendering/world-renderer.ts')
+      const host = document.querySelector('main')
+      const renderer = await createWorldRenderer(host, body, new AbortController().signal, { diagnostics: true })
+      const monsters = new Map(
+        map.monsterSpawns
+          .filter((s) => s.monsterArchetypeId.startsWith('crystal-'))
+          .map((s) => [
+            s.id,
+            {
+              position: s.position,
+              archetypeId: s.monsterArchetypeId,
+              state: 'patrol',
+              visualTick: 0,
+              generation: 1,
+              facing: s.position.x < 2050 ? 'right' : 'left',
+            },
+          ])
+      )
+      globalThis.drawRigs = (hit) => {
+        const damage = hit
+          ? [...monsters].map(([targetId, m], i) => ({
+              id: i + 1,
+              targetId,
+              kind: 'monster',
+              generation: 1,
+              ...m.position,
+              amount: 10,
+              progress: 0,
+            }))
+          : []
+        renderer.render({
+          map,
+          position: { x: 2050, y: 1152 - body.height },
+          state: 'idle',
+          facing: 'right',
+          visualTick: 0,
+          monsters,
+          peers: new Map(),
+          damage,
+        })
+        return host.dataset.monsterSprites?.split(',').sort()
+      }
+    },
+    { map: mapById.get('m4'), body: bodySize }
+  )
+  await expect.poll(() => page.evaluate(() => globalThis.drawRigs(false))).toEqual(['spawn_golem_1', 'spawn_scorpion_1'])
+  await page.evaluate(() => globalThis.drawRigs(true))
+  await page.screenshot({ path: info.outputPath('shock.png') })
+  expect(errors).toEqual([])
+})

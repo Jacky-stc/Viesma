@@ -2015,3 +2015,41 @@ test('two players travel through Village to m4, share combat and return', async 
     await fixture.close()
   }
 })
+
+test('holds the visible portal entry while a destination join is delayed', async ({ page }) => {
+  const fixture = await startBrowserFixtureServer({ inventoryScenario: true })
+  const gate = Promise.withResolvers()
+  let joining = false
+  try {
+    await routeFixtureRoom(page, fixture)
+    await routeFixtureTravel(page, fixture, () => {
+      joining = true
+      return gate.promise
+    })
+    const network = await gateInputFrames(page, fixture.address)
+    await page.goto('/?multiplayerDiagnostics=1')
+    await page.getByLabel('場景模式').selectOption('multiplayer')
+    await expect(page.getByLabel('目前地圖')).toHaveText('Forest Entrance')
+    const scene = page.locator('.playground-canvas')
+    await page.getByRole('region', { name: '平台測試場' }).focus()
+    await expect(scene).toHaveAttribute('data-local-authority-x', /[0-9]/)
+    const x = Number(await scene.getAttribute('data-local-authority-x'))
+    network.block()
+    await page.keyboard.down('ArrowRight')
+    await page.waitForFunction((start) => Number(globalThis.document.querySelector('.playground-canvas').dataset.localRenderedX) > start + 3, x)
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.up('ArrowRight')
+    await expect.poll(() => joining).toBe(true)
+    const entry = Number(await scene.getAttribute('data-local-rendered-x'))
+    expect(entry).toBeGreaterThan(x)
+    await expect(scene).toHaveAttribute('data-local-predicted-x', String(x))
+    expect(Number(await scene.getAttribute('data-local-rendered-x'))).toBe(entry)
+    network.unblock()
+    gate.resolve()
+    await expect(page.getByLabel('目前地圖')).toHaveText('Village')
+    await expect(scene).not.toHaveAttribute('data-local-rendered-x', String(entry))
+  } finally {
+    gate.resolve()
+    await fixture.close()
+  }
+})

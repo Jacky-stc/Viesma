@@ -73,7 +73,7 @@ test('loads the documented progression, world and reward fixtures', () => {
 test('keeps starter items, cash and archetype materials under the existing balance version', () => {
   const data = loadGameData(createInitialGameDataSource())
   const item = (itemId) => data.items.find(({ id }) => id === itemId)
-  expect(data.balanceVersion).toBe('mvp-6')
+  expect(data.balanceVersion).toBe('mvp-10')
   expect(item('hp_potion')).toMatchObject({ kind: 'consumable', resource: 'hp', restoreAmount: 50, maxStack: 99 })
   expect(item('mp_potion')).toMatchObject({ kind: 'consumable', resource: 'mp', restoreAmount: 30, maxStack: 99 })
   expect(item('currency')).toBeUndefined()
@@ -84,7 +84,7 @@ test('keeps starter items, cash and archetype materials under the existing balan
     minPerLevel: 3,
     maxPerLevel: 5,
   })
-  expect(data.monsters.map(({ materialItemId }) => materialItemId)).toEqual(['slime_gel', 'spore', 'bat_membrane'])
+  expect(data.monsters.map(({ materialItemId }) => materialItemId)).toEqual(['slime_gel', 'spore', 'bat_membrane', 'spore', 'spore'])
   for (const { materialItemId } of data.monsters) {
     expect(item(materialItemId)).toMatchObject({ kind: 'material', maxStack: 99 })
   }
@@ -608,3 +608,32 @@ test('rejects mismatched protocol, balance, and map versions in the join contrac
   })
   expect(checkJoinVersion(server, {})).toEqual({ ok: false, code: 'PROTOCOL_VERSION_MISMATCH' })
 })
+
+test('elite stats and drops are independent of a shared slime visual', () => {
+  const input = createInitialGameDataSource()
+  const base = input.monsters[0]
+  input.lootTables.push({ ...input.lootTables[0], id: 'elite_drops' })
+  const elite = {
+    ...base,
+    id: 'elite_slime',
+    rank: 'elite',
+    baseHp: 120,
+    baseAttack: 12,
+    chaseSpeed: 115,
+    aggroRange: 400,
+    lootTableId: 'elite_drops',
+  }
+  input.monsters.push(elite)
+  const data = loadGameData(input)
+  expect(data.monsters.at(-1)).toMatchObject({ ...elite, visualId: 'slime' })
+  expect(data.monsters[0]).toMatchObject({ rank: 'normal', visualId: 'slime', baseHp: 60 })
+})
+
+test.each([{ rank: 'boss' }, { leashRange: 0 }, { aggroRange: 500, deaggroRange: 499 }])(
+  'rejects invalid monster configuration %o',
+  (fields) => {
+    const source = createInitialGameDataSource()
+    Object.assign(source.monsters[0], fields)
+    expect(() => loadGameData(source)).toThrow()
+  }
+)

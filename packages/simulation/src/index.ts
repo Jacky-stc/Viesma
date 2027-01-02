@@ -30,6 +30,7 @@ export {
 } from './local-world.js'
 export type { MonsterStepContext } from './monster-ai.js'
 export {
+  monsterHitbox,
   spawnMonsters,
   type MonsterDeathIdentity,
   type MonsterIds,

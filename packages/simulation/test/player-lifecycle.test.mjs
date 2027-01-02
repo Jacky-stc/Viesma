@@ -65,7 +65,7 @@ function scenario(start = initial(player())) {
 }
 
 test('starts a level-one Beginner with the versioned full HP and MP values', () => {
-  expect(initialPlayerLifecycleBalance).toMatchObject({ balanceVersion: 'mvp-6', beginnerMaxHp: 50, beginnerMaxMp: 30 })
+  expect(initialPlayerLifecycleBalance).toMatchObject({ balanceVersion: 'mvp-10', beginnerMaxHp: 50, beginnerMaxMp: 30 })
   expect(player().vitals).toEqual(full)
 })
 

@@ -7,6 +7,7 @@ const map = data.tiledMaps.find(({ id }) => id === 'm1')
 const spawn = map.monsterSpawns.find(({ id }) => id === 'spawn_slime_1')
 const archetype = data.monsters.find(({ id }) => id === spawn.monsterArchetypeId)
 const definition = {
+  ...archetype,
   spawnId: spawn.id,
   archetypeId: archetype.id,
   origin: spawn.position,

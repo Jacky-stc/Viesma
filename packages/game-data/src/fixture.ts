@@ -1,5 +1,5 @@
 import { stackableItemLimit } from '@viesma/domain'
-import { initialBalanceVersion } from './initial-physics.js'
+import { initialBalanceVersion, initialPhysicsBalance, slimeBody } from './initial-physics.js'
 import { requiredExp } from './load.js'
 import { starterInventory, starterWeaponId } from './player-combat.js'
 import { GAME_DATA_SCHEMA_VERSION, type GameDataSource } from './types.js'
@@ -82,7 +82,9 @@ function maps(): GameDataSource['world']['maps'] {
       [bat.id, 10, 4],
     ]),
     mapDefinition('m4', 'Underground Cave', 128, 40, { min: 10, max: 16 }, [
-      [mushroom.id, 11, 4],
+      [mushroom.id, 11, 2],
+      ['crystal-scorpion', 11, 1],
+      ['crystal-golem', 11, 1],
       [bat.id, 13, 8],
     ]),
     mapDefinition('m5', 'Deep Forest', 160, 48, { min: 14, max: 20 }, [
@@ -99,8 +101,27 @@ function maps(): GameDataSource['world']['maps'] {
 }
 
 function monsters(): readonly MonsterSource[] {
+  const normal = { rank: 'normal', aggroRange: 320, deaggroRange: 480, leashRange: 640 } as const
+  const ground: MonsterSource = {
+    ...normal,
+    visualId: mushroom.id,
+    id: mushroom.id,
+    baseHp: 90,
+    baseAttack: 9,
+    baseDefense: 3,
+    baseExp: 30,
+    movement: 'ground',
+    damageType: 'physical',
+    patrolSpeed: 50,
+    chaseSpeed: 90,
+    attackReach: 44,
+    materialItemId: mushroom.materialItemId,
+    lootTableId: standardLootTableId,
+  }
   return [
     {
+      ...normal,
+      visualId: slime.id,
       id: slime.id,
       baseHp: 60,
       baseAttack: 6,
@@ -110,25 +131,14 @@ function monsters(): readonly MonsterSource[] {
       damageType: 'physical',
       patrolSpeed: 60,
       chaseSpeed: 100,
-      attackReach: 36,
+      attackReach: (slimeBody.width + initialPhysicsBalance.bodyWidthWorldUnits) / 2,
       materialItemId: slime.materialItemId,
       lootTableId: standardLootTableId,
     },
+    ground,
     {
-      id: mushroom.id,
-      baseHp: 90,
-      baseAttack: 9,
-      baseDefense: 3,
-      baseExp: 30,
-      movement: 'ground',
-      damageType: 'physical',
-      patrolSpeed: 50,
-      chaseSpeed: 90,
-      attackReach: 44,
-      materialItemId: mushroom.materialItemId,
-      lootTableId: standardLootTableId,
-    },
-    {
+      ...normal,
+      visualId: bat.id,
       id: bat.id,
       baseHp: 50,
       baseAttack: 8,
@@ -142,6 +152,8 @@ function monsters(): readonly MonsterSource[] {
       materialItemId: bat.materialItemId,
       lootTableId: standardLootTableId,
     },
+    { ...ground, id: 'crystal-scorpion', visualId: 'crystal-scorpion' },
+    { ...ground, id: 'crystal-golem', visualId: 'crystal-golem' },
   ]
 }
 

@@ -345,7 +345,7 @@
         },
         {
           "id": 12,
-          "name": "spawn_mushroom_2",
+          "name": "spawn_scorpion_1",
           "type": "MonsterSpawn",
           "x": 1750,
           "y": 1152,
@@ -358,12 +358,12 @@
             {
               "name": "spawnId",
               "type": "string",
-              "value": "spawn_mushroom_2"
+              "value": "spawn_scorpion_1"
             },
             {
               "name": "monsterArchetypeId",
               "type": "string",
-              "value": "mushroom"
+              "value": "crystal-scorpion"
             },
             {
               "name": "level",
@@ -389,7 +389,7 @@
         },
         {
           "id": 13,
-          "name": "spawn_mushroom_3",
+          "name": "spawn_golem_1",
           "type": "MonsterSpawn",
           "x": 2350,
           "y": 1152,
@@ -402,12 +402,12 @@
             {
               "name": "spawnId",
               "type": "string",
-              "value": "spawn_mushroom_3"
+              "value": "spawn_golem_1"
             },
             {
               "name": "monsterArchetypeId",
               "type": "string",
-              "value": "mushroom"
+              "value": "crystal-golem"
             },
             {
               "name": "level",

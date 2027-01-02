@@ -17,6 +17,11 @@ function spawn(maxHp = 200) {
       {
         spawnId: 'spawn-fixture',
         archetypeId: 'slime',
+        visualId: 'slime',
+        rank: 'normal',
+        aggroRange: 320,
+        deaggroRange: 480,
+        leashRange: 640,
         origin,
         bounds: { min: origin, max: { x: 1200, y: 600 } },
         movement: 'ground',

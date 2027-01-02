@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@colyseus/sdk": "0.18.10",
+    "@crystal-cavern/monster-runtime": "file:vendor/crystal-cavern-monster-runtime-0.1.1.tgz",
+    "@monster-studio/slime-runtime": "file:vendor/monster-studio-slime-runtime-0.1.3.tgz",
     "@viesma/domain": "workspace:*",
     "@viesma/game-data": "workspace:*",
     "@viesma/network-colyseus": "workspace:*",
@@ -18,9 +20,10 @@
     "@viesma/protocol": "workspace:*",
     "@viesma/simulation": "workspace:*",
     "lucide-react": "^1.96.0",
-    "pixi.js": "8.23.0",
+    "pixi.js": "8.24.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

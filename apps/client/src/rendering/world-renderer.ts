@@ -1,5 +1,5 @@
 import type { WorldPoint } from '@viesma/domain'
-import type { GuideDefinition, NormalizedMap } from '@viesma/game-data'
+import { initialMonsterAiBalance, slimeBody, type GuideDefinition, type NormalizedMap } from '@viesma/game-data'
 import type { CombatDamage, GroundLootView } from '@viesma/protocol'
 import { Application, Container, Graphics, type WebGLRenderer } from 'pixi.js'
 import catalog from 'virtual:viesma-assets'
@@ -10,6 +10,7 @@ import { createBeginnerView, createMapSpriteView, createSharedMonsterView, type 
 import { followCamera, viewportScale, worldViewport, type ViewportSize } from './camera'
 import { characterPreviewModes, defaultGameplayCharacter, diagnosticSpriteId, type CharacterPreviewRef } from './character-preview'
 import { cavernLayers } from './crystal-cavern'
+import { createCrystalViews, crystalPacks } from './crystal-monsters'
 import { loadDamagePool } from './damage-number-view'
 import { createDamageStacks, type StackItem } from './damage-stack'
 import { experimentalMapParallax, forestForegroundBands, organicForestParallax } from './forest-parallax'
@@ -17,6 +18,8 @@ import { createForestTerrainView, type ForestRenderMode } from './forest-terrain
 import type { ParallaxLayer } from './parallax-layout'
 import { createParallaxRenderer, type ParallaxStats } from './parallax-renderer'
 import type { PlayerVisualFrame } from './player-view'
+import { PortalEffect, PortalResources } from './portal/portal'
+import { createSlimes } from './slimes'
 import { createStaffFireImpactView, selectStaffImpactTargets, staffFireImpactSpriteId } from './staff-fire-impact'
 import { drawCollisionOverlay, drawTerrain, worldColors } from './world-graphics'
 
@@ -132,6 +135,21 @@ export async function createWorldRenderer(
       dispose()
       return undefined
     }
+    const resources = await PortalResources.create(catalog, signal)
+    const portals: PortalEffect[] = []
+    function clearPortals() {
+      for (const portal of portals) portal.destroy()
+      portals.length = 0
+    }
+    releaseAssets = () => {
+      resources.destroy()
+      pool.destroy()
+    }
+    if (signal.aborted) {
+      dispose()
+      return undefined
+    }
+    let previousTime = performance.now()
     const shake = createShake()
     shake.enabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const geometry = new Container()
@@ -179,6 +197,8 @@ export async function createWorldRenderer(
     const peers = new Container()
     const peerViews = new Map<string, ReturnType<typeof createBeginnerView>>()
     const monsters = new Container()
+    const crystals = createCrystalViews(monsters, catalog)
+    const slimes = createSlimes(monsters)
     const monsterViews = new Map<string, ReturnType<typeof createSharedMonsterView>>()
     const damageLayer = new Container()
     const damageViews = new Map<number, StackItem>()
@@ -215,6 +235,8 @@ export async function createWorldRenderer(
       if (appearanceDiagnostics) delete host.dataset.staffFireImpact
     }
     function clearRoomSprites() {
+      crystals.clear()
+      slimes.clear()
       clearStaffPreview()
       fireImpact?.clear()
       for (const view of peerViews.values()) view.root.destroy({ children: true, context: true })
@@ -236,6 +258,8 @@ export async function createWorldRenderer(
       }
     }
     releaseAssets = () => {
+      clearPortals()
+      resources.destroy()
       mapSprites?.destroy()
       mapTerrain?.destroy()
       if (parallax) {
@@ -381,6 +405,13 @@ export async function createWorldRenderer(
             mapSprites = createMapSpriteView(map, createAtlasScope(sprites, import.meta.env.BASE_URL), body, frame.guide?.npc, !frame.peers)
             actors.addChildAt(mapSprites.root, 0)
           }
+          clearPortals()
+          for (const { bounds } of map.portals) {
+            const effect = new PortalEffect(resources)
+            effect.root.position.set(bounds.origin.x + bounds.width / 2, bounds.origin.y + bounds.height)
+            geometry.addChild(effect.root)
+            portals.push(effect)
+          }
           activeMap = map
           cavern = map.id === 'm4' && parallax ? cavernLayers(map) : undefined
           cavernTextures = new Set(cavern?.map((l) => l.assetId)).size
@@ -472,6 +503,9 @@ export async function createWorldRenderer(
           if (diagnostics) host.dataset.groundLootSprites = String(lootLayer.children.length)
         }
         const now = performance.now()
+        const seconds = (now - previousTime) / 1000
+        for (const portal of portals) portal.update(seconds)
+        previousTime = now
         const damageIds = new Set(frame.damage?.map((hit) => hit.id))
         for (const [id, view] of damageViews) {
           if (damageIds.has(id)) continue
@@ -481,7 +515,12 @@ export async function createWorldRenderer(
         }
         const hurtMonsters = new Set<string>()
         for (const hit of frame.damage ?? []) {
-          if (hit.kind === 'monster' && hit.progress < 0.2) hurtMonsters.add(hit.targetId)
+          if (
+            hit.kind === 'monster' &&
+            frame.monsters?.get(hit.targetId)?.generation === hit.generation &&
+            hit.progress * animationDefaults[damageKind(hit)].lifetime < initialMonsterAiBalance.hitStunMs
+          )
+            hurtMonsters.add(hit.targetId)
           let entry = damageViews.get(hit.id)
           if (!entry) {
             const type = damageKind(hit)
@@ -490,7 +529,9 @@ export async function createWorldRenderer(
             const monster = frame.monsters?.get(hit.targetId)
             const height =
               monster && monster.generation === (hit.kind === 'monster' ? hit.generation : undefined)
-                ? sprites.get(monster.archetypeId)?.sprite.renderHeight
+                ? monster.archetypeId === 'slime'
+                  ? slimeBody.height
+                  : (crystalPacks.get(monster.archetypeId)?.height ?? sprites.get(monster.archetypeId)?.sprite.renderHeight)
                 : undefined
             const y = hit.kind === 'monster' ? hit.y - (height ?? 32) : hit.y + body.height - character.height
             const x = hit.x + (hit.kind === 'player' ? body.width / 2 : 0)
@@ -523,8 +564,10 @@ export async function createWorldRenderer(
           const impacts = JSON.stringify(fireImpact?.diagnostics() ?? [])
           if (host.dataset.combatFireImpact !== impacts) host.dataset.combatFireImpact = impacts
         }
+        crystals.update(frame.monsters ?? mapSprites?.previewMonsters, seconds)
         for (const [id, view] of monsterViews) {
-          if (!frame.monsters?.has(id)) {
+          const kind = frame.monsters?.get(id)?.archetypeId
+          if (!kind || kind === 'slime' || crystalPacks.has(kind)) {
             view.root.destroy()
             monsterViews.delete(id)
           }
@@ -532,6 +575,14 @@ export async function createWorldRenderer(
         if (frame.monsters) {
           const visibleIds: string[] | undefined = diagnostics ? [] : undefined
           for (const [id, monster] of frame.monsters) {
+            if (monster.archetypeId === 'slime') {
+              if (slimes.draw(id, monster, frame)) visibleIds?.push(id)
+              continue
+            }
+            if (crystalPacks.has(monster.archetypeId)) {
+              if (crystals.draw(id, monster, frame)) visibleIds?.push(id)
+              continue
+            }
             let view = monsterViews.get(id)
             if (!view) {
               view = createSharedMonsterView(entityAssets)
@@ -545,6 +596,19 @@ export async function createWorldRenderer(
             if (host.dataset.monsterSprites !== spriteIds) host.dataset.monsterSprites = spriteIds
           }
         }
+        const previewMonsters = mapSprites?.previewMonsters
+        if (!frame.monsters && previewMonsters) {
+          for (const [id, monster] of previewMonsters) {
+            if (monster.archetypeId === 'slime') slimes.draw(id, monster, frame)
+            else crystals.draw(id, monster, frame)
+          }
+        }
+        slimes.update(frame.monsters ?? previewMonsters, seconds, {
+          ...camera.origin,
+          width: viewport.width / camera.scale,
+          height: viewport.height / camera.scale,
+          zoom: camera.scale,
+        })
         for (const [id, view] of peerViews) {
           if (!frame.peers?.has(id)) {
             view.root.destroy({ children: true, context: true })

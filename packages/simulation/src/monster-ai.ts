@@ -1,5 +1,5 @@
 import { fixedDeltaSeconds, type DeathId, type SimulationTick, type WorldPoint } from '@viesma/domain'
-import { initialMonsterAiBalance as balance, initialPhysicsBalance } from '@viesma/game-data'
+import { initialMonsterAiBalance as balance, initialPhysicsBalance, slimeBody } from '@viesma/game-data'
 import { positionQuantum, type SolidPointSweep } from '@viesma/physics'
 import {
   spawnFacing,
@@ -14,6 +14,7 @@ import { playerFeet, type SimulationPlayer } from './player.js'
 import type { RandomSource } from './random.js'
 
 export interface MonsterStepContext extends MonsterIds {
+  readonly isConnected?: (id: MonsterTarget['characterId']) => boolean
   readonly move: SolidPointSweep
   readonly receiptFor?: (deathId: DeathId) => MonsterDeathIdentity | undefined
 }
@@ -27,10 +28,20 @@ function distanceSquared(a: WorldPoint, b: WorldPoint): number {
 }
 
 export function monsterCanReach(monster: SimulationMonster, position: WorldPoint): boolean {
-  return distanceSquared(monster.position, position) <= monster.spawn.attackReach ** 2
+  return inAttackRange(monster, monster.position, position)
 }
 
-function clampToPatrol(point: WorldPoint, { spawn }: SimulationMonster): WorldPoint {
+function inAttackRange(monster: SimulationMonster, origin: WorldPoint, feet: WorldPoint) {
+  const { visualId, attackReach } = monster.spawn
+  if (visualId !== 'slime') return distanceSquared(origin, feet) <= attackReach ** 2
+  return (
+    Math.abs(origin.x - feet.x) <= attackReach &&
+    feet.y >= origin.y - slimeBody.height &&
+    feet.y - initialPhysicsBalance.bodyHeightWorldUnits <= origin.y
+  )
+}
+
+function clampToTerrain(point: WorldPoint, { spawn }: SimulationMonster): WorldPoint {
   const { min, max } = spawn.bounds
   return { x: Math.max(min.x, Math.min(max.x, point.x)), y: Math.max(min.y, Math.min(max.y, point.y)) }
 }
@@ -54,14 +65,8 @@ function selectTarget(
   let nearestDistance = Infinity
   for (const target of targets) {
     const distance = distanceSquared(monster.position, target.position)
-    if (distance > (target === current ? balance.loseTargetRadius : balance.aggroRadius) ** 2) continue
-    if (
-      target !== current &&
-      (distanceSquared(monster.spawn.origin, target.position) > balance.spawnLeash ** 2 ||
-        distanceSquared(clampToPatrol(target.position, monster), target.position) > monster.spawn.attackReach ** 2)
-    ) {
-      continue
-    }
+    if (distance > (target === current ? monster.spawn.deaggroRange : monster.spawn.aggroRange) ** 2) continue
+    if (target !== current && !inAttackRange(monster, clampToTerrain(target.position, monster), target.position)) continue
     // step 依 characterId 排好 players，等距時保留先出現的角色。
     if (distance >= nearestDistance) continue
     nearest = target
@@ -97,8 +102,9 @@ function moveToward(monster: SimulationMonster, destination: WorldPoint, speed: 
 
 function patrol(monster: SimulationMonster, move: SolidPointSweep): SimulationMonster {
   const { position, spawn } = monster
-  const minX = spawn.bounds.min.x
-  const width = spawn.bounds.max.x - minX
+  const minX = Math.max(spawn.bounds.min.x, spawn.origin.x - spawn.leashRange)
+  const width = Math.min(spawn.bounds.max.x, spawn.origin.x + spawn.leashRange) - minX
+  if (width <= 0) return { ...monster, behavior: { kind: 'patrol' } }
   const offset = position.x - minX
   const phase = monster.facing === 'right' ? offset : 2 * width - offset
   const next = (phase + spawn.patrolSpeed * fixedDeltaSeconds) % (2 * width)
@@ -135,6 +141,7 @@ function advanceReturn(
     ledger: null,
     behavior: { kind: 'patrol' },
     lastAttackStartedTick: null,
+    knockback: null,
     hitstunUntilTick: null,
     fallSpeed: 0,
     facing: spawnFacing(spawn, rng),
@@ -148,15 +155,9 @@ function chase(
   tick: SimulationTick,
   move: SolidPointSweep
 ): SimulationMonster {
-  if (
-    distanceSquared(monster.position, monster.spawn.origin) > balance.spawnLeash ** 2 ||
-    (aggro.lostAt !== null && tick - aggro.lostAt >= balance.targetLossTicks)
-  ) {
-    return startReturn(monster)
-  }
+  if (!target) return startReturn(monster)
 
   const chasing: SimulationMonster = { ...monster, behavior: { kind: 'chase', aggro } }
-  if (!target) return chasing
   if (monsterCanReach(monster, target.position)) {
     if (monster.lastAttackStartedTick !== null && tick - monster.lastAttackStartedTick < balance.cooldownTicks) return chasing
     return {
@@ -167,14 +168,13 @@ function chase(
     }
   }
 
-  const destination = clampToPatrol(target.position, monster)
+  const destination = clampToTerrain(target.position, monster)
   const advanced = moveToward(chasing, destination, monster.spawn.chaseSpeed, move)
   if (
     distanceSquared(advanced.position, monster.position) === 0 ||
-    distanceSquared(advanced.position, monster.spawn.origin) > balance.spawnLeash ** 2
-  ) {
-    return startReturn(chasing)
-  }
+    distanceSquared(advanced.position, monster.spawn.origin) > monster.spawn.leashRange ** 2
+  )
+    return startReturn(advanced)
   return advanced
 }
 
@@ -187,6 +187,18 @@ function advanceGroundFall(monster: SimulationMonster, move: SolidPointSweep): S
   const y = Math.min(spawn.origin.y, position.y + speed * fixedDeltaSeconds)
   const next = move(position, { x: position.x, y })
   return { ...monster, position: next, fallSpeed: next.y < y || next.y === spawn.origin.y ? 0 : speed }
+}
+
+function advanceKnockback(monster: SimulationMonster, tick: SimulationTick, move: SolidPointSweep): SimulationMonster {
+  const { knockback, position, spawn } = monster
+  if (!knockback) return monster
+  const elapsed = tick - knockback.startedAt
+  const duration = balance.knockbackTicks
+  if (elapsed > duration) return { ...monster, knockback: null }
+  // Difference of consecutive quadratic ease-out samples, without accumulating blocked travel.
+  const dx = (knockback.direction * balance.knockbackDistance * (2 * (duration - elapsed) + 1)) / duration ** 2
+  const x = Math.max(spawn.bounds.min.x, Math.min(spawn.bounds.max.x, position.x + dx))
+  return { ...monster, position: move(position, { x, y: position.y }), knockback: elapsed >= duration ? null : knockback }
 }
 
 function advanceMonster(
@@ -216,23 +228,27 @@ function advanceMonster(
     if (tick - behavior.startedAt < balance.respawnWaitTicks) return monster
     return spawnMonster(monster.spawn, context, rng, monster.generation + 1, tick)
   }
+  if (monster.spawn.visualId === 'slime') {
+    const sweep = context.move
+    context = { ...context, move: (from, to) => sweep(from, to, slimeBody) }
+  }
   if (behavior.kind === 'return') return advanceReturn(monster, tick, context, rng)
   if (behavior.kind === 'spawning') return patrol(monster, context.move)
 
   monster = advanceGroundFall(monster, context.move)
-  if (monster.hitstunUntilTick !== null) {
-    if (tick < monster.hitstunUntilTick) {
-      const attackEnded =
-        behavior.kind === 'attack' && tick - behavior.startedAt >= balance.windupTicks + balance.activeTicks + balance.recoveryTicks
-      return attackEnded ? { ...monster, behavior: { kind: 'chase', aggro: behavior.aggro } } : monster
-    }
-    monster = { ...monster, hitstunUntilTick: null }
-  }
-
+  monster = advanceKnockback(monster, tick, context.move)
+  const { spawn } = monster
   const prior = behavior.kind === 'chase' || behavior.kind === 'attack' ? behavior.aggro : undefined
   const retained = findTarget(targets, prior?.target ?? null)
-  const current = retained && distanceSquared(monster.position, retained.position) <= balance.loseTargetRadius ** 2 ? retained : undefined
-  const target = tick % balance.targetScanTicks === 0 ? selectTarget(monster, targets, current) : current
+  const current = retained && distanceSquared(monster.position, retained.position) <= spawn.deaggroRange ** 2 ? retained : undefined
+  const outside = distanceSquared(monster.position, spawn.origin) > spawn.leashRange ** 2
+  const lost = outside || (prior?.target && !current)
+  if (monster.hitstunUntilTick !== null && tick >= monster.hitstunUntilTick) monster = { ...monster, hitstunUntilTick: null }
+  if (monster.hitstunUntilTick !== null || monster.knockback) {
+    return lost ? { ...monster, behavior: { kind: 'chase', aggro: { target: null, lostAt: tick } } } : monster
+  }
+  if (lost || (behavior.kind === 'chase' && !current)) return startReturn(monster)
+  const target = spawn.rank === 'elite' && tick % balance.targetScanTicks === 0 ? selectTarget(monster, targets, current) : current
   if (behavior.kind === 'patrol' && !target) return patrol(monster, context.move)
 
   const aggro: MonsterAggro = target ? { target: targetRef(target), lostAt: null } : { target: null, lostAt: prior?.lostAt ?? tick }
@@ -264,7 +280,10 @@ export function advanceMonsters(
   if (monsters.length === 0) return monsters
   if (!context) throw new RangeError('Simulation step requires monster context for maps with monsters')
   const targets: TargetCandidate[] = players
-    .filter(({ action, vitals, spawnProtected }) => action.kind !== 'death' && vitals.hp > 0 && !spawnProtected)
+    .filter(
+      ({ characterId, action, vitals, spawnProtected }) =>
+        context.isConnected?.(characterId) !== false && action.kind !== 'death' && vitals.hp > 0 && !spawnProtected
+    )
     .map((player) => ({
       characterId: player.characterId,
       lifeStartedTick: player.lifeStartedTick,

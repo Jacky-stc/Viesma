@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "image": "atlas.png",
+  "width": 1024,
+  "height": 512,
+  "frames": {
+    "torso": {
+      "x": 4,
+      "y": 4,
+      "width": 174,
+      "height": 135,
+      "pivot": {
+        "x": 87,
+        "y": 70
+      },
+      "source": "parts/torso.png"
+    },
+    "back-crystals": {
+      "x": 182,
+      "y": 4,
+      "width": 148,
+      "height": 123,
+      "pivot": {
+        "x": 86,
+        "y": 100
+      },
+      "source": "parts/back-crystals.png"
+    },
+    "core-glow": {
+      "x": 334,
+      "y": 4,
+      "width": 100,
+      "height": 108,
+      "pivot": {
+        "x": 50,
+        "y": 54
+      },
+      "source": "parts/core-glow.png"
+    },
+    "near-shoulder-crystals": {
+      "x": 438,
+      "y": 4,
+      "width": 104,
+      "height": 105,
+      "pivot": {
+        "x": 53,
+        "y": 84
+      },
+      "source": "parts/near-shoulder-crystals.png"
+    },
+    "core": {
+      "x": 546,
+      "y": 4,
+      "width": 90,
+      "height": 90,
+      "pivot": {
+        "x": 45,
+        "y": 45
+      },
+      "source": "parts/core.png"
+    },
+    "core-off": {
+      "x": 640,
+      "y": 4,
+      "width": 90,
+      "height": 90,
+      "pivot": {
+        "x": 45,
+        "y": 45
+      },
+      "source": "parts/core-off.png"
+    },
+    "far-upper-arm": {
+      "x": 734,
+      "y": 4,
+      "width": 64,
+      "height": 88,
+      "pivot": {
+        "x": 32,
+        "y": 24
+      },
+      "source": "parts/far-upper-arm.png"
+    },
+    "near-shoulder": {
+      "x": 802,
+      "y": 4,
+      "width": 100,
+      "height": 88,
+      "pivot": {
+        "x": 48,
+        "y": 47
+      },
+      "source": "parts/near-shoulder.png"
+    },
+    "near-upper-arm": {
+      "x": 906,
+      "y": 4,
+      "width": 68,
+      "height": 88,
+      "pivot": {
+        "x": 34,
+        "y": 24
+      },
+      "source": "parts/near-upper-arm.png"
+    },
+    "head": {
+      "x": 4,
+      "y": 143,
+      "width": 94,
+      "height": 85,
+      "pivot": {
+        "x": 40,
+        "y": 47
+      },
+      "source": "parts/head.png"
+    },
+    "far-forearm": {
+      "x": 102,
+      "y": 143,
+      "width": 74,
+      "height": 82,
+      "pivot": {
+        "x": 35,
+        "y": 17
+      },
+      "source": "parts/far-forearm.png"
+    },
+    "near-fist": {
+      "x": 180,
+      "y": 143,
+      "width": 89,
+      "height": 82,
+      "pivot": {
+        "x": 41,
+        "y": 26
+      },
+      "source": "parts/near-fist.png"
+    },
+    "near-forearm": {
+      "x": 273,
+      "y": 143,
+      "width": 80,
+      "height": 82,
+      "pivot": {
+        "x": 37,
+        "y": 17
+      },
+      "source": "parts/near-forearm.png"
+    },
+    "far-thigh": {
+      "x": 357,
+      "y": 143,
+      "width": 61,
+      "height": 81,
+      "pivot": {
+        "x": 31,
+        "y": 26
+      },
+      "source": "parts/far-thigh.png"
+    },
+    "near-thigh": {
+      "x": 422,
+      "y": 143,
+      "width": 67,
+      "height": 81,
+      "pivot": {
+        "x": 35,
+        "y": 26
+      },
+      "source": "parts/near-thigh.png"
+    },
+    "far-shoulder": {
+      "x": 493,
+      "y": 143,
+      "width": 88,
+      "height": 78,
+      "pivot": {
+        "x": 43,
+        "y": 42
+      },
+      "source": "parts/far-shoulder.png"
+    },
+    "far-fist": {
+      "x": 585,
+      "y": 143,
+      "width": 78,
+      "height": 77,
+      "pivot": {
+        "x": 38,
+        "y": 25
+      },
+      "source": "parts/far-fist.png"
+    },
+    "far-shoulder-crystals": {
+      "x": 667,
+      "y": 143,
+      "width": 72,
+      "height": 72,
+      "pivot": {
+        "x": 36,
+        "y": 58
+      },
+      "source": "parts/far-shoulder-crystals.png"
+    },
+    "far-shin": {
+      "x": 743,
+      "y": 143,
+      "width": 57,
+      "height": 70,
+      "pivot": {
+        "x": 29,
+        "y": 18
+      },
+      "source": "parts/far-shin.png"
+    },
+    "near-shin": {
+      "x": 804,
+      "y": 143,
+      "width": 61,
+      "height": 70,
+      "pivot": {
+        "x": 32,
+        "y": 18
+      },
+      "source": "parts/near-shin.png"
+    },
+    "pelvis": {
+      "x": 869,
+      "y": 143,
+      "width": 105,
+      "height": 65,
+      "pivot": {
+        "x": 52,
+        "y": 33
+      },
+      "source": "parts/pelvis.png"
+    },
+    "head-crystals": {
+      "x": 4,
+      "y": 232,
+      "width": 53,
+      "height": 51,
+      "pivot": {
+        "x": 24,
+        "y": 34
+      },
+      "source": "parts/head-crystals.png"
+    },
+    "far-foot": {
+      "x": 61,
+      "y": 232,
+      "width": 84,
+      "height": 41,
+      "pivot": {
+        "x": 36,
+        "y": 30
+      },
+      "source": "parts/far-foot.png"
+    },
+    "near-foot": {
+      "x": 149,
+      "y": 232,
+      "width": 92,
+      "height": 41,
+      "pivot": {
+        "x": 39,
+        "y": 30
+      },
+      "source": "parts/near-foot.png"
+    },
+    "eye": {
+      "x": 245,
+      "y": 232,
+      "width": 49,
+      "height": 34,
+      "pivot": {
+        "x": 19,
+        "y": 17
+      },
+      "source": "parts/eye.png"
+    },
+    "jaw": {
+      "x": 298,
+      "y": 232,
+      "width": 48,
+      "height": 31,
+      "pivot": {
+        "x": 13,
+        "y": 12
+      },
+      "source": "parts/jaw.png"
+    }
+  }
+}

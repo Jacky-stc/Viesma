@@ -4,7 +4,7 @@ export { consumableCooldownTicks, initialEncounterRewardBalance } from './encoun
 export { createInitialGameDataSource } from './fixture.js'
 export { loadGrayboxGameData } from './graybox.js'
 export { villagePotionPrices, type GuideDefinition } from './guide.js'
-export { initialPhysicsBalance, loadPlayerMovementBalance, type PlayerMovementBalance } from './initial-physics.js'
+export { initialPhysicsBalance, loadPlayerMovementBalance, slimeBody, type PlayerMovementBalance } from './initial-physics.js'
 export { loadGameData, maxSupportedLevel } from './load.js'
 export { initialMonsterAiBalance, loadMonsterAiBalance } from './monster-ai.js'
 export {
@@ -56,6 +56,7 @@ export type {
   MapMonsterGroup,
   MonsterArchetypeId,
   MonsterDefinition,
+  MonsterRank,
   MonsterScalingDefinition,
   PortalDefinition,
   PortalId,

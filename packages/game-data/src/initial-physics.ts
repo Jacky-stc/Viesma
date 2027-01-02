@@ -1,6 +1,8 @@
 import { id, integer, record } from './validation.js'
 
-export const initialBalanceVersion = 'mvp-6'
+export const slimeBody = Object.freeze({ width: 86, height: 71, renderWidth: 86.4 })
+
+export const initialBalanceVersion = 'mvp-10'
 
 export interface PlayerMovementBalance {
   readonly balanceVersion: string

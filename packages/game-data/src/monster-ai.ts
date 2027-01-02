@@ -1,3 +1,4 @@
+import { ticksPerSecond } from '@viesma/domain'
 import { initialBalanceVersion } from './initial-physics.js'
 import { id, integer, record } from './validation.js'
 
@@ -6,10 +7,9 @@ export function loadMonsterAiBalance(input: unknown) {
   const data = record(input, path, [
     'balanceVersion',
     'targetScanTicks',
-    'aggroRadius',
-    'loseTargetRadius',
-    'spawnLeash',
-    'targetLossTicks',
+    'hitStunMs',
+    'knockbackDurationMs',
+    'knockbackDistance',
     'windupTicks',
     'activeTicks',
     'recoveryTicks',
@@ -17,17 +17,19 @@ export function loadMonsterAiBalance(input: unknown) {
     'corpseTicks',
     'respawnWaitTicks',
   ])
-  const aggroRadius = integer(data.aggroRadius, `${path}.aggroRadius`, 1)
+  const hitStunMs = integer(data.hitStunMs, path + '.hitStunMs', 1)
+  const knockbackDurationMs = integer(data.knockbackDurationMs, path + '.knockbackDurationMs', 1)
   const windupTicks = integer(data.windupTicks, `${path}.windupTicks`, 1)
   const activeTicks = integer(data.activeTicks, `${path}.activeTicks`, 1)
   const recoveryTicks = integer(data.recoveryTicks, `${path}.recoveryTicks`, 1)
   return Object.freeze({
     balanceVersion: id(data.balanceVersion, `${path}.balanceVersion`),
     targetScanTicks: integer(data.targetScanTicks, `${path}.targetScanTicks`, 1),
-    aggroRadius,
-    loseTargetRadius: integer(data.loseTargetRadius, `${path}.loseTargetRadius`, aggroRadius),
-    spawnLeash: integer(data.spawnLeash, `${path}.spawnLeash`, 1),
-    targetLossTicks: integer(data.targetLossTicks, `${path}.targetLossTicks`, 1),
+    hitStunMs,
+    knockbackDurationMs,
+    hitStunTicks: Math.ceil((hitStunMs * ticksPerSecond) / 1000),
+    knockbackTicks: Math.ceil((knockbackDurationMs * ticksPerSecond) / 1000),
+    knockbackDistance: integer(data.knockbackDistance, path + '.knockbackDistance', 1),
     windupTicks,
     activeTicks,
     recoveryTicks,
@@ -40,10 +42,9 @@ export function loadMonsterAiBalance(input: unknown) {
 export const initialMonsterAiBalance = loadMonsterAiBalance({
   balanceVersion: initialBalanceVersion,
   targetScanTicks: 6,
-  aggroRadius: 320,
-  loseTargetRadius: 480,
-  spawnLeash: 512,
-  targetLossTicks: 90,
+  hitStunMs: 300,
+  knockbackDurationMs: 300,
+  knockbackDistance: 24,
   windupTicks: 9,
   activeTicks: 1,
   recoveryTicks: 8,

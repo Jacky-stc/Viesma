@@ -196,6 +196,11 @@ export function parseMonsters(
     (input, path): MonsterDefinition => {
       const monster = record(input, path, [
         'id',
+        'rank',
+        'visualId',
+        'aggroRange',
+        'deaggroRange',
+        'leashRange',
         'baseHp',
         'baseAttack',
         'baseDefense',
@@ -225,7 +230,13 @@ export function parseMonsters(
         }
       }
 
+      const aggroRange = integer(monster.aggroRange, `${path}.aggroRange`, 1)
       const definition: MonsterDefinition = {
+        rank: choice(monster.rank, path + '.rank', ['normal', 'elite']),
+        visualId: id(monster.visualId, path + '.visualId'),
+        aggroRange,
+        deaggroRange: integer(monster.deaggroRange, path + '.deaggroRange', aggroRange),
+        leashRange: integer(monster.leashRange, path + '.leashRange', 1),
         id: id(monster.id, `${path}.id`),
         baseHp: integer(monster.baseHp, `${path}.baseHp`, 1),
         baseAttack: integer(monster.baseAttack, `${path}.baseAttack`, 1),

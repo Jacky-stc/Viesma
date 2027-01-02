@@ -1,7 +1,7 @@
 import type { WorldPoint } from '@viesma/domain'
 import { initialPlayerAttackBalance, type NormalizedMap } from '@viesma/game-data'
 import type { CombatDamage } from '@viesma/protocol'
-import { createSolidObstructionTest, ticksPerSecond } from '@viesma/simulation'
+import { createSolidObstructionTest, monsterHitbox, ticksPerSecond } from '@viesma/simulation'
 import { Container, Sprite } from 'pixi.js'
 import { damageDisplayMilliseconds } from '../multiplayer/combat-presentation'
 import type { AtlasScope } from './assets/atlas-scope'
@@ -20,7 +20,7 @@ const staffFireImpactPreview = {
 export const staffFireImpactSpriteId = 'fire-impact-01'
 const impactFrameDurations = [1, 1, 3, 3, 3, 4] as const
 const impactClip = 'impact'
-type ImpactMonsters = ReadonlyMap<string, Pick<MonsterVisualFrame, 'position' | 'state' | 'generation'>>
+type ImpactMonsters = ReadonlyMap<string, Pick<MonsterVisualFrame, 'position' | 'state' | 'generation' | 'archetypeId'>>
 type ImpactTarget = WorldPoint & { readonly targetId: string; readonly generation: number | undefined; readonly id?: number }
 
 function impactCenter({ x, y }: WorldPoint): WorldPoint {
@@ -37,12 +37,18 @@ export function selectStaffImpactTargets(
   const { reach, height, maxTargets } = staffFireImpactPreview
   const isObstructed = createSolidObstructionTest(colliders)
   const eligible: { targetId: string; generation: number | undefined; x: number; y: number; distanceSquared: number }[] = []
-  for (const [targetId, { position, state, generation }] of monsters) {
+  for (const [targetId, { position, state, generation, archetypeId }] of monsters) {
     if (state === 'rewardPending' || state === 'dead' || state === 'respawnWait') continue
-    const { x, y } = impactCenter(position)
+    const { x, y, halfWidth, halfHeight } = monsterHitbox(position, archetypeId)
     const forward = (x - center.x) * facingScale[facing]
     const vertical = y - center.y
-    if (forward < 0 || forward > reach || Math.abs(vertical) > height / 2 || isObstructed(center, { x, y })) continue
+    if (
+      forward < -halfWidth ||
+      forward > reach + halfWidth ||
+      Math.abs(vertical) > height / 2 + halfHeight ||
+      isObstructed(center, { x, y })
+    )
+      continue
     eligible.push({ targetId, generation, x, y, distanceSquared: forward ** 2 + vertical ** 2 })
   }
   return eligible
@@ -121,8 +127,8 @@ export function createStaffFireImpactView(assets: AtlasScope, asset: SpriteAsset
             if (impact.attached) {
               const monster = monsters?.get(impact.target.targetId)
               if (monster && monster.generation === impact.target.generation && monster.state !== 'respawnWait') {
-                const { x, y } = monster.position
-                sprite.position.set(x, y - initialPlayerAttackBalance.monsterCenterAboveAnchorWorldUnits)
+                const { x, y } = monsterHitbox(monster.position, monster.archetypeId)
+                sprite.position.set(x, y)
               } else {
                 impact.attached = false
               }

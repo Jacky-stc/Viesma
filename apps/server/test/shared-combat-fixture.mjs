@@ -8,9 +8,9 @@ export function sharedCombatData() {
       return {
         ...map,
         spawns: map.spawns.map((spawn) => (spawn.id === 'spawn_from_village' ? { ...spawn, position: { x: 411, y: 848 } } : spawn)),
-        monsterSpawns: map.monsterSpawns.map((spawn) =>
-          spawn.id === 'spawn_slime_1' ? { ...spawn, patrolMinX: 460, patrolMaxX: 470 } : spawn
-        ),
+        // Ground movement follows the supporting surface, including during knockback.
+        colliders: [...map.colliders, { id: 'test-lane', kind: 'oneWay', bounds: { origin: { x: 410, y: 896 }, width: 130, height: 1 } }],
+        monsterSpawns: map.monsterSpawns.map((spawn) => (spawn.id === 'spawn_slime_1' ? { ...spawn, floorId: 'test-lane' } : spawn)),
       }
     }
     if (map.id === 'village') {
@@ -73,5 +73,5 @@ export function sendCombatInput(world, room, peer, fields) {
 }
 
 export function entrySlime(room) {
-  return room.snapshot().monsters.find(({ archetypeId, x, y }) => archetypeId === 'slime' && y === 896 && x >= 460 && x <= 470)
+  return room.snapshot().monsters.find(({ archetypeId, x, y }) => archetypeId === 'slime' && y === 896 && x >= 453 && x <= 497)
 }

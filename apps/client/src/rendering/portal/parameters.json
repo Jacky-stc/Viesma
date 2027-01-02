@@ -1,0 +1,14 @@
+{
+  "pillarWidth": 196,
+  "pillarHeight": 149,
+  "pillarBrightness": 1,
+  "color": "#ffffff",
+  "groundWidth": 195,
+  "groundHeight": 108,
+  "groundBrightness": 0.56,
+  "lineSpeed": 23,
+  "lineSway": 25,
+  "lineBrightness": 0.06,
+  "particleCount": 11,
+  "particleSpeed": 43
+}

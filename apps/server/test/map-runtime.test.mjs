@@ -431,7 +431,7 @@ test('admits a fresh edge when all six queued edges have expired before ingress'
 
 test('bounds unresolved inputs and drains the terminal frontier after sustained ingress above the tick rate', () => {
   const { world, wake } = harness()
-  const room = world.createRoom()
+  const room = world.createRoom('village')
   const connection = {}
   const binding = room.join(connection, 0)
   const accepted = []
@@ -579,4 +579,15 @@ test('replays the same multi-actor trace with regular and delayed clock wakes', 
     return trace
   }
   expect(replay(true)).toEqual(replay(false))
+})
+
+test('monster movement uses the supporting floor or map instead of the spawn patrol markers', () => {
+  const slime = getMonsterSpawnDefinitions(gameData, m1).find((s) => s.spawnId === 'spawn_slime_1')
+  expect(slime.bounds).toEqual({ min: { x: 43, y: 896 }, max: { x: 1205, y: 896 } })
+  const map = gameData.tiledMaps.find((m) => m.id === 'm2')
+  const bat = getMonsterSpawnDefinitions(gameData, map).find((s) => s.movement === 'flight')
+  expect(bat.bounds).toEqual({
+    min: map.bounds.origin,
+    max: { x: map.bounds.origin.x + map.bounds.width, y: map.bounds.origin.y + map.bounds.height },
+  })
 })

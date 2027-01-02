@@ -1,5 +1,5 @@
 import { Client, CloseCode, type Room } from '@colyseus/sdk'
-import { toSimulationTick, type Attributes, type EquipmentOperation, type ItemDefinitionId } from '@viesma/domain'
+import { toSimulationTick, type Attributes, type EquipmentOperation, type ItemDefinitionId, type WorldPoint } from '@viesma/domain'
 import {
   initialEncounterRewardBalance,
   initialPhysicsBalance,
@@ -124,6 +124,7 @@ interface RoomScene {
 }
 
 interface Travel {
+  readonly entryPosition?: WorldPoint
   readonly source: RoomScene
   readonly requestId: number | null
   readonly until: number
@@ -199,6 +200,7 @@ const diagnosticKeys = [
   'multiplayerSceneRevision',
   'localAuthorityX',
   'localPredictedX',
+  'localRenderedX',
   'combatDamageSeen',
 ] as const
 
@@ -499,6 +501,8 @@ export async function runMultiplayer(
       travel = undefined
       if (cancel && offer) source.room.send(cancelTransferMessage, { ticket: offer.ticket })
       stopInput(source)
+      const restored = source.prediction?.predicted?.controller.position
+      if (attempt.entryPosition && restored) source.correction.correct(attempt.entryPosition, restored, performance.now())
       publishStatus(message)
     }
   }
@@ -893,7 +897,14 @@ export async function runMultiplayer(
             })
           if (portal) {
             const requestId = ++scene.requestId
-            travel = { source: scene, requestId, until: performance.now() + transferWaitMilliseconds }
+            const now = performance.now()
+            // suspend() restores the older checkpoint. Hold the visible portal position until the room switches.
+            travel = {
+              source: scene,
+              requestId,
+              entryPosition: scene.correction.positionAt(controller.position, now),
+              until: now + transferWaitMilliseconds,
+            }
             stopInput(scene)
             publishStatus('正在傳送…')
             room.send(interactPortalMessage, { requestId, mapEpoch: binding.mapEpoch, objectId: portal.id })
@@ -966,7 +977,8 @@ export async function runMultiplayer(
     const { mp, maxMp } = mana
     const { controller, tick } = self
     const { hp, maxHp, state: authoritativeState, spawnProtected } = scene.latest.self
-    const position = scene.correction.positionAt(controller.position, now)
+    const entry = travel?.source === scene ? travel.entryPosition : undefined
+    const position = entry ?? scene.correction.positionAt(controller.position, now)
     const mapName = mapNames.get(scene.map.id) ?? scene.map.id
     if (!recovery) minimap.draw(scene.map, mapName, position)
     const { peers, monsters, tick: remoteTick } = scene.remote.sample(now)
@@ -1011,6 +1023,8 @@ export async function runMultiplayer(
       const peer = peers.values().next().value
       const trace = peer ? JSON.stringify({ ...peer.position, tick: peer.visualTick, mode: peer.mode }) : ''
       if (host.dataset.remoteFrame !== trace) host.dataset.remoteFrame = trace
+      const renderedX = String(position.x)
+      if (host.dataset.localRenderedX !== renderedX) host.dataset.localRenderedX = renderedX
       const predictedX = String(controller.position.x)
       if (host.dataset.localPredictedX !== predictedX) host.dataset.localPredictedX = predictedX
       const damageSeen = String(scene.combat.receivedCount())

@@ -126,6 +126,7 @@ export function createMapRuntime(
   }
   const rewards = combatOptions?.rewards
   const monsterContext = {
+    isConnected: (id: CharacterId) => seats.get(id)?.connected === true,
     move: createMonsterMovement(map.colliders),
     ...monsterIds,
     ...(rewards && { receiptFor: rewards.receipt }),
@@ -568,7 +569,7 @@ export function createMapRuntime(
         monsters: state.map.monsters.map((monster) => ({
           monsterId: monster.monsterId,
           generation: monster.generation,
-          archetypeId: monster.spawn.archetypeId,
+          archetypeId: monster.spawn.visualId ?? monster.spawn.archetypeId,
           x: monster.position.x,
           y: monster.position.y,
           state: monster.behavior.kind === 'chase' || monster.behavior.kind === 'return' ? 'patrol' : monster.behavior.kind,

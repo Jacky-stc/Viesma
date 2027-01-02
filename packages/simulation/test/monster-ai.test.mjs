@@ -15,6 +15,8 @@ const origin = { x: 1000, y: 600 }
 function definition(archetypeId = 'slime', bounds = { min: { x: 100, y: 600 }, max: { x: 2000, y: 600 } }) {
   const archetype = monsters.find(({ id }) => id === archetypeId)
   return {
+    ...archetype,
+    rank: 'elite',
     spawnId: `spawn_${archetypeId}`,
     archetypeId,
     origin,
@@ -95,23 +97,20 @@ test('rejects nearer dead and protected bodies, then admits a body exactly when 
   const shielded = player('protected', 1014, origin.y, { spawnProtected: true })
   const alive = player('alive', 1090)
   expect(h.until(6, [dead, shielded, alive]).behavior.aggro.target.characterId).toBe('alive')
-  expect(h.until(12, [shielded]).behavior).toEqual({ kind: 'chase', aggro: { target: null, lostAt: 7 } })
-  expect(h.until(89, [shielded]).behavior.aggro.target).toBeNull()
+  expect(h.until(7, [shielded]).behavior.kind).toBe('return')
+  expect(h.until(89, [shielded]).behavior.kind).toBe('patrol')
   expect(h.until(90, [shielded]).behavior.aggro.target.characterId).toBe('protected')
 })
 
-test('includes the aggro and lose-target distances and returns on the ninetieth lost tick', () => {
+test('includes the aggro and lose-target distances and returns immediately beyond deaggroRange', () => {
   const outside = harness()
   expect(outside.until(6, [player('a', 1330 + positionQuantum)]).behavior).toEqual({ kind: 'patrol' })
   const h = harness()
   expect(h.until(6, [player('a', 1330)]).behavior.aggro.target.characterId).toBe('a')
   expect(h.until(7, [player('a', h.monster.position.x + 480)]).behavior.aggro.target.characterId).toBe('a')
   expect(h.until(8, [player('a', h.monster.position.x + 480 + positionQuantum)]).behavior).toEqual({
-    kind: 'chase',
-    aggro: { target: null, lostAt: 8 },
+    kind: 'return',
   })
-  expect(h.until(97).behavior.kind).toBe('chase')
-  expect(h.until(98).behavior).toEqual({ kind: 'return' })
 })
 
 test('locks an attack to its original life and advances exact phases and cooldown with combat disabled', () => {
@@ -132,26 +131,29 @@ test('locks an attack to its original life and advances exact phases and cooldow
   expect(h.until(24, [b]).behavior.kind).toBe('chase')
   expect(h.until(35, [b]).behavior.kind).toBe('chase')
   expect(h.until(36, [b]).behavior).toMatchObject({ kind: 'attack', startedAt: 36, action: { phase: 'windup' } })
-  expect(h.until(45, [player('b', 1010, origin.y, { lifeStartedTick: 40 })]).behavior.action).toEqual({ phase: 'active', target: null })
+  h.until(44, [b])
+  expect(h.until(45, [player('b', 1010, origin.y, { lifeStartedTick: 40 })]).behavior.kind).toBe('return')
 })
 
 test.each([
   ['removed', []],
-  ['out of reach', [player('a', 1046 + positionQuantum)]],
+  ['out of reach', [player('a', 1065 + positionQuantum)]],
   ['protected', [player('a', 1010, origin.y, { spawnProtected: true })]],
 ])('invalidates an attack before active when the locked body is %s', (_reason, activePlayers) => {
   const h = harness()
   const original = player('a', 1010)
   expect(h.until(14, [original]).behavior.action.phase).toBe('windup')
-  expect(h.until(15, activePlayers).behavior.action).toEqual({ phase: 'active', target: null })
+  expect(h.until(15, activePlayers).behavior).toMatchObject(
+    _reason === 'out of reach' ? { kind: 'attack', action: { phase: 'active', target: null } } : { kind: 'return' }
+  )
 })
 
 test('keeps a windup invalidated after its target body is removed and then returns before active', () => {
   const h = harness()
   const original = player('a', 1010)
   expect(h.until(13, [original]).behavior.action.target.characterId).toBe('a')
-  expect(h.until(14).behavior.action).toEqual({ phase: 'windup', target: null })
-  expect(h.until(15, [original]).behavior.action).toEqual({ phase: 'active', target: null })
+  expect(h.until(14).behavior.kind).toBe('return')
+  expect(h.until(15, [original]).behavior.kind).toBe('return')
 })
 
 test('stops Mushroom at its floor edge, returns, and does not repeatedly chase an unreachable platform', () => {
@@ -212,7 +214,7 @@ test('clamps a pursuing Bat at the boundary of its flight box and returns when i
   expect(h.monster.behavior.kind).toBe('return')
 })
 
-test('returns before crossing the spawn leash and restores HP with a fresh encounter', () => {
+test('pursues beyond the former spawn leash, then resets the encounter after losing the target', () => {
   const h = harness()
   const original = h.monster
   const old = { monsterId: original.monsterId, encounterId: original.encounterId }
@@ -220,11 +222,14 @@ test('returns before crossing the spawn leash and restores HP with a fresh encou
   expect(h.until(1).hp).toBe(35)
   h.until(20, [player('a', 1270)])
   h.until(75, [player('a', 1470)])
-  let tick = 76
-  while (tick <= 200 && h.until(tick, [player('a', 1580)]).behavior.kind !== 'return') tick++
-  expect(h.monster).toMatchObject({ hp: 35, position: { x: 1509.951171875 }, behavior: { kind: 'return' } })
+  h.until(200, [player('a', 1580)])
+  expect(h.monster.position.x).toBeGreaterThan(origin.x + 512)
+  expect(h.monster.hp).toBe(35)
+  let tick = 200
+  while (tick < 320 && h.monster.behavior.kind !== 'return') h.until(++tick)
+  expect(h.monster.behavior.kind).toBe('return')
   expect(h.monster.encounterId).toBe(old.encounterId)
-  while (tick <= 400 && h.monster.behavior.kind === 'return') h.until(++tick)
+  while (tick <= 520 && h.monster.behavior.kind === 'return') h.until(++tick)
   expect(h.monster).toMatchObject({
     position: origin,
     hp: 71,
@@ -265,4 +270,28 @@ test('replays exact mixed-archetype traces with the same seed and stable IDs', (
     ['monster-3', 'slime', 'encounter-3', 1002, 600, 'right', 'patrol'],
   ])
   expect(traces(1000, definitions)[0][0]).toEqual(['monster-1', 'bat', 'encounter-1', 1003, 600, 'right', 'patrol'])
+})
+
+test('slime sweeps its full body along the floor and stops at a wall above its feet', () => {
+  const floor = { kind: 'solid', bounds: { origin: { x: 0, y: 600 }, width: 2000, height: 100 } }
+  const wall = { kind: 'solid', bounds: { origin: { x: 1050, y: 530 }, width: 1, height: 2 } }
+  const h = harness({ colliders: [floor, wall] })
+  expect(h.until(4, []).position).toEqual({ x: 1007, y: 600 })
+  expect(h.until(6, []).position.x).toBeLessThan(1007)
+})
+
+test.each(monsters.map((m) => [m.id]))('%s is passive near an unprotected player', (id) => {
+  const spawn = definition(id)
+  const h = harness({ definitions: [{ ...spawn, rank: monsters.find((m) => m.id === id).rank }] })
+  expect(h.monster.spawn.rank).toBe('normal')
+  expect(h.until(36, [player('a', 1010)]).behavior.kind).toBe('patrol')
+  expect(h.monster.lastAttackStartedTick).toBeNull()
+})
+
+test('an elite returns after crossing its configured spawn leash with a valid nearby target', () => {
+  const h = harness({ definitions: [{ ...definition(), leashRange: 20 }] })
+  const players = [player('a', 1160)]
+  expect(h.until(6, players).behavior.kind).toBe('chase')
+  expect(h.until(10, players).behavior.kind).toBe('return')
+  expect(h.until(17, players).behavior.kind).toBe('patrol')
 })

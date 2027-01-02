@@ -18,7 +18,7 @@ import {
 import type { SolidObstructionTest } from '@viesma/physics'
 import { applyEncounterHit, type EncounterHitContext, type MonsterDeathClaimedEvent } from './encounter-rewards.js'
 import { monsterCanReach } from './monster-ai.js'
-import { monsterCenter, type SimulationMonster } from './monster.js'
+import { monsterHitbox, type SimulationMonster } from './monster.js'
 import type { PlayerInputCommand } from './movement-input.js'
 import { applyPlayerVitalEffects, enterPlayerDeath, playerHurtAction, type PlayerLifecycleEvent } from './player-lifecycle.js'
 import { playerCenter, playerFeet, type SimulationPlayer } from './player.js'
@@ -118,7 +118,7 @@ function resolvePlayerHits(
     const candidates = fire
       ? [...monsters.entries()]
           .map(([index, monster]) => {
-            const target = monsterCenter(monster)
+            const target = monsterHitbox(monster.position, monster.spawn.visualId)
             return { index, distance: (target.x - center.x) ** 2 + (target.y - center.y) ** 2 }
           })
           // The encounter already orders monsters by identity.
@@ -137,9 +137,14 @@ function resolvePlayerHits(
         (monster.encounterResetTick !== null && swing.acceptedTick <= monster.encounterResetTick)
       )
         continue
-      const target = monsterCenter(monster)
+      const target = monsterHitbox(monster.position, monster.spawn.visualId)
       const forward = (target.x - center.x) * (facing === 'right' ? 1 : -1)
-      if (forward < 0 || forward > balance.reachWorldUnits || Math.abs(target.y - center.y) > balance.heightWorldUnits / 2) continue
+      if (
+        forward < -target.halfWidth ||
+        forward > balance.reachWorldUnits + target.halfWidth ||
+        Math.abs(target.y - center.y) > balance.heightWorldUnits / 2 + target.halfHeight
+      )
+        continue
       if (context.isObstructed(center, target)) continue
 
       const rawDamage = Math.max(1, attackPower + (fire ? fireBurst.baseDamage : 0) - monster.spawn.defense)
@@ -162,7 +167,7 @@ function resolvePlayerHits(
       }
       const applied = applyEncounterHit(monster, hit, encounter)
       if (!applied) continue
-      monsters[index] = hit.lethal ? applied.monster : applyMonsterHitstun(applied.monster, tick, balance.hitstunTicks)
+      monsters[index] = hit.lethal ? applied.monster : applyMonsterHitstun(applied.monster, tick, player, facing)
       events.push(hit)
       if (applied.intent) events.push({ kind: 'monsterDeathClaimed', intent: applied.intent })
       if (++hitCount === balance.maxTargets) break
@@ -170,14 +175,22 @@ function resolvePlayerHits(
   }
 }
 
-function applyMonsterHitstun(monster: SimulationMonster, tick: SimulationTick, duration: number): SimulationMonster {
+function applyMonsterHitstun(
+  monster: SimulationMonster,
+  tick: SimulationTick,
+  player: SimulationPlayer,
+  facing: SimulationMonster['facing']
+): SimulationMonster {
   const { behavior } = monster
-  // Player hits resolve first. An active monster strike on this tick has yet to commit.
-  const interrupted = behavior.kind === 'attack' && tick <= behavior.startedAt + initialMonsterAiBalance.windupTicks
+  const current = behavior.kind === 'chase' || behavior.kind === 'attack' ? behavior.aggro.target : null
+  const target = current ?? { characterId: player.characterId, lifeStartedTick: player.lifeStartedTick }
+  const dx = monster.position.x - playerCenter(player).x
+  // Replace any remaining impulse. The first valid attacker keeps aggro.
   return {
     ...monster,
-    hitstunUntilTick: toSimulationTick(Math.max(monster.hitstunUntilTick ?? 0, tick + duration)),
-    behavior: interrupted ? { kind: 'chase', aggro: behavior.aggro } : behavior,
+    hitstunUntilTick: toSimulationTick(tick + initialMonsterAiBalance.hitStunTicks),
+    knockback: { startedAt: tick, direction: dx === 0 ? (facing === 'right' ? 1 : -1) : dx > 0 ? 1 : -1 },
+    behavior: { kind: 'chase', aggro: { target, lostAt: null } },
   }
 }
 
@@ -206,7 +219,11 @@ function resolveMonsterHits(
     )
     const player = players[index]
     if (!player || player.action.kind === 'death' || player.vitals.hp <= 0 || player.spawnProtected) continue
-    if (!monsterCanReach(monster, playerFeet(player)) || context.isObstructed(monsterCenter(monster), playerCenter(player))) continue
+    if (
+      !monsterCanReach(monster, playerFeet(player)) ||
+      context.isObstructed(monsterHitbox(monster.position, monster.spawn.visualId), playerCenter(player))
+    )
+      continue
 
     const { characterId } = player
     const { playerStats } = context

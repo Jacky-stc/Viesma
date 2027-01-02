@@ -13,7 +13,6 @@ export const worldColors = {
   solidEdge: 0x91afc4,
   oneWay: 0x245c5e,
   oneWayEdge: 0x68dbc1,
-  portal: 0xffcc89,
 }
 
 export function drawTerrain(world: NormalizedMap, { showBackdrop = true, showGraybox = true, showBoundary = true } = {}): Graphics {
@@ -49,14 +48,6 @@ export function drawTerrain(world: NormalizedMap, { showBackdrop = true, showGra
   }
 
   if (world.id === 'm4' && !showGraybox) drawCavernFungi(terrain, world)
-  for (const { bounds } of world.portals) {
-    const { x, y } = bounds.origin
-    terrain
-      .rect(x, y, bounds.width, bounds.height)
-      .fill({ color: worldColors.portal, alpha: 0.18 })
-      .stroke({ color: worldColors.portal, width: 2 })
-  }
-
   if (showBoundary) terrain.rect(x + 1, y + 1, width - 2, height - 2).stroke({ color: worldColors.boundary, width: 2 })
   return terrain
 }
